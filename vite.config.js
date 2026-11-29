@@ -15,6 +15,8 @@ export default defineConfig({
   plugins: [
     react(),
     { name: 'version-json', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: version }) }) } },
+    // 인터넷 없이 열기(11/29): 이번 빌드의 앱 파일 목록 — 서비스워커가 한꺼번에 저장하고 옛 빌드 파일은 지운다(public/sw.js)
+    { name: 'asset-list', apply: 'build', generateBundle(_, bundle) { this.emitFile({ type: 'asset', fileName: 'asset-list.json', source: JSON.stringify(Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => '/' + f)) }) } },
   ],
   define: { __APP_VERSION__: JSON.stringify(version) },
 })

@@ -64,7 +64,10 @@ export async function requestPermission() {
 export async function registerServiceWorker() {
   if (isNative() || !("serviceWorker" in navigator)) return null; // 스토어 앱은 파일이 앱 안에 있어 서비스워커가 필요 없다
   try {
-    return await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    // 켤 때마다(인터넷 될 때) 앱 화면·파일을 최신으로 저장해 두게 한다 — 비행기 모드에서도 열리게(11/29, public/sw.js)
+    if (navigator.onLine) navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: "precache" })).catch(() => {});
+    return reg;
   } catch {
     return null;
   }
