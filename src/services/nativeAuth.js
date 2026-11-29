@@ -55,3 +55,14 @@ export async function appleLogin() {
   }
   return supabase.auth.signInWithIdToken({ provider: "apple", token: res.response.identityToken, nonce: raw });
 }
+
+// 계정 삭제 때 애플 연결을 끊으려면 새 authorizationCode가 필요하다(애플 확인 창이 한 번 뜬다). 닫으면 null — 삭제는 그대로 진행(11/29)
+export async function appleAuthCode() {
+  const { SignInWithApple } = await import("@capacitor-community/apple-sign-in");
+  try {
+    const res = await SignInWithApple.authorize({ clientId: "kr.meongcare.app", redirectURI: "https://meongcare.kr", scopes: "" });
+    return res?.response?.authorizationCode || null;
+  } catch {
+    return null;
+  }
+}

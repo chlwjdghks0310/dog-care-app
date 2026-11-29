@@ -107,6 +107,17 @@ export async function deleteAccount() {
     const { data } = await supabase.auth.getSession();
     if (data?.session?.access_token) await fetch(`${API_BASE}/api/account/unlink-kakao`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: data.session.access_token }), signal: AbortSignal.timeout(5000) });
   } catch { /* 연결 끊기는 덤 — 계정 삭제를 막지 않는다 */ }
+  // Apple로 가입했으면(스토어 앱) 애플 쪽 연결도 끊는다 — 애플 확인 창 한 번 → 서버가 토큰을 받아 취소(11/29, 애플 지침 5.1.1(v)). 실패·취소해도 삭제는 계속
+  try {
+    const { data } = await supabase.auth.getSession();
+    const s = data?.session;
+    const { isNative } = await import("../native");
+    if (isNative() && s?.user?.identities?.some((i) => i.provider === "apple")) {
+      const { appleAuthCode } = await import("../nativeAuth");
+      const code = await appleAuthCode();
+      if (code) await fetch(`${API_BASE}/api/account/revoke-apple`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: s.access_token, authorizationCode: code }), signal: AbortSignal.timeout?.(8000) });
+    }
+  } catch { /* 연결 끊기는 덤 */ }
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw new Error(error instanceof TypeError || /fetch|network/i.test(error.message) ? "인터넷 연결을 확인하고 다시 시도해 주세요." : "계정을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});

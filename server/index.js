@@ -2,6 +2,7 @@ import path from "path";
 import os from "os";
 import fs from "fs/promises";
 import { createHash } from "crypto";
+import { APPLE_CLIENT_ID, appleClientSecret } from "./appleRevoke.js";
 import { fileURLToPath } from "url";
 import { config } from "dotenv";
 import express from "express";
@@ -1521,6 +1522,29 @@ app.post("/api/account/unlink-kakao", async (req, res) => {
     res.json({ ok: r.ok, kakao: true });
   } catch (e) {
     console.error("[server] kakao unlink:", e.message);
+    res.json({ ok: false });
+  }
+});
+
+// Apple 로그인 계정을 지울 때 애플 쪽 연결도 끊는다(애플 지침 5.1.1(v), 2022~). 앱이 다시 받은 authorizationCode → 토큰 → revoke.
+// 필요한 Render 환경 변수: APPLE_TEAM_ID · APPLE_KEY_ID · APPLE_PRIVATE_KEY(.p8 내용, 줄바꿈은 \n 그대로 가능). 없으면 건너뛴다(계정 삭제는 계속).
+app.post("/api/account/revoke-apple", async (req, res) => {
+  if (tooMany(req)) return res.status(429).json({ error: "too many" });
+  const { APPLE_TEAM_ID: teamId, APPLE_KEY_ID: keyId, APPLE_PRIVATE_KEY: privateKey } = process.env;
+  const { accessToken, authorizationCode } = req.body || {};
+  if (!teamId || !keyId || !privateKey || typeof accessToken !== "string" || typeof authorizationCode !== "string" || !SUPABASE_URL || !SUPABASE_ANON_KEY) return res.json({ ok: false, skipped: true });
+  try {
+    const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` } }).then((r) => (r.ok ? r.json() : null));
+    if (!u?.identities?.some((i) => i.provider === "apple")) return res.json({ ok: true, apple: false });
+    const secret = appleClientSecret({ teamId, keyId, privateKey });
+    const form = (o) => new URLSearchParams(o).toString();
+    const t = await fetch("https://appleid.apple.com/auth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ client_id: APPLE_CLIENT_ID, client_secret: secret, code: authorizationCode, grant_type: "authorization_code" }) }).then((r) => r.json());
+    const token = t.refresh_token || t.access_token;
+    if (!token) { console.error("[server] apple token:", t.error); return res.json({ ok: false, step: "token" }); }
+    const r = await fetch("https://appleid.apple.com/auth/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ client_id: APPLE_CLIENT_ID, client_secret: secret, token, token_type_hint: t.refresh_token ? "refresh_token" : "access_token" }) });
+    res.json({ ok: r.ok, apple: true });
+  } catch (e) {
+    console.error("[server] apple revoke:", e.message);
     res.json({ ok: false });
   }
 });
