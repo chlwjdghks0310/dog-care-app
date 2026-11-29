@@ -404,7 +404,7 @@ html:not(.launched) [data-when="after"], html.launched [data-when="before"] { di
 .store-badge img { height: 48px; width: auto; display: block; }
 .steps .store-badge { padding: 10px 0; } .steps .store-badge img { height: 40px; }
 /* 글자 링크는 한 단계 진하게(흐린 파랑 3.96:1 → 진한 파랑), 줄 안 링크도 누르기 쉽게 위아래 여유 */
-a:not(.btn):not(.store-badge):not(.brand):not(.pl-tile):not(.g-next) { color: var(--btn-shade); }
+p a:not(.btn):not(.store-badge), dd a, .steps span a { color: var(--btn-shade); } /* 11/30: 문장 속 글자 링크만(칩·목차·메뉴는 각자 색) */
 .appbar a, .note a, .steps span a, .foot a[href^="mailto"], .faq-more a { display: inline-block; padding-block: 5px; }
 button, input, select, textarea { font-family: inherit; }
 /* 자주 묻는 질문 → 설명서 안내 */

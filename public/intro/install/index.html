@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="/icon-180.png?v=6" />
   <meta name="theme-color" content="#fffaf3" />
   <style>
-    :root { --bg: #fffaf3; --surface: #fffdf9; --text: #47392e; --soft: #7a6a5c; --faint: #8f7f70; --accent: #3676c6; --accent-strong: #255a9c; --accent-soft: #e6eff7; --border: #e9dac8; --ink: #47392e; --warm: #f6b78a; }
+    :root { --bg: #fffaf3; --surface: #fffdf9; --text: #47392e; --soft: #6f6053; --faint: #6f6053; --accent: #3676c6; --accent-strong: #255a9c; --accent-soft: #e6eff7; --border: #e9dac8; --ink: #47392e; --warm: #f6b78a; }
     @font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagelfatone-subset.woff2") format("woff2"); font-display: swap; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; -webkit-text-size-adjust: 100%; }
@@ -37,17 +37,25 @@
     .help p { margin: 0 0 10px; font-size: 14px; color: var(--soft); }
     .faq { font-size: 14px; margin-top: 18px; }
     .faq details { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; }
-    .faq summary { font-weight: 700; cursor: pointer; }
+    .faq summary { font-weight: 700; cursor: pointer; padding: 10px 0; } /* 11/30: 누르는 높이 21px → 41px */
     .faq p { margin: 8px 0 0; color: var(--soft); }
     footer { text-align: center; font-size: 12.5px; color: var(--faint); margin-top: 28px; }
-    footer a { color: var(--accent-strong); }
+    footer a { color: var(--accent-strong); display: inline-block; padding: 8px 2px; } /* 11/30: 흐린 글자·작은 링크 */
+    /* 출시 스위치(11/30): <html class="launched">면 data-when="after"가 켜지고 "before"가 꺼진다 — 소개 홈페이지와 같은 방식 */
+    html:not(.launched) [data-when="after"], html.launched [data-when="before"] { display: none !important; }
+    .store-box { margin: 0 0 18px; padding: 16px; border-radius: 16px; background: #fff; border: 2px solid #47392e; text-align: center; }
+    .store-box p { margin: 0 0 10px; }
+    .store-box a.badge { display: inline-block; padding: 12px; line-height: 0; }
+    .store-box a.badge img { height: 48px; width: auto; }
   </style>
+  <!-- 출시 날: <html lang="ko"> → <html lang="ko" class="launched"> -->
 </head>
 <body>
   <main class="wrap">
     <h1>멍케어 설치하기</h1>
-    <p class="lead">앱스토어가 아니라 <b>홈 화면에 추가</b>해서 써요. 1분이면 끝나요. 그림대로 한 번만 따라 해 주세요.</p>
-    <div class="why"><b>왜 홈 화면에 설치해야 하나요?</b>아이폰은 홈 화면에 설치한 앱에서만 알림이 오고, 사파리에서 그냥 쓰면 7일 동안 안 열었을 때 기록이 지워질 수 있어요. 설치한 앱은 지워지지 않아요.</div>
+    <p class="lead" data-when="before">앱스토어가 아니라 <b>홈 화면에 추가</b>해서 써요. 1분이면 끝나요. 그림대로 한 번만 따라 해 주세요.</p>
+    <p class="lead" data-when="after">아이폰은 <b>App Store</b>에서 받으면 돼요. 갤럭시·안드로이드는 아래 그림대로 <b>홈 화면에 추가</b>해서 써요.</p>
+    <div class="why" data-when="before"><b>왜 홈 화면에 설치해야 하나요?</b>아이폰은 홈 화면에 설치한 앱에서만 알림이 오고, 사파리에서 그냥 쓰면 7일 동안 안 열었을 때 기록이 지워질 수 있어요. 설치한 앱은 지워지지 않아요.</div>
 
     <div class="tabs" role="tablist" aria-label="휴대폰 종류">
       <button type="button" class="tab" role="tab" id="tab-ios" aria-selected="true" aria-controls="panel-ios">아이폰</button>
@@ -55,6 +63,7 @@
     </div>
 
     <section id="panel-ios" class="panel" role="tabpanel" aria-labelledby="tab-ios">
+      <div class="store-box" data-when="after"><p><b>아이폰은 App Store에서 받아요.</b><br />알림·Apple 로그인이 잘 되고, 기록이 지워질 걱정이 없어요.</p><a class="badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" height="48" /></a><p style="margin:10px 0 0;font-size:14px">웹(홈 화면)으로 쓰던 기록은 웹에서 로그인해 백업한 뒤, 앱 첫 화면 [쓰던 기록 불러오기]로 옮겨요. 웹으로 계속 쓰고 싶다면 아래 순서대로 하면 돼요.</p></div>
       <p class="lead" style="font-size:14px">꼭 <b>사파리</b>로 열어 주세요. 카카오톡 안에서 열렸다면 오른쪽 아래 ··· → <b>다른 브라우저로 열기</b>.</p>
       <article class="step"><h2><span class="n">1</span>주소창 오른쪽 ••• 누르기</h2><p>화면 아래 주소창 끝에 점 세 개가 있어요. (옛 아이폰은 아래 가운데 공유 버튼 <span aria-hidden="true">⤴</span>을 바로 누르면 2번을 건너뛰어요)</p><img src="/intro/img/install-ios-1.png?v=2" alt="사파리 주소창 오른쪽 점 세 개 버튼 위치" width="300" height="600" loading="lazy" /></article>
       <article class="step"><h2><span class="n">2</span>공유 누르기</h2><p>메뉴에서 <b>공유</b>를 눌러요.</p><img src="/intro/img/install-ios-2.png?v=2" alt="메뉴에서 공유 항목" width="300" height="600" loading="lazy" /></article>
