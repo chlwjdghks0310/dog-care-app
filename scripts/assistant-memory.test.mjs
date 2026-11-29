@@ -30,7 +30,9 @@ assert.ok(m.includes("구토"), "90일~1년 전 증상은 기억한다");
 assert.ok(!m.split("\n").some((l) => l.includes(`${day(100)} 10:00`) && l.includes("밥·물")), "100일 전 평범한 식사 기록은 뺀다");
 assert.ok(!m.includes(day(-2)), "미래 기록 제외");
 assert.ok(!/38\.5/.test(m), "건강 수치는 요약 쪽에 있어 여기선 뺀다");
-assert.ok(m.includes("[하루 체크 — 최근 90일]") && m.includes(`${day(5)} 밥 조금 남김`) && !m.includes(`${day(100)} 변 무름`), "하루 체크의 다른 날은 90일만");
+// 11/29: 날짜 옆에 "(n일 전)"을 붙인다 — 비서가 "지난달"처럼 틀리지 않게
+assert.ok(m.split("\n").some((l) => /\(어제\)|\(\d+일 전\)|\(오늘\)/.test(l)), "기록 줄에 며칠 전인지");
+assert.ok(m.includes("[하루 체크 — 최근 90일]") && m.includes(`${day(5)}(5일 전) 밥 조금 남김`) && !m.includes(`${day(100)}(100일 전) 변 무름`), "하루 체크의 다른 날은 90일만");
 const w = m.split("\n").find((l) => l.startsWith("[체중 흐름"));
 assert.ok(w.includes(`${day(300)} 1kg`) && w.includes("3.9kg"), "체중은 처음과 최근을 모두");
 assert.ok(w.split(",").length <= 20, "체중이 많으면 달마다 하나로 줄인다");
