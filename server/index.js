@@ -185,6 +185,8 @@ app.post("/api/feedback", async (req, res) => {
 // chat = 말로 기록하기(예전 AI 채팅 자리 — 통계 표의 "AI 채팅" 칸에 그대로 쌓인다)
 const AI_ROUTES = { "/api/ask": "ask", "/api/record": "chat", "/api/analyze-photo": "photo", "/api/analyze-general-photo": "photo", "/api/quick-stool": "stool", "/api/food-info": "food", "/api/food-label": "food_label", "/api/transcribe": "voice", "/api/analyze-behavior": "video", "/api/vet-doc": "vet_doc" };
 app.use(Object.keys(AI_ROUTES), (req, res, next) => {
+  // 사고 대응 스위치(11/28): Render 환경 변수 AI_PAUSED=1이면 AI 기능만 잠깐 멈춘다(이상한 답·비용 급증 때). 기록·알림·병원용 기록은 그대로
+  if (req.method === "POST" && process.env.AI_PAUSED === "1") return res.status(503).json({ error: "AI 기능을 잠깐 점검하고 있어요. 기록은 그대로 저장돼요. 조금 뒤 다시 해 주세요.", paused: true });
   if (req.method === "POST" && !isBot(req)) {
     const kind = AI_ROUTES[req.baseUrl];
     const login = req.get("x-mc-l") === "1";

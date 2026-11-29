@@ -82,12 +82,13 @@ export async function askAssistant(dog, text, { signal, detail = false, format, 
   await ensureAIConsent();
   const { getCharacter } = await import("./character");
   const token = getCharacter(dog.id)?.token;
+  // 11/28 점검: 인터넷이 끊기면 fetch가 영어 오류("Load failed")를 던져 그대로 화면에 나왔음 → 한국어로
   const res = await fetch(`${API_BASE}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...trackHeaders() },
     body: JSON.stringify({ dogContext: { ...toDogContext(dog), memory: safeMemory(dog) }, text, petId: dog.id, detail, ...(format && { format }), ...(token && { token }), ...(history?.length && { history }), ...(memory?.length && { memory }) }), // history: 이어 묻기(앞의 질문·답), memory: 지난 대화(참고)
     signal,
-  });
+  }).catch((e) => { throw e.name === "AbortError" ? e : new Error("인터넷에 연결하지 못했어. 연결되면 다시 물어봐 줘."); });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error((data.error || "비서가 답을 만들지 못했어요.") + (data.detail ? ` (원인: ${data.detail})` : "")), { status: res.status, tier: data.tier });
   return { tier: data.tier === "plus" ? "plus" : "free", detail: Boolean(data.detail), answer: String(data.answer || ""), say: String(data.say || ""), lead: String(data.lead || ""), why: strList(data.why), acts: strList(data.acts), next: Array.isArray(data.next) ? data.next.filter((q) => typeof q === "string").slice(0, 2) : [], follow: Boolean(data.follow), todo: String(data.todo || ""), vet: String(data.vet || ""), sections: data.sections || null, left: Number(data.left ?? 0), detailLeft: Number(data.detailLeft ?? 0) };
