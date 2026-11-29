@@ -24,7 +24,7 @@ import { josa } from "../utils/text";
 import { TYPES, getRecords, getVitalEntries, vitalDaily, filterTimeline, groupVitalDays, summarize, md } from "../services/records";
 import { readJSON, writeJSON } from "../services/storage";
 import { VITALS, DEFAULT_PINS, fmtValue, outOfRange, tileState } from "../data/vitals";
-import AccountCard, { useSyncStatus } from "../components/AccountCard";
+import AccountCard, { confirmDeleteAccount, useSyncStatus } from "../components/AccountCard";
 import { APP_VERSION } from "../services/beta";
 import PrivacyPolicy from "../components/PrivacyPolicy";
 import Terms from "../components/Terms";
@@ -403,6 +403,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
             <SettingsGroup title="삭제">
               <SettingsRow ico="trash" tone="danger" title="이 강아지 삭제" sub={`${dog.name} 기록이 이 폰에서 지워져요`} onClick={handleDeleteCurrent} />
               <SettingsRow ico="trash" tone="danger" title="전체 삭제" sub="모든 강아지를 지우고 다시 등록해요" onClick={handleDeleteAll} />
+              {sync.user && <SettingsRow ico="trash" tone="danger" title="계정 삭제" sub="서버에 백업된 기록과 로그인 정보를 지워요" onClick={() => confirmDeleteAccount().catch((e) => window.alert(e.message))} />}
             </SettingsGroup>
           </div>,
           document.body

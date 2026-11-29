@@ -137,17 +137,23 @@ function LoginMethods({ user }) {
 }
 
 // 계정 삭제 — 앱 안에서 바로(앱스토어·구글 플레이 필수). 두 번 확인한다
+// 두 번 확인 → 삭제. 설정 맨 아래 "삭제" 묶음에서도 같은 흐름을 쓴다(11/29: 사용자가 맨 아래에서 찾았음 — 애플 5.1.1 "찾기 쉬운 곳")
+export async function confirmDeleteAccount() {
+  if (!window.confirm("계정을 삭제할까요?\n\n· 서버에 백업된 기록과 로그인 정보가 지워지고 되돌릴 수 없어요.\n· 가족과 함께 쓰던 강아지는 가족에게 넘어가 가족의 기록으로 남아요.\n· 이 폰에 있는 내 강아지 기록은 남아요(앱을 지우면 함께 지워져요).")) return false;
+  if (!window.confirm("정말 삭제할까요? 되돌릴 수 없어요.")) return false;
+  await deleteAccount();
+  window.alert("계정을 삭제했어요.");
+  return true;
+}
+
 function DeleteAccount() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   async function run() {
-    if (!window.confirm("계정을 삭제할까요?\n\n· 서버에 백업된 기록과 로그인 정보가 지워지고 되돌릴 수 없어요.\n· 가족과 함께 쓰던 강아지는 가족에게 넘어가 가족의 기록으로 남아요.\n· 이 폰에 있는 내 강아지 기록은 남아요(앱을 지우면 함께 지워져요).")) return;
-    if (!window.confirm("정말 삭제할까요? 되돌릴 수 없어요.")) return;
     setBusy(true);
     setMsg("");
     try {
-      await deleteAccount();
-      window.alert("계정을 삭제했어요.");
+      if (!(await confirmDeleteAccount())) setBusy(false);
     } catch (err) {
       setMsg(err.message);
       setBusy(false);

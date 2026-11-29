@@ -1337,7 +1337,7 @@ button.seg, button.chip { min-height: 36px; }
 .qa-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; min-height: 96px; }
 .qa-item .faint { font-size: 12.5px; }
 .onb-rec { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; display: flex; gap: 6px; align-items: center; }
-.offline-bar { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); left: 12px; right: 12px; z-index: 90; pointer-events: none; /* 11/20 사용자: 위에 있으면 설정(☰) 버튼을 가림 → 아래 탭 위로, 터치는 통과 */ padding: 8px 12px; border-radius: 12px; background: #3b3f46; color: #fff; font-size: 12.5px; font-weight: 600; text-align: center; box-shadow: var(--shadow); }
+.offline-bar { flex: 0 0 auto; margin: 6px 12px; padding: 7px 12px; border-radius: 12px; background: #3b3f46; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; } /* 11/28 사용자: 떠 있는 띠가 아래 내용을 가림 → 아래 탭 바로 위에 자기 자리를 차지(화면이 그만큼 줄어듦). 11/20: 위에 두면 설정 ☰을 가려서 아래로 */
 /* 아이 갤러리 */
 .gl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .gl-item { position: relative; padding: 0; border: none; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--accent-soft); }
