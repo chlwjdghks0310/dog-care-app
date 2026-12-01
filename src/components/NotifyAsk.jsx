@@ -51,7 +51,7 @@ export default function NotifyAsk({ dog, onDone }) {
         <button type="button" className="dc-usual" disabled={busy} onClick={enable}><Ico name="bell" size={18} /> {busy ? "켜는 중…" : "알림 켜기"}</button>
         <button type="button" className="dc-diff" onClick={close}>나중에</button>
       </span>
-      {error ? <span className="error-text summary-more">{error}</span> : <span className="summary-more">약·병원 일정 알림도 같이 받을 수 있어요. 언제든 알림·알람에서 바꿔요</span>}
+      {error ? <span className="error-text summary-more">{error}</span> : <span className="summary-more">약·병원 일정 알림도 같이 받을 수 있어요. 언제든 알림에서 바꿔요</span>}
     </span>
   );
 }

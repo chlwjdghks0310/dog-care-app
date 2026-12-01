@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { josa } from "../utils/text";
 import Ico from "../components/Ico";
 import PawProgress from "../components/PawProgress";
 import { fetchStatus, shrinkPhoto, startJob, refreshJob, pickCandidate, regenCandidates, retryRender, addExtra, getCharacter, clearCharacterOutputs, isWorking, isExtraWorking, STYLE_LABEL } from "../services/character";
@@ -48,7 +49,7 @@ export default function Character({ dog }) {
         <Ico name="video" size={48} />
         <div>
           <div className="h1" style={{ margin: 0 }}>우리 아이 캐릭터</div>
-          <p className="px-lead">사진 2~4장이면 {dog.name}가 앱 속 캐릭터가 돼요. 홈 화면에서 꼬리 흔들며 기다리고, 물어볼 땐 엎드려서 고민해요.</p>
+          <p className="px-lead">사진 2~4장이면 {josa(dog.name, "이가", "가")} 앱 속 캐릭터가 돼요. 홈 화면에서 꼬리 흔들며 기다리고, 물어볼 땐 엎드려서 고민해요.</p>
         </div>
       </header>
       {err && <p className="error-text" role="alert" style={{ margin: 0 }}>{err}</p>}

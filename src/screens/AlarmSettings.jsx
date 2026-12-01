@@ -98,7 +98,7 @@ export default function AlarmSettings({ dog, onBack }) {
       <button className="btn-ghost" style={{ marginBottom: 12 }} onClick={onBack}>
         ← 케어로
       </button>
-      <div className="h1">알림·알람</div>
+      <div className="h1">알림</div>
       <p className="subtle" style={{ marginBottom: 16 }}>
         원하는 시각에 알림으로 알려드려요. 알림 소리는 휴대폰 알림음 설정을 따라요.
       </p>

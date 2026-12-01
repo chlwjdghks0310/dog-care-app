@@ -48,7 +48,7 @@ import { getDay } from "../services/dailyCheck";
 // 예시는 누르면 보내지 않고 입력칸에 채운다(예시를 눌렀다고 가짜 기록이 생기지 않게)
 // 한 문장에 여러 가지를 말해도 된다는 걸 보여 주는 예시(사용자 요청 11/7) — 실제 기록처럼 보이지 않게 누르면 입력칸에만 들어간다
 // 11/19: 연필 아이콘 5개 → 문장마다 다른 스티커(AI티 줄이기)
-const RECORD_EXAMPLES = [["bandaid", "아침에 노란 토 한 번 하고 밥은 반만 먹었어"], ["walk", "저녁 산책 40분 했는데 변이 좀 물렀어"], ["stethoscope", "오늘 병원에서 귀 진료 3만 5천 원, 2주 뒤에 다시 오래"], ["calendar", "다음 주 토요일 오전 11시 미용 예약 넣어 줘"], ["scales", "몸무게 3.2kg 재고 간식 두 개 줬어"]];
+const RECORD_EXAMPLES = [["chatHeart", "발을 자꾸 핥는데 왜 그래?"], ["bandaid", "아침에 노란 토 한 번 하고 밥은 반만 먹었어"], ["walk", "저녁 산책 40분 했는데 변이 좀 물렀어"], ["stethoscope", "오늘 병원에서 귀 진료 3만 5천 원, 2주 뒤에 다시 오래"], ["calendar", "다음 주 토요일 오전 11시 미용 예약 넣어 줘"], ["scales", "몸무게 3.2kg 재고 간식 두 개 줬어"]];
 const IDLE_HEIGHT = 360; // 11/11: 칩 두 줄을 말풍선으로 옮기고 강아지를 키움(290→360)
 const CORNER_SIZE = 76;
 // 기록 중 왼쪽 위 강아지: 노치/상태바(safe-area-inset-top) 바로 아래까지 올려 기록 칸을 넓게
@@ -551,7 +551,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           aria-label="기록할 내용"
           onFocus={() => setTyping(true)}
           onBlur={() => setTimeout(() => setTyping(false), 150)}
-          placeholder="말하거나 적어 주세요 (예: 산책 30분)"
+          placeholder="기록하거나 물어보세요 (예: 산책 30분)"
           className="rec-input"
         />
         <VoiceButton getText={() => inputRef.current} onText={(t) => sendRef.current(t)} onError={setVoiceError} disabled={pending} hints={[dog.name, dog.breed].filter(Boolean)} />
@@ -778,7 +778,7 @@ function AssistantAnswer({ dog, said, history, memory, active, onAsk, onAnswered
   useEffect(() => { saidRef.current = said; }, [said]);
   const askMore = () => { const q = said; setMore("loading"); thinking.current?.(true); askAssistant(dog, q, { detail: true }).then((a) => saidRef.current === q && setMore(a)).catch((e) => saidRef.current === q && setMore({ error: e.message })).finally(() => thinking.current?.(false)); }; // 그사이 질문이 바뀌면 버림
   const openPlus = () => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } }));
-  if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{dog.name}가 기록을 떠올리는 중…</p>;
+  if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{josa(dog.name, "이가", "가")} 기록을 떠올리는 중…</p>;
   if (res.error) return <p className="info-lead">{res.error}</p>;
   const plus = res.tier === "plus";
   return (

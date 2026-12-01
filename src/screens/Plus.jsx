@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { josa } from "../utils/text";
 import Ico from "../components/Ico";
 import { fetchStatus } from "../services/character";
 import Checkout from "./Checkout";
 import PlusManage from "./PlusManage";
 import { recordBetaPlus, getBilling, PLUS_MONTH, PLUS_YEAR, won, BILLING_OPEN, PAY_OPENS } from "../services/billing";
 import OpenNotify from "../components/OpenNotify";
-import { webOnly } from "../services/native";
+import { webOnly, isNative } from "../services/native";
 import { isPlus } from "../services/plus";
 
 // 멍케어 플러스(11/17, 사용자 결정): 설정에 따로 있는 칸. 11/25: 코드 입력을 없애고, 결제가 열릴 때까지는 가격 안내 + [열리면 알려 주세요]만.
@@ -25,13 +26,13 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth }) {
         <Ico name="star" size={48} />
         <div>
           <div className="h1" style={{ margin: 0 }}>멍케어 플러스</div>
-          <p className="px-lead">{plus ? `${dog.name}는 플러스예요. 고마워요!` : "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 세 가지를 더해요 — 플러스 비서, 한 달 리포트, 우리 아이 캐릭터."}</p>
+          <p className="px-lead">{plus ? `${josa(dog.name, "은", "는")} 플러스예요. 고마워요!` : (BILLING_OPEN || !isNative() ? "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 세 가지를 더해요 — 플러스 비서, 한 달 리포트, 우리 아이 캐릭터." : "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 플러스 비서와 한 달 리포트를 더해요.")}</p>
         </div>
       </header>
       {plus ? <PlusManage dog={dog} /> : (
         <div className="px-price">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}><span className="px-dim">가격</span><span className="chip">{PAY_OPENS}에 열려요</span></div>
-          <div style={{ width: "100%" }}><b>월 {won(PLUS_MONTH)}</b> <span className="px-dim">또는</span> <b>연 {won(PLUS_YEAR)}</b> <span className="px-dim">(연간엔 기본 캐릭터 1번 포함)</span></div>
+          <div style={{ width: "100%" }}><b>월 {won(PLUS_MONTH)}</b> <span className="px-dim">또는</span> <b>연 {won(PLUS_YEAR)}</b> {(BILLING_OPEN || !isNative()) && <span className="px-dim">(연간엔 기본 캐릭터 1번 포함)</span>}</div>
           {BILLING_OPEN && <button type="button" className="btn-primary" style={{ width: "100%", marginTop: 4 }} onClick={() => setCheckout(true)}>플러스 시작하기</button>}
         </div>
       )}
@@ -53,9 +54,9 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth }) {
       </section>
 
       <section className="px-card">
-        <div className="px-sec">플러스와 함께</div>
-        <Feature ico="video" title="우리 아이 캐릭터" tag={`${PAY_OPENS}에 열려요`} onClick={onOpenCharacter}
-          desc="사진으로 만드는 움직이는 우리 아이. 기본(기다리기·고민하기) 4,900원 · 정성(부가 동작 3편) 9,900원. 연간 플러스엔 기본 1번 포함, 정성 올리기·그림체 추가는 플러스 할인." />
+        <div className="px-sec">{BILLING_OPEN || !isNative() ? "플러스와 함께" : "언제나 무료"}</div>
+        {(BILLING_OPEN || !isNative()) && <Feature ico="video" title="우리 아이 캐릭터" tag={`${PAY_OPENS}에 열려요`} onClick={onOpenCharacter}
+          desc="사진으로 만드는 움직이는 우리 아이. 기본(기다리기·고민하기) 4,900원 · 정성(부가 동작 3편) 9,900원. 연간 플러스엔 기본 1번 포함, 정성 올리기·그림체 추가는 플러스 할인." />}
         <p className="px-note">그 밖의 것 — 하루 체크, 기록, 병원용 기록, 이상 신호, 알림, 이번 주 리포트, 월령별 가이드, 가족 공유, 여러 마리 — 는 계속 무료예요.</p>
       </section>
 

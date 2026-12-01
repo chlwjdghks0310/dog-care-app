@@ -69,7 +69,7 @@ export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenG
       <div className="quick-actions two" style={{ marginBottom: 14 }}>
         <button className="quick-tile" onClick={onOpenAlarms}>
           <span className="quick-tile-icon" aria-hidden="true"><Ico name="alarm" size={24} /></span>
-          <span className="quick-tile-label">알림·알람</span>
+          <span className="quick-tile-label">알림</span>
         </button>
         <button className="quick-tile" onClick={() => setRoutineOpen(true)}>
           <span className="quick-tile-icon" aria-hidden="true"><Ico name="house" size={24} /></span>

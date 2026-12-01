@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { josa } from "../utils/text";
 import { calculateAge, formatAge } from "../utils/age";
 import { getThisWeekHighlights, getUpcoming } from "../services/careEngine";
 
@@ -14,7 +15,7 @@ export default function ThisWeek({ dog, onBack, onOpenMain }) {
       </button>
       <div className="h1">이번 주</div>
       <p className="subtle" style={{ marginBottom: 16 }}>
-        {dog.name}는 지금 {formatAge(age)}예요. 이 시기에 특히 챙기면 좋은 항목이에요.
+        {josa(dog.name, "은", "는")} 지금 {formatAge(age)}예요. 이 시기에 특히 챙기면 좋은 항목이에요.
       </p>
 
       {highlights.length === 0 ? (

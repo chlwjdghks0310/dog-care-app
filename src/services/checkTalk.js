@@ -140,7 +140,7 @@ export function pickRemark(facts, lastSaid = {}, today) {
   if (f.walk && f.walk.before >= 4 && f.walk.now * 2 <= f.walk.before && fresh("walk")) return { key: "walk", text: "이번 주는 산책을 덜 했네. 주말에 같이 나가자." };
   if (f.weightDays != null && f.weightDays >= 30 && fresh("weight")) return { key: "weight", text: "나 몸무게 잰 지 한 달 됐어. 한번 재 볼까?" };
   // 4. 월령
-  if (f.stageToday && f.stage) return { key: `stage-start:${f.stage.key}`, text: `나 오늘부터 ${f.stage.name}야. 뭐가 달라지는지 봐 줘.`, go: "guide" };
+  if (f.stageToday && f.stage) return { key: `stage-start:${f.stage.key}`, text: `나 오늘부터 ${josa(f.stage.name, "이야", "야")}. 뭐가 달라지는지 봐 줘.`, go: "guide" };
   // 5. 기념일
   if (f.birthdayIn === 0) return { key: "birthday:0", text: "오늘 내 생일이야!" };
   if (f.birthdayIn === 1) return { key: "birthday:1", text: "내일 내 생일이야!" };

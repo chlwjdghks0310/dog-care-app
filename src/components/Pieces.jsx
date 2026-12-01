@@ -2,7 +2,8 @@ import { getDay, daysThisMonth } from "../services/dailyCheck";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Ico from "./Ico";
-import { haptic } from "../services/native";
+import { haptic, isNative } from "../services/native";
+import { BILLING_OPEN, PAY_OPENS } from "../services/billing";
 import { todayKey, toDateKey, addDays } from "../utils/date";
 import { md } from "../services/records";
 import { rewardsOf, streakOf, badgeEarnedToday, BADGE_DAYS, EXTRA_PER, DISCOUNT_AT } from "../services/stamps";
@@ -26,7 +27,7 @@ export function PawGlyph({ x = 0, y = 0, s = 1, rotate = 0, stroke = "var(--warm
   );
 }
 
-// 이번 주 월~일 7칸(dates: 월요일부터). mark: "paw" | "square". on(date) → 채움 여부
+// 이번 주 7칸(dates: weekDates는 일요일부터, 주간 리포트는 지난 7일). mark: "paw" | "square". on(date) → 채움 여부
 export function WeekStrip({ dates, on, mark = "paw", labelToday = false, today = todayKey() }) {
   const W = 154, step = 22;
   return (
@@ -48,8 +49,8 @@ export function WeekStrip({ dates, on, mark = "paw", labelToday = false, today =
 }
 export function weekDates(today = todayKey()) {
   const d = new Date(`${today}T00:00:00`);
-  const mon = addDays(d, -((d.getDay() + 6) % 7));
-  return Array.from({ length: 7 }, (_, i) => toDateKey(addDays(mon, i)));
+  const sun = addDays(d, -d.getDay()); // 12/1 사용자: 주는 일요일부터(달력·한 달 리포트와 같게)
+  return Array.from({ length: 7 }, (_, i) => toDateKey(addDays(sun, i)));
 }
 
 // 하루 체크 스탬프 노트(비서 탭 말풍선 안): 이번 주 7칸, 찍은 날 발도장, 오늘은 쿵 찍히는 모션. 빠진 날은 그냥 빈 칸(벌점 없음)
@@ -247,8 +248,11 @@ export function StampRewards({ dogId, onOpenCharacter, today = todayKey() }) {
       </div>
       <ul className="rewards-tiers">
         <li className={r.badges >= 1 ? "got" : ""}><Ico name="check" size={14} /> <span>{BADGE_DAYS}번 이어서 체크 → 배지 1개</span></li>
-        <li className={r.extrasEarned > 0 ? "got" : ""}><Ico name="party" size={14} sticker /> <span>배지 {EXTRA_PER}개 → 캐릭터 부가 동작 1편{r.extrasLeft > 0 ? ` · ${r.extrasLeft}편 받을 수 있어요` : r.extrasEarned ? " · 받았어요" : ` · ${r.toExtra}개 남음`}</span>{r.extrasLeft > 0 && onOpenCharacter && <button type="button" className="btn-ghost small" onClick={onOpenCharacter}>받기</button>}</li>
-        <li className={r.discount ? "got" : ""}><Ico name="video" size={14} sticker /> <span>배지 {DISCOUNT_AT}개 → 정성 캐릭터 할인{r.discount ? " · 할인권 있어요(결제 열리면 써요)" : ` · ${r.toDiscount}개 남음`}</span></li>
+        {/* 12/1: 캐릭터는 결제가 열려야 만들 수 있어 — 스토어 앱은 그때까지 배지만(심사: '곧 출시' 기능 줄이기), 웹은 쉬운 말로 */}
+        {(BILLING_OPEN || !isNative()) && <>
+          <li className={r.extrasEarned > 0 ? "got" : ""}><Ico name="party" size={14} sticker /> <span>배지 {EXTRA_PER}개 → 우리 아이 캐릭터 움직임 하나 더{r.extrasLeft > 0 ? ` · ${r.extrasLeft}개 받을 수 있어요` : r.extrasEarned ? " · 받았어요" : ` · ${r.toExtra}개 남음`}{BILLING_OPEN ? "" : ` (캐릭터는 ${PAY_OPENS}부터)`}</span>{r.extrasLeft > 0 && onOpenCharacter && <button type="button" className="btn-ghost small" onClick={onOpenCharacter}>받기</button>}</li>
+          <li className={r.discount ? "got" : ""}><Ico name="video" size={14} sticker /> <span>배지 {DISCOUNT_AT}개 → 캐릭터 할인권{r.discount ? " · 받았어요(결제가 열리면 써요)" : ` · ${r.toDiscount}개 남음`}</span></li>
+        </>}
       </ul>
     </div>
   );

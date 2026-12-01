@@ -21,6 +21,9 @@ import { getMeds, getDosesForDate, isEnded } from "../services/medications";
 import { getOccurrences } from "../services/calendarEvents";
 import { isVisitEvent } from "../services/vetVisits";
 import { josa } from "../utils/text";
+import { MONTH_REPORT_GATED } from "../services/plus";
+import { isNative } from "../services/native";
+import { BILLING_OPEN } from "../services/billing";
 import { TYPES, getRecords, getVitalEntries, vitalDaily, filterTimeline, groupVitalDays, summarize, md } from "../services/records";
 import { readJSON, writeJSON } from "../services/storage";
 import { VITALS, DEFAULT_PINS, fmtValue, outOfRange, tileState } from "../data/vitals";
@@ -377,13 +380,14 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
               {getDogs().map((d) => (
                 <SettingsRow key={d.id} ico={d.photo ? <img src={d.photo} alt="" /> : "dog"} title={d.name} sub={[d.breed, d.birthDate && formatAge(calculateAge(d.birthDate))].filter(Boolean).join(" · ") || "정보 없음"} right={d.id === dog.id ? <Ico name="check" size={20} style={{ color: "var(--accent-strong)" }} /> : null} onClick={() => d.id !== dog.id && onUpdateDog?.(d)} />
               ))}
-              <SettingsRow ico="house" title={`${dog.name}는 가족(본가) 집에 있어요`} sub="켜면 하루 체크 대신 가족 초대·소식 받기로 바뀌어요" right={<input type="checkbox" role="switch" className="switch" checked={dog.living === "family"} onChange={(e) => (onUpdateDog?.(saveDog({ ...dog, living: e.target.checked ? "family" : "together" })), toast(e.target.checked ? `${dog.name}는 가족 집에 있는 걸로 바꿨어요` : "함께 사는 걸로 바꿨어요", { ico: "house" }))} aria-label="가족 집에 있어요" />} />
+              <SettingsRow ico="house" title={`${josa(dog.name, "은", "는")} 가족(본가) 집에 있어요`} sub="켜면 하루 체크 대신 가족 초대·소식 받기로 바뀌어요" right={<input type="checkbox" role="switch" className="switch" checked={dog.living === "family"} onChange={(e) => (onUpdateDog?.(saveDog({ ...dog, living: e.target.checked ? "family" : "together" })), toast(e.target.checked ? `${dog.name}는 가족 집에 있는 걸로 바꿨어요` : "함께 사는 걸로 바꿨어요", { ico: "house" }))} aria-label="가족 집에 있어요" />} />
               <SettingsRow ico="paw" title="새 강아지 등록하기" onClick={() => setSettingsSub("add-dog")} />
             </SettingsGroup>
             <SettingsGroup title="멍케어 플러스">
-              <SettingsRow ico="star" title="멍케어 플러스" sub="플러스 비서 · 한 달 리포트 · 캐릭터" onClick={() => setSettingsSub("plus")} />
+              <SettingsRow ico="star" title="멍케어 플러스" sub={BILLING_OPEN || !isNative() ? "플러스 비서 · 한 달 리포트 · 캐릭터" : "플러스 비서 · 한 달 리포트"} onClick={() => setSettingsSub("plus")} />
               {/* 11/18 사용자: 캐릭터도 유료라 플러스 묶음 아래에 */}
-              <SettingsRow ico="video" title="우리 아이 캐릭터" sub={characterOutputs(dog.id) ? `${dog.name} 캐릭터가 홈 화면에 있어요` : "사진으로 만드는 움직이는 캐릭터"} badge={characterOutputs(dog.id) ? "" : "곧 출시"} onClick={() => setSettingsSub("character")} />
+              {/* 12/1: 스토어 앱은 캐릭터를 만들 수 있을 때까지(결제 열림) 줄을 숨김 — 심사의 "곧 출시" 기능 줄이기. 이미 만든 캐릭터는 보임 */}
+              {(BILLING_OPEN || !isNative() || characterOutputs(dog.id)) && <SettingsRow ico="video" title="우리 아이 캐릭터" sub={characterOutputs(dog.id) ? `${dog.name} 캐릭터가 홈 화면에 있어요` : "사진으로 만드는 움직이는 캐릭터"} badge={characterOutputs(dog.id) ? "" : "곧 출시"} onClick={() => setSettingsSub("character")} />}
             </SettingsGroup>
             <SettingsGroup title="화면">
               <SettingsRow ico="moon" title="다크 모드" sub="어두운 화면으로 눈이 덜 부셔요" right={<input type="checkbox" role="switch" className="switch" checked={dark} onChange={(e) => (setDark(e.target.checked), setDarkState(e.target.checked))} aria-label="다크 모드" />} />
@@ -396,7 +400,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
             <SettingsGroup title="멍케어">
               <SettingsRow ico="pencil" title="의견 보내기" sub="사소한 것도 좋아요" onClick={() => setSettingsSub("feedback")} />
               <SettingsRow ico="book" title="도움말" onClick={() => setSettingsSub("help")} />
-              <SettingsRow ico="mail" title="문의하기" sub="1시간 안에 답해요" onClick={() => setSettingsSub("contact")} />
+              <SettingsRow ico="mail" title="문의하기" sub="보통 하루 안에 답해요" onClick={() => setSettingsSub("contact")} />
             </SettingsGroup>
             <LinksSection />
             <FooterLinks onAI={() => setSettingsSub("ai")} />
@@ -679,7 +683,7 @@ function HealthServices({ dog, onOpenMeds, onOpenVet, onOpenReport, onOpenMonth,
         <Ico name="chart" size={18} className="cat-ico tone-violet" /> 이번 주 리포트 — 지난 7일 기록 모아 보기
       </button>
       <button type="button" className="btn-ghost report-btn" style={{ marginTop: 8 }} onClick={onOpenMonth}>
-        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 — 달력·체중 곡선·지난달 비교 <span className="px-badge">플러스</span>
+        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 — 달력·체중 곡선·지난달 비교 <span className="px-badge free">{MONTH_REPORT_GATED ? "플러스" : "지금 무료"}</span>
       </button>
     </div>
   );

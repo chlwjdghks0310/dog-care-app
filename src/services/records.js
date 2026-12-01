@@ -1,4 +1,5 @@
 import { readJSON, writeJSON } from "./storage";
+import { josa } from "../utils/text";
 import { addDays, toDateKey, todayKey, pad2 } from "../utils/date";
 import { getWeightRecords } from "./weightLog";
 import { getDoseRecords } from "./medications";
@@ -107,7 +108,7 @@ export function validateRecord(r, now = localNow()) {
     const def = VITAL[d.metric];
     const v = Number(d.value);
     if (!def || def.external) return "어떤 수치인지 골라 주세요.";
-    if (!(v >= def.min && v <= def.max)) return `${def.label}은 ${def.min}~${def.max}${def.unit} 사이로 적어 주세요.`;
+    if (!(v >= def.min && v <= def.max)) return `${josa(def.label, "은", "는")} ${def.min}~${def.max}${def.unit} 사이로 적어 주세요.`;
   }
   if (r.type === "meal" && d.kind) {
     const k = MEAL_KIND[d.kind];
