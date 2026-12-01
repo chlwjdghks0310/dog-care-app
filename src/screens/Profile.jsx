@@ -221,7 +221,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
             </div>
             {/* 11/18 그림화: 함께한 날을 다음 기념일(100일·1년·생일)까지 차는 자로 */}
             {togetherDays(dog) > 0 && <div style={{ margin: "8px 0 2px" }}><GrowthRuler days={togetherDays(dog)} startLabel={dog.adoptionDate ? `입양 ${md(dog.adoptionDate)}` : `태어난 날`} /></div>}
-            <FamilyBadge dogId={dog.id} />
+            <FamilyBadge dogId={dog.id} onOpen={() => (setSettingsOpen(true), setSettingsSub("family"))} />
           </div>
 
           {isNotificationSupported() && notifPermission !== "granted" && (

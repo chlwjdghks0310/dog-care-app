@@ -2153,3 +2153,5 @@ body.tap-shield .pager-page, body.tap-shield .es-backdrop, body.tap-shield .all-
 .onb-restore p { margin: 0 0 6px; color: var(--text-soft); } .onb-restore b { color: var(--text); }
 /* 11/28 점검: 줄 안에 놓인 시각 칸·고르기 상자가 20~24px로 낮아 누르기 어려웠다 */
 input[type="time"], select { min-height: 36px; }
+
+.family-badge { color: var(--text-soft); gap: 4px; min-height: 36px; padding: 4px 0; }

@@ -31,14 +31,15 @@ export function useMembers(dogId) {
 }
 
 // 프로필 이름 아래 표시: 다른 가족과 연동된 강아지면 "가족 공유 중 · 누구와"
-export function FamilyBadge({ dogId }) {
+// 12/1 사용자: 누르면 가족 공유 화면으로
+export function FamilyBadge({ dogId, onOpen }) {
   const { members } = useMembers(dogId);
   const others = (members || []).filter((m) => !m.is_me);
   if (!others.length) return null;
   return (
-    <div className="faint" style={{ marginTop: 6, fontSize: 13 }}>
-      <Ico name="users" size={14} /> 가족 공유 중 · {others.map((m) => `${label(m)}${m.role === "owner" ? "(보호자)" : ""}`).join(", ")}
-    </div>
+    <button type="button" className="link-btn faint family-badge" onClick={onOpen} style={{ marginTop: 6, fontSize: 13 }}>
+      <Ico name="users" size={14} /> 가족 공유 중 · {others.map((m) => `${label(m)}${m.role === "owner" ? "(보호자)" : ""}`).join(", ")} ›
+    </button>
   );
 }
 

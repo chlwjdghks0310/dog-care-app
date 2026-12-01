@@ -73,7 +73,7 @@ export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenG
         </button>
         <button className="quick-tile" onClick={() => setRoutineOpen(true)}>
           <span className="quick-tile-icon" aria-hidden="true"><Ico name="house" size={24} /></span>
-          <span className="quick-tile-label">외출 시간</span>
+          <span className="quick-tile-label">혼자 있는 시간</span>
         </button>
       </div>
       <button type="button" className="care-guide" onClick={onOpenGuide}>

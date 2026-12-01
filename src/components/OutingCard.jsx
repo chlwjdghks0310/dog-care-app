@@ -27,7 +27,7 @@ export default function OutingChip({ dog, onChecked }) {
   }
   let label, ico, run;
   if (s.state === "away") {
-    label = `혼자 ${durationLabel(s.minutes)}째 · 왔어`;
+    label = `혼자 ${durationLabel(s.minutes)}째 · 집에 왔어`;
     ico = "timer";
     run = () => (backNow(), refresh(), setSheet("back-check")); // 들어오면 늘 오늘 하루 체크로(사용자 요청 11/7)
   } else if (s.state === "back") {
@@ -35,7 +35,7 @@ export default function OutingChip({ dog, onChecked }) {
     ico = "house";
     run = () => setSheet("back-check");
   } else {
-    label = "다녀올게";
+    label = "나갔다 올게";
     ico = "house";
     run = leave;
   }
@@ -78,7 +78,7 @@ export function RoutineSheet({ onClose, ask }) {
         </div>
         <div className="es-scroll" style={{ padding: "4px 16px 16px" }}>
           <p className="subtle" style={{ margin: 0 }}>
-            {ask ? "평소 외출 시간도 정해 둘까요? 들어오는 시각 30분 뒤에 하루 체크 알림을 보내 드리고, 버튼을 깜빡한 날도 혼자 있는 시간을 어림해요." : "[다녀올게]를 깜빡해도 이 시간으로 혼자 있는 시간을 어림해요."}
+            {ask ? "평소 외출 시간도 정해 둘까요? 들어오는 시각 30분 뒤에 하루 체크 알림을 보내 드리고, 버튼을 깜빡한 날도 혼자 있는 시간을 어림해요." : "[나갔다 올게]를 깜빡해도 이 시간으로 혼자 있는 시간을 어림해요."}
           </p>
           <div style={{ display: "flex", gap: 10 }}>
             <label className="field" style={{ flex: 1, margin: 0 }}>
