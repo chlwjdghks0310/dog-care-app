@@ -112,7 +112,10 @@ export async function deleteAccount() {
     const { data } = await supabase.auth.getSession();
     const s = data?.session;
     const { isNative } = await import("../native");
-    if (isNative() && s?.user?.identities?.some((i) => i.provider === "apple")) {
+    // 세션에 남은 user는 오래됐을 수 있어 서버에서 다시 받는다(identities가 비어 있으면 애플 확인 창을 건너뛰던 일 막기)
+    const user = (await supabase.auth.getUser().catch(() => null))?.data?.user || s?.user;
+    const providers = [...(user?.app_metadata?.providers || []), ...(user?.identities || []).map((i) => i.provider)];
+    if (isNative() && s && providers.includes("apple")) {
       const { appleAuthCode } = await import("../nativeAuth");
       const code = await appleAuthCode();
       if (code) await fetch(`${API_BASE}/api/account/revoke-apple`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessToken: s.access_token, authorizationCode: code }), signal: AbortSignal.timeout?.(8000) });

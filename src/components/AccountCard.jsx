@@ -65,7 +65,9 @@ export default function AccountCard() {
 // 연결은 본인 확인을 거친다 — 카카오는 카카오 로그인, 이메일은 그 주소로 온 6자리 코드.
 function LoginMethods({ user }) {
   const providers = new Set((user.identities || []).map((i) => i.provider));
+  for (const p of user.app_metadata?.providers || []) providers.add(p);
   const hasKakao = providers.has("kakao");
+  const hasApple = providers.has("apple");
   const hasEmail = Boolean(user.email);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -100,7 +102,7 @@ function LoginMethods({ user }) {
     <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
       <div style={{ fontWeight: 700, marginBottom: 6 }}>로그인 방법</div>
       <p className="faint" style={{ margin: "0 0 8px" }}>
-        카카오 {hasKakao ? "✓ 연결됨" : "–"} · 이메일 {hasEmail ? `✓ ${user.email}` : "–"}
+        {hasApple && <>Apple ✓ 연결됨 · </>}카카오 {hasKakao ? "✓ 연결됨" : "–"} · 이메일 {hasEmail ? `✓ ${user.email}` : "–"}
       </p>
       {!hasKakao && (
         <button type="button" className="btn-ghost small" disabled={busy} onClick={linkKakao} style={{ marginRight: 8 }}>
