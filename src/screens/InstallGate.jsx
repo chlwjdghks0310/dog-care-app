@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { STORE } from "../services/store";
 import DogAvatarVideo from "../components/DogAvatarVideo";
 import Ico from "../components/Ico";
 import { browserTargets, openLabel } from "../utils/openBrowser";
@@ -91,13 +92,25 @@ export default function InstallGate() {
   const watchOpen = () => setTimeout(() => !document.hidden && setOpenFailed(true), 1500);
 
   const steps = os === "ios" ? IOS_STEPS : ANDROID_STEPS(isSamsung());
+  const appStore = os === "ios" && !installed ? STORE.ios : ""; // 출시 전엔 빈 주소라 예전 화면 그대로
 
   return (
     <div className="onb ig">
       <div className="ig-scroll">
-        <div className="onb-speech">{installed ? "설치됐어! 홈 화면에서 만나자 🐾" : "홈 화면에 나를 데려가 줘!"}</div>
+        <div className="onb-speech">{installed ? "설치됐어! 홈 화면에서 만나자 🐾" : appStore ? "앱스토어에서 나를 데려가 줘!" : "홈 화면에 나를 데려가 줘!"}</div>
         <DogAvatarVideo state="idle" height={130} breed="pomeranian" />
-        <div className="onb-title" style={{ marginTop: 6 }}>멍케어를 홈 화면에 설치해 주세요</div>
+        <div className="onb-title" style={{ marginTop: 6 }}>{appStore ? "아이폰은 멍케어 앱을 받아 주세요" : "멍케어를 홈 화면에 설치해 주세요"}</div>
+        {/* 출시 뒤(STORE.ios를 채우면): 아이폰은 App Store를 먼저. 카톡·인스타 안 브라우저에서도 App Store 주소는 앱스토어로 열린다. 홈 화면 웹앱은 아래 "또는"으로 남김 */}
+        {appStore && (
+          <div className="onb-mock ig-card ig-store">
+            <a href={appStore} target="_blank" rel="noopener noreferrer" className="ig-store-badge" aria-label="App Store에서 멍케어 받기">
+              <img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="160" height="53" />
+            </a>
+            <p style={{ margin: "10px 0 0", lineHeight: 1.6 }}>무료예요. 알림이 더 잘 오고, 인터넷이 없어도 기록할 수 있어요.</p>
+            <p className="subtle" style={{ margin: "6px 0 0" }}>홈 화면 웹앱을 쓰고 있었다면 웹앱에서 로그인해 백업한 뒤, 새 앱 첫 화면 [쓰던 기록 불러오기]로 옮겨요.</p>
+          </div>
+        )}
+        {appStore && !installed && <div className="ig-or">또는 홈 화면에 추가해서 쓰기</div>}
 
         {installed ? (
           <div className="onb-mock ig-card">

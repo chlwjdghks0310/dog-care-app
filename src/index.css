@@ -2155,3 +2155,9 @@ body.tap-shield .pager-page, body.tap-shield .es-backdrop, body.tap-shield .all-
 input[type="time"], select { min-height: 36px; }
 
 .family-badge { color: var(--text-soft); gap: 4px; min-height: 36px; padding: 4px 0; }
+
+/* 설치 안내(InstallGate) 출시 뒤 App Store 칸 */
+.ig-store { text-align: center; }
+.ig-store-badge { display: inline-block; min-height: 44px; }
+.ig-store-badge img { display: block; height: 53px; width: auto; }
+.ig-or { margin: 18px 0 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-soft); }
