@@ -107,7 +107,7 @@ export function awardsOf(dog, today = todayKey()) {
     const saved = mine.badges[b.id];
     if (t.tier > (saved?.tier || 0)) { mine.badges[b.id] = { tier: t.tier, at: today, seen: false, quiet: firstRun }; changed = true; }
     const s = mine.badges[b.id];
-    return { ...b, ...t, at: s?.at || "", needAdoption: b.id === "together" && !dog.adoptionDate, isNew: Boolean(s && !s.seen && t.tier > 0), celebrate: Boolean(s && !s.seen && !s.quiet && t.tier > 0) };
+    return { ...b, ...t, at: s?.quiet ? "" : s?.at || "", /* 처음 계산 때 한꺼번에 붙은 배지는 실제로 넘은 날을 몰라서 날짜를 안 보인다(12/2) */ needAdoption: b.id === "together" && !dog.adoptionDate, isNew: Boolean(s && !s.seen && t.tier > 0), celebrate: Boolean(s && !s.seen && !s.quiet && t.tier > 0) };
   });
   const dates = storyDates(dog, today);
   if (dates["first-vet-sheet"] && !mine.vetAt) { mine.vetAt = dates["first-vet-sheet"]; changed = true; }

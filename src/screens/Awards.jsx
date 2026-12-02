@@ -22,7 +22,7 @@ export function BadgeArt({ b, size = 72 }) {
   return (
     <span className={`aw-badge t${b.tier}`} style={{ width: size, height: size * 1.3 }}>
       <img className="aw-badge-bg" src={STEP_IMG[b.tier]} alt="" />
-      <span className="aw-badge-ico" style={{ width: size * 0.44, height: size * 0.44, top: size * 0.24 }}>
+      <span className="aw-badge-ico" style={{ width: size * 0.44, height: size * 0.44, top: size * (b.tier === 0 ? 0.21 : 0.258) }}>{/* 12/2: 메달 그림의 크림 원 한가운데(연필 단계만 원이 조금 위) */}
         {b.img ? <img src={b.img} alt="" /> : <Ico name={b.ico} size={Math.round(size * 0.4)} sticker />}
       </span>
       {b.tier === 3 && <span className="aw-glitter" aria-hidden="true"><i /><i /><i /></span>}
