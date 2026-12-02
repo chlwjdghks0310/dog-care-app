@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+const store = {};
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)), removeItem: (k) => delete store[k] };
+const { shouldAskReview } = await import("../src/services/review.js");
+const D = 86400000, now = Date.UTC(2026, 11, 20);
+assert.equal(shouldAskReview({}, now), false, "처음 본 날 없으면 안 물음");
+assert.equal(shouldAskReview({ first: now - 3 * D }, now), false, "쓴 지 7일 안");
+assert.equal(shouldAskReview({ first: now - 8 * D }, now), true);
+assert.equal(shouldAskReview({ first: now - 8 * D }, now, true), false, "이상 신호 날");
+assert.equal(shouldAskReview({ first: now - 200 * D, asked: [now - 30 * D] }, now), false, "120일 안에 또 안 물음");
+assert.equal(shouldAskReview({ first: now - 200 * D, asked: [now - 130 * D] }, now), true);
+assert.equal(shouldAskReview({ first: now - 400 * D, asked: [now - 300 * D, now - 170 * D, now - 125 * D] }, now), false, "1년 3번");
+console.log("review ok");

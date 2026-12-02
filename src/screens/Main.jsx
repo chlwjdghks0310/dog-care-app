@@ -41,6 +41,8 @@ import PawProgress, { usePercent } from "../components/PawProgress";
 const Pct = ({ progress }) => `${usePercent(progress)}%`;
 import { getFeedingSettings } from "../services/feedingSettings";
 import { StampMoment, MilestoneScreen, BadgeUpSheet, AwardNotice } from "../components/Celebrate";
+import { maybeAskReview } from "../services/review";
+import { badgeEarnedToday } from "../services/stamps";
 import { nextCelebration, awardNotice, markNoticed } from "../services/celebration";
 import { getDay } from "../services/dailyCheck";
 
@@ -67,7 +69,10 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   const hopNow = () => (setHop(true), setTimeout(() => setHop(false), 1100));
   const [stampMoment, setStampMoment] = useState(false);
   const [celebration, setCelebration] = useState(null); // 12/2 큰 축하 하나(기념일·배지 단계) — services/celebration이 고름
-  const pickCelebration = () => { try { const c = nextCelebration(dog); if (c) setCelebration(c); } catch { /* 축하는 덤 */ } };
+  const pickCelebration = () => { try { const c = nextCelebration(dog); if (c) setCelebration(c); return Boolean(c); } catch { return false; /* 축하는 덤 */ } };
+  // 별점 묻기(12/2): 축하 화면을 닫은 뒤, 또는 축하 화면 없이 7일 배지를 딴 날 도장을 본 뒤. 이상 신호 날엔 묻지 않는다
+  const askReviewSoon = () => setTimeout(() => { let quiet = true; try { quiet = getSignals(dog).length > 0; } catch { /* 묻지 않음 */ } maybeAskReview({ quiet }); }, 800);
+  const closeCelebration = () => (setCelebration(null), askReviewSoon());
   useEffect(() => { const t = setTimeout(() => !dailyPending(dog.id) && pickCelebration(), 900); return () => clearTimeout(t); }, [dog.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [editCheck, setEditCheck] = useState(false); // 마친 뒤 [다른 것도 적기] — 오늘 체크에 항목을 더하거나 고친다(11/26)
   const [vetPreview, setVetPreview] = useState(false); // 첫 걸음 ① 병원용 기록 미리 보기(예시로 채운 한 장) // 하루 체크 끝 → 어두운 배경 위 스탬프 노트(도장 "쿵") 한 번
@@ -422,9 +427,9 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         )}
       </div>
 
-      {stampMoment && <StampMoment dogId={dog.id} onDone={() => (setStampMoment(false), pickCelebration())} />}
-      {celebration?.kind === "milestone" && <MilestoneScreen dog={dog} days={celebration.days} custom={customAvatar} onClose={() => setCelebration(null)} onOpenAwards={onOpenAwards} />}
-      {celebration?.kind === "badge" && <BadgeUpSheet dog={dog} badge={celebration.badge} onClose={() => setCelebration(null)} onOpenAwards={onOpenAwards} />}
+      {stampMoment && <StampMoment dogId={dog.id} onDone={() => { setStampMoment(false); if (!pickCelebration() && badgeEarnedToday(dog.id)) askReviewSoon(); }} />}
+      {celebration?.kind === "milestone" && <MilestoneScreen dog={dog} days={celebration.days} custom={customAvatar} onClose={closeCelebration} onOpenAwards={onOpenAwards} />}
+      {celebration?.kind === "badge" && <BadgeUpSheet dog={dog} badge={celebration.badge} onClose={closeCelebration} onOpenAwards={onOpenAwards} />}
       {editCheck && <DiffSheet dog={dog} date={todayKey()} initial={getDay(dog.id, todayKey())?.picks} onClose={() => (setEditCheck(false), refresh((n) => n + 1))} onSaved={() => syncPushAlarms()} />}
       {vetPreview && <VetPreviewSheet dog={dog} onClose={() => (markFirstSteps(dog.id, { vet: true }), setVetPreview(false), refresh((n) => n + 1))} onOpenVet={() => (markFirstSteps(dog.id, { vet: true }), setVetPreview(false), onOpenVet())} />}
 

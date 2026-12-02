@@ -53,6 +53,7 @@ import { fetchStatus } from "./services/character";
 import WhatsNew from "./components/WhatsNew";
 import StoreMove from "./components/StoreMove";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { noteFirstOpen } from "./services/review";
 
 const PARENT_TAB = {
   awards: "care", // 12/2 상장함(케어 탭 하루 체크 카드에서)
@@ -457,6 +458,7 @@ export default function App() {
   useEffect(() => {
     if (!dog) return;
     registerServiceWorker();
+    noteFirstOpen(); // 별점 묻기 기준일(services/review.js)
     const timer = setInterval(() => {
       const dateKey = todayKey();
       const now = new Date().toTimeString().slice(0, 5);
