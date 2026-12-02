@@ -132,6 +132,7 @@ export function pickRemark(facts, lastSaid = {}, today) {
     return { key: "diff", text: stems.length ? `오늘은 ${stems[0]}구나${stems.length > 1 ? ". 다른 것도 적어 뒀어" : ""}. 내일 다시 물어볼게.` : "오늘 다른 점을 적어 뒀어. 내일 다시 물어볼게." };
   }
   if (f.resolved?.length) return { key: "resolved", text: f.resolved.length === 1 ? `${josa(f.resolved[0], "이", "가")} 다시 평소로 돌아왔네. 다행이다!` : "어제 달랐던 게 다시 평소로 돌아왔네. 다행이다!" };
+  if (f.comeback) return { key: "comeback", text: `다시 만나서 좋아! 오늘부터 다시 1일째야.${f.comeback.best >= 3 ? ` 가장 길게 이어진 ${f.comeback.best}일은 상장함에 그대로 있어.` : ""}` };
   // 2. 다가온 일
   if (f.event && f.event.days <= 3) return { key: `event:${f.event.title}:${f.event.days}`, text: f.event.days === 0 ? `오늘 ${f.event.title} 있는 날이야.` : f.event.days === 1 ? `내일 ${f.event.title} 있어. 잊지 마!` : `${f.event.days}일 뒤에 ${f.event.title} 있어.` };
   if (f.medEndsIn != null && f.medEndsIn >= 0 && f.medEndsIn <= 2) return { key: `med:${f.medEndsIn}`, text: f.medEndsIn === 0 ? "약이 오늘로 끝나. 더 받아야 하는지 물어봐 줘." : `약이 ${f.medEndsIn === 1 ? "내일" : "모레"}면 끝나. 더 받아야 하는지 물어봐 줘.` };

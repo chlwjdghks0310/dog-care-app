@@ -57,8 +57,8 @@ function settleDay(dog) {
   return d >= 0 && d < 14 ? d + 1 : null;
 }
 
-export function getStage(dog) {
-  const age = calculateAge(dog.birthDate);
+export function getStage(dog, atDay) { // atDay("YYYY-MM-DD")를 주면 그날의 시기(돌아온 사람에게 "그동안 시기가 바뀌었어", 12/2)
+  const age = calculateAge(dog.birthDate, atDay ? new Date(`${atDay}T00:00:00`) : new Date());
   const size = sizeOf(dog);
   const w = age.ageInWeeks;
   let id = 2;
@@ -106,4 +106,11 @@ export function nextStageChange(dog) {
   const date = toDateKey(addDays(new Date(`${dog.birthDate}T00:00:00`), Math.round(from * 7)));
   if (date < todayKey() || date > toDateKey(addDays(new Date(), 366))) return null;
   return { date, name: st.next.name, tip: st.next.tip };
+}
+
+// 마지막으로 체크한 날과 오늘 사이에 시기가 바뀌었으면 오늘 시기(아니면 null). 생일이 없으면 null
+export function stageChangedSince(dog, fromDay) {
+  if (!dog?.birthDate || !fromDay) return null;
+  const now = getStage(dog);
+  return getStage(dog, fromDay).id !== now.id ? now : null;
 }

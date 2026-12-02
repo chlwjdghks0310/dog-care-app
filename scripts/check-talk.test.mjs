@@ -62,6 +62,9 @@ assert.equal(dc.runsOf("d1", Y).length, 0);
 // 6) 마친 뒤 한마디: 순서대로 먼저 해당하는 것 하나
 const item = (id) => dc.ITEMS.find((i) => i.id === id);
 const say = (f, last = {}) => pickRemark({ usualRun: 1, ...f }, last, T).text;
+assert.match(say({ comeback: { best: 23 } }), /다시 1일째.*23일은 상장함/);
+assert.doesNotMatch(say({ comeback: { best: 1 } }), /상장함/);
+assert.equal(pickRemark({ comeback: { best: 9 }, diffToday: { stool: "무름" } }, {}, T).key, "diff", "다른 점이 있으면 그 말이 먼저");
 assert.equal(say({ diffToday: { meal: "조금 남김" }, runs: [{ item: item("meal"), days: 2 }] }), "밥은 이틀째 평소랑 달랐네. 내일도 그러면 병원에 말해 줘.");
 assert.equal(pickRemark({ diffToday: { stool: "무름" }, runs: [{ item: item("stool"), days: 3 }] }, {}, T).go, "vet");
 assert.equal(say({ diffToday: { meal: "조금 남김" }, runs: [{ item: item("meal"), days: 2 }], signalIds: ["meal"] }), "밥은 이틀째 평소랑 달랐네."); // 이상 신호 줄이 병원 안내를 하면 여기선 사실만

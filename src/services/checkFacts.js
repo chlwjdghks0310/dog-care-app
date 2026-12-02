@@ -1,5 +1,6 @@
 // "마친 뒤 한마디"(checkTalk.pickRemark)가 볼 사실을 앱 기록에서 모은다. 판단은 하지 않고 숫자와 날짜만 넘긴다.
-import { ITEMS, getDay, runsOf } from "./dailyCheck";
+import { ITEMS, getDay, runsOf, awayDays, COMEBACK_DAYS } from "./dailyCheck";
+import { streakOf } from "./stamps";
 import { getRecords } from "./records";
 import { getTodaySummary } from "./todaySummary";
 import { getMeds } from "./medications";
@@ -46,5 +47,7 @@ export function collectFacts(dog, today = todayKey()) {
     birthdayIn,
     together,
     milestone: isMilestone(together),
+    // 한 달 넘게 쉬다 돌아온 날(12/2): 다시 1일째 + 가장 긴 기록은 그대로라는 말
+    comeback: awayDays(dog.id, today) >= COMEBACK_DAYS ? { best: streakOf(dog.id, today).best } : null,
   };
 }

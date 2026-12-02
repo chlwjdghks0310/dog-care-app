@@ -357,7 +357,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
             </SpeechBubble>
           ) : !remoteState.remote && (dailyPending(dog.id) || dcOpen) ? (
             <SpeechBubble key="check">
-              <DailyCheck dog={dog} onChange={() => (refresh((n) => n + 1), !dailyPending(dog.id) && (hopNow(), setStampMoment(true)))} onSheetChange={setDcOpen} />
+              <DailyCheck dog={dog} onOpenGuide={onOpenGuide} onChange={() => (refresh((n) => n + 1), !dailyPending(dog.id) && (hopNow(), setStampMoment(true)))} onSheetChange={setDcOpen} />
               <HomeRow dog={dog} onOpen={onOpenGuide} outing={!getFirstSteps(dog.id).show && <OutingChip dog={dog} onChecked={() => refresh((n) => n + 1)} />} />
             </SpeechBubble>
           ) : notifyAskPending(dog.id) ? (

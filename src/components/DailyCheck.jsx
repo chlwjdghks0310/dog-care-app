@@ -2,7 +2,7 @@ import { restHint, streakOf } from "../services/stamps";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Ico from "./Ico";
-import { ITEMS, getDay, saveUsual, saveUnknown, saveDiff, signalsOf, daysThisMonth, daysInRange, runsOf, missedYesterday } from "../services/dailyCheck";
+import { ITEMS, getDay, saveUsual, saveUnknown, saveDiff, signalsOf, daysThisMonth, daysInRange, runsOf, missedYesterday, awayDays, lastDayBefore, COMEBACK_DAYS } from "../services/dailyCheck";
 import { askFor } from "../services/checkTalk";
 import { getRecords } from "../services/records";
 import { markCheckedIn } from "../services/routine";
@@ -12,13 +12,15 @@ import { EMERGENCY } from "../data/emergency";
 import { todayKey } from "../utils/date";
 import { alertFamily } from "../services/familyAlert";
 import { saveDog } from "../services/dogRepository";
+import { stageChangedSince } from "../services/stageGuide";
+import { josa } from "../utils/text";
 
 // 비서 탭 말풍선의 10초 하루 체크: 강아지가 "오늘 어땠어?" 하고 묻는다. [평소와 같아요] 한 번이면 끝, [다른 게 있었어요]면 다른 항목만.
 // 어제를 놓쳤으면 어제 것부터([기억 안 나요]는 '평소'로 치지 않음). 판단하지 않고 기록된 사실과 병원 상담 기준만 보여 준다.
 // 물어볼 게 없으면(오늘 끝) 아무것도 그리지 않고, 열려 있는 고르기 창만 유지한다 — 오늘 요약은 Main 말풍선이 보여 준다.
 export const dailyPending = (dogId, today = todayKey()) => missedYesterday(dogId, today) || (!getDay(dogId, today) && today);
 
-export default function DailyCheck({ dog, onChange, onSheetChange }) {
+export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide }) {
   const today = todayKey();
   const [sheet, setSheetState] = useState(null); // 고르는 창 { date, initial, noRec, saved }
   const setSheet = (v) => (setSheetState(v), onSheetChange?.(Boolean(v)));
@@ -27,7 +29,12 @@ export default function DailyCheck({ dog, onChange, onSheetChange }) {
   const mark = (d) => (trackAct("check"), d === today && (markCheckedIn(dog.id), syncPushAlarms())); // 오늘 했으면 오늘 체크 알림은 건너뛰게
   const changed = (d) => (mark(d), onChange?.());
   // 오늘 체크는 여름이가 어제·오늘 기록을 알고 묻는다(11/26, services/checkTalk.js). 어제를 놓친 날의 "어제 어땠어?"는 그대로
-  const ask = date && !isYesterday ? askFor(dog.id, today, getRecords(dog.id)) : null;
+  const asked = date && !isYesterday ? askFor(dog.id, today, getRecords(dog.id)) : null;
+  // 돌아온 사람 맞이(12/2 사용자): 한 달 넘게 쉬다 왔으면 반갑게 + 체크 한 번이면 다시 시작. 쉬는 동안 시기가 바뀌었으면 한 줄 더(쉰 기간과 상관없이)
+  const back = date && !isYesterday && !getDay(dog.id, today) ? lastDayBefore(dog.id, today) : "";
+  const longAway = back && awayDays(dog.id, today) >= COMEBACK_DAYS;
+  const newStage = back && awayDays(dog.id, today) >= 2 ? stageChangedSince(dog, back) : null;
+  const ask = asked && longAway && asked.kind === "plain" ? { ...asked, text: "진짜 오랜만이야! 체크 한 번이면 다시 시작이야." } : asked;
   const noRecOf = (part) => Object.fromEntries((part?.noRec || []).map((id) => [id, part.picks?.[id] ?? part.initial?.[id]]));
   // [또 남겼어]·[응, 이대로]: 고르는 창 없이 바로 저장. 병원에 물어볼 신호가 있으면 저장한 뒤 그 안내를 보여 준다(고르는 창에서 저장했을 때와 같게)
   function again() {
@@ -75,6 +82,8 @@ export default function DailyCheck({ dog, onChange, onSheetChange }) {
               {/* 쉬는 날(11/27): 어제가 비어도 오늘 체크하면 이어진다는 걸 여기서 먼저 말해 준다 — 억지로 "평소였어요"를 누르지 않게 */}
               {streakOf(dog.id).pending && <span className="summary-more">기억 안 나도 괜찮아. 하루쯤은 쉬어도 이어져</span>}
             </>
+          ) : newStage ? (
+            <button type="button" className="link-btn summary-more" onClick={onOpenGuide}>그동안 나 {josa(newStage.name, "이", "가")} 됐어 · 가이드 보기 ›</button>
           ) : ask.kind === "plain" ? (
             // 처음 며칠은 "왜 매일 누르는지"를 말해 준다(11/8 첫 화면 한 문장) — 5번 넘게 한 뒤엔 짧게
             <span className="summary-more">{restHint(dog.id) || (daysInRange(dog.id, "0000", "9999") < 5 ? "매일 남기면 병원 갈 때 한 장으로 정리돼" : "평소와 같으면 한 번만 누르면 끝이야")}</span>

@@ -62,4 +62,18 @@ const before = R.getRecords("a").length;
 D.clearDay("a", today);
 assert.equal(D.getDay("a", today), null);
 assert.equal(R.getRecords("a").length, before - 2);
+// 돌아온 사람 맞이(12/2): 한 달 넘게 쉬었으면 어제를 묻지 않는다, 그보다 짧으면 지금처럼 묻는다
+D.saveUsual("cb", day(-40));
+assert.equal(D.awayDays("cb", today), 40);
+assert.equal(D.missedYesterday("cb", today), null);
+D.saveUsual("cb2", day(-10));
+assert.equal(D.awayDays("cb2", today), 10);
+assert.equal(D.missedYesterday("cb2", today), day(-1));
+assert.equal(D.awayDays("none", today), 0);
+{ const { stageChangedSince, getStage } = await import("../src/services/stageGuide.js");
+  const pup = { breed: "포메라니안", birthDate: day(-100) }; // 약 14주 → 이갈이, 40일 전엔 사회화기
+  assert.equal(getStage(pup, day(-40)).key, "social");
+  assert.equal(stageChangedSince(pup, day(-40))?.key, getStage(pup).key);
+  assert.equal(stageChangedSince(pup, day(-1)), null);
+  assert.equal(stageChangedSince({ breed: "포메라니안" }, day(-40)), null); }
 console.log("하루 체크 OK");

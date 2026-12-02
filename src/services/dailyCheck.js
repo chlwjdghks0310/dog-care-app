@@ -163,5 +163,16 @@ export function runsOf(dogId, today = todayKey()) {
 export function missedYesterday(dogId, today = todayKey()) {
   const days = all()[dogId] || {};
   const y = toDateKey(addDays(new Date(`${today}T00:00:00`), -1));
+  if (awayDays(dogId, today) >= COMEBACK_DAYS) return null; // 한 달 넘게 쉬다 왔으면 어제를 묻지 않고 오늘 체크 한 번으로 바로 시작(12/2 사용자)
   return !days[y] && Object.keys(days).some((d) => d < y) ? y : null;
+}
+
+// 돌아온 사람 맞이(12/2 사용자: 30일 기준 하나): 오늘 전 마지막 체크가 며칠 전인지(체크한 적 없으면 0). 빠진 날 수는 화면에 말하지 않는다 — 기준으로만 쓴다
+export const COMEBACK_DAYS = 30;
+export function lastDayBefore(dogId, day) {
+  return Object.keys(all()[dogId] || {}).filter((d) => d < day).sort().pop() || "";
+}
+export function awayDays(dogId, today = todayKey()) {
+  const last = lastDayBefore(dogId, today);
+  return last ? Math.round((new Date(`${today}T00:00:00`) - new Date(`${last}T00:00:00`)) / 86400000) : 0;
 }
