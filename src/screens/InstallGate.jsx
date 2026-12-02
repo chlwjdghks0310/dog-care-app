@@ -106,7 +106,7 @@ export default function InstallGate() {
             <a href={appStore} target="_blank" rel="noopener noreferrer" className="ig-store-badge" aria-label="App Store에서 멍케어 받기">
               <img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="160" height="53" />
             </a>
-            <p style={{ margin: "10px 0 0", lineHeight: 1.6 }}>무료예요. 알림이 더 잘 오고, 인터넷이 없어도 기록할 수 있어요.</p>
+            <p style={{ margin: "10px 0 0", lineHeight: 1.6 }}>우리 아이를 아는 AI 비서, 무료예요. 알림이 더 잘 오고, 인터넷이 없어도 기록할 수 있어요.</p>
             <p className="subtle" style={{ margin: "6px 0 0" }}>홈 화면 웹앱을 쓰고 있었다면 웹앱에서 로그인해 백업한 뒤, 새 앱 첫 화면 [쓰던 기록 불러오기]로 옮겨요.</p>
           </div>
         )}
