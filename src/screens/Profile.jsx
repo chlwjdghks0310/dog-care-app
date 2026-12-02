@@ -401,6 +401,8 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
             </SettingsGroup>
             <SettingsGroup title="멍케어">
               <SettingsRow ico="pencil" title="의견 보내기" sub="사소한 것도 좋아요" onClick={() => setSettingsSub("feedback")} />
+              {/* 12/2 출시: 베타 방을 "멍케어 같이 만들기" 오픈채팅으로(사용자) */}
+              <SettingsRow ico="chatHeart" title="같이 만들기 채팅방" sub="카카오 오픈채팅 · 불편한 점·바라는 기능 나누기" href="https://open.kakao.com/o/g4T7VAWi" />
               <SettingsRow ico="book" title="도움말" onClick={() => setSettingsSub("help")} />
               <SettingsRow ico="mail" title="문의하기" sub="보통 하루 안에 답해요" onClick={() => setSettingsSub("contact")} />
             </SettingsGroup>
