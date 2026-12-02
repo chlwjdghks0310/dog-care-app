@@ -50,5 +50,8 @@ console.log("ask-parse ok");
   for (const q of ["또 다른 건 먹은 건 없어?", "다른 증상은 없어?", "피는 안 났어?", "기운은 있어?", "많이 먹었어?"]) assert.ok(!ownerAsks(q), q);
   assert.deepEqual(fillNext([], { question: "초콜릿 먹었어 어떡해", say: "지금 바로 동물병원에 데려가 줘." }), ["가는 동안 뭘 해 줄까?", "병원에 뭘 챙겨 가?"]);
   assert.deepEqual(fillNext(["산책은 해도 돼?"], { question: "밥을 남겨" }), ["산책은 해도 돼?", "집에서 뭘 해 줄까?"]);
+  // 12/2 실제 답 견본에서 나온 것: 답할 수 없는 다음 질문은 버린다
+  for (const q of ["기침하면 뭐 먹여?", "하루 밥 양은 얼마야?", "몸무게는 얼마가 좋아?", "체중은 얼마나 늘어야 해?", "약 먹여도 돼?"]) assert.ok(!ownerAsks(q), q);
+  for (const q of ["간식은 얼마나 줘도 돼?", "털은 얼마나 자주 빗어?", "어떤 장난감이 좋아?", "산책 중에 뭘 조심해?", "병원 예약은 언제 해?", "다음 접종 언제야?"]) assert.ok(ownerAsks(q), q);
   assert.deepEqual(fillNext([], { question: "병원 가야 해?" }), ["집에서 뭘 해 줄까?", "언제까지 지켜봐?"]);
   console.log("ask-parse 단추 채우기 ok"); }
