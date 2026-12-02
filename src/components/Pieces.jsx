@@ -1,22 +1,15 @@
-import { getDay, daysThisMonth } from "../services/dailyCheck";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Ico from "./Ico";
-import { haptic, isNative } from "../services/native";
+import { isNative } from "../services/native";
 import { BILLING_OPEN, PAY_OPENS } from "../services/billing";
 import { todayKey, toDateKey, addDays } from "../utils/date";
 import { md } from "../services/records";
-import { rewardsOf, streakOf, badgeEarnedToday, BADGE_DAYS, EXTRA_PER, DISCOUNT_AT } from "../services/stamps";
+import { rewardsOf, BADGE_DAYS, EXTRA_PER, DISCOUNT_AT } from "../services/stamps";
 
 // 숫자를 그림으로(11/18 시안 2차 확정): 발도장 주간 줄·스탬프 노트·사료통·숟가락·물컵·원·성장 자·증상 타임라인.
 // 원칙: 그림은 "얼마나 찼나"만 말한다(좋다/나쁘다 색 없음). 숫자는 옆에 작게 남긴다. 조각 그림은 public/pieces/(앱 스티커 톤, Gemini).
 const PIECE = (n) => `/pieces/${n}.png`;
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
-// 쉬는 날 도장(11/27): 발바닥과 같은 선 굵기의 초승달 — 하루 빠졌지만 이어진 날
-export function MoonGlyph({ stroke = "currentColor", width = 2 }) {
-  return <g fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.500 10.500Z" /></g>;
-}
 // 앱 발바닥(lucide paw-print — Ico "paw"와 같은 선). SVG 안에서 쓰려고 path로.
 export function PawGlyph({ x = 0, y = 0, s = 1, rotate = 0, stroke = "var(--warm)", width = 2 }) {
   return (
@@ -53,33 +46,6 @@ export function weekDates(today = todayKey()) {
   return Array.from({ length: 7 }, (_, i) => toDateKey(addDays(sun, i)));
 }
 
-// 하루 체크 스탬프 노트(비서 탭 말풍선 안): 이번 주 7칸, 찍은 날 발도장, 오늘은 쿵 찍히는 모션. 빠진 날은 그냥 빈 칸(벌점 없음)
-export function WeekStamps({ dogId, today = todayKey() }) {
-  const dates = weekDates(today);
-  const stamped = (d) => { const v = getDay(dogId, d); return Boolean(v && v.status !== "unknown"); };
-  const month = daysThisMonth(dogId, today);
-  const rest = new Set(streakOf(dogId, today).rest); // 쉬는 날로 넘어간 날(지나고 나서만 표시)
-  return (
-    <span className="stamps" role="img" aria-label={`이번 주 하루 체크 ${dates.filter(stamped).length}일${dates.some((d) => rest.has(d)) ? ", 쉬는 날 하루" : ""}, 이번 달 ${month}일`}>
-      <img className="stamps-tape" src={PIECE("tape")} alt="" />
-      <span className="stamps-ttl">이번 주 하루 체크<small>이번 달 <b>{month}</b>번</small></span>
-      <span className="stamps-week">
-        {dates.map((d, i) => {
-          const on = stamped(d), isToday = d === today, future = d > today;
-          return (
-            <span key={d} className={`stamp-day${future ? " future" : ""}`}>
-              <span className={`stamp-slot${on ? " on" : ""}${rest.has(d) ? " rest" : ""}${isToday ? " today" : ""}${isToday && on ? " stamped" : ""}`}>
-                {on && <svg viewBox="0 0 24 24" style={{ transform: `rotate(${[-8, 6, -3, 5, -6, 4, -2][i]}deg)` }}><PawGlyph stroke="currentColor" width={2.1} /></svg>}
-                {!on && rest.has(d) && <svg viewBox="0 0 24 24"><MoonGlyph width={2.1} /></svg>}
-              </span>
-              <span className={isToday ? "stamp-lab today" : "stamp-lab"}>{isToday ? "오늘" : DOW[new Date(`${d}T00:00:00`).getDay()]}</span>
-            </span>
-          );
-        })}
-      </span>
-    </span>
-  );
-}
 
 // 사료통: 빈 통 위에 "가득 찬 통"을 남은 비율만큼만 보이게 겹친다(안의 사료가 원래 그 통에 그려진 것이라 자연스럽다)
 export function FoodJar({ stock, size = 96, ticks = true }) {
@@ -193,23 +159,6 @@ export function SymptomTimeline({ rows, from, to }) {
   );
 }
 
-// 하루 체크를 마친 순간: 화면을 어둡게 하고 스탬프 노트가 떠서 오늘 칸에 도장이 "쿵" 찍힌 뒤 사라진다(2.6초, 누르면 바로 닫힘). 노트 자체는 케어 탭에 산다
-export function StampMoment({ dogId, onDone }) {
-  const [out, setOut] = useState(false);
-  const done = useRef(onDone); done.current = onDone;
-  const close = () => { setOut(true); setTimeout(() => done.current(), 360); };
-  useEffect(() => { const h = setTimeout(() => haptic("Heavy"), 500); const t = setTimeout(close, 2600); return () => (clearTimeout(t), clearTimeout(h)); }, []); // 도장 "쿵"에 맞춰 진동(스토어 앱)
-  return createPortal(
-    <div className={`stamp-moment${out ? " out" : ""}`} onClick={close} role="status" aria-live="polite">
-      <div className="sm-box">
-        <span className="sm-cheer">{badgeEarnedToday(dogId) ? `발도장 ${BADGE_DAYS}개! 배지 획득` : "잘했어요!!"}</span>
-        <WeekStamps dogId={dogId} />
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 // 배지 하나(발도장 동그라미). on=딴 것, 아니면 점선
 export function Badge({ on = true, size = 26 }) {
   return (
@@ -247,11 +196,11 @@ export function StampRewards({ dogId, onOpenCharacter, today = todayKey() }) {
         {r.badges > 10 && <small className="faint">+{r.badges - 10}</small>}
       </div>
       <ul className="rewards-tiers">
-        <li className={r.badges >= 1 ? "got" : ""}><Ico name="check" size={14} /> <span>{BADGE_DAYS}번 이어서 체크 → 배지 1개</span></li>
+        <li className={r.badges >= 1 ? "got" : ""}><Ico name="check" size={14} /> <span className="rt-text">{BADGE_DAYS}번 이어서 체크 → 배지 1개</span></li>
         {/* 12/1: 캐릭터는 결제가 열려야 만들 수 있어 — 스토어 앱은 그때까지 배지만(심사: '곧 출시' 기능 줄이기), 웹은 쉬운 말로 */}
         {(BILLING_OPEN || !isNative()) && <>
-          <li className={r.extrasEarned > 0 ? "got" : ""}><Ico name="party" size={14} sticker /> <span>배지 {EXTRA_PER}개 → 우리 아이 캐릭터 움직임 하나 더{r.extrasLeft > 0 ? ` · ${r.extrasLeft}개 받을 수 있어요` : r.extrasEarned ? " · 받았어요" : ` · ${r.toExtra}개 남음`}{BILLING_OPEN ? "" : ` (캐릭터는 ${PAY_OPENS}부터)`}</span>{r.extrasLeft > 0 && onOpenCharacter && <button type="button" className="btn-ghost small" onClick={onOpenCharacter}>받기</button>}</li>
-          <li className={r.discount ? "got" : ""}><Ico name="video" size={14} sticker /> <span>배지 {DISCOUNT_AT}개 → 캐릭터 할인권{r.discount ? " · 받았어요(결제가 열리면 써요)" : ` · ${r.toDiscount}개 남음`}</span></li>
+          <li className={r.extrasEarned > 0 ? "got" : ""}><Ico name="party" size={14} sticker /> <span className="rt-text">배지 {EXTRA_PER}개 → 우리 아이 캐릭터 움직임 하나 더{r.extrasLeft > 0 ? ` · ${r.extrasLeft}개 받을 수 있어요` : r.extrasEarned ? " · 받았어요" : ` · ${r.toExtra}개 남음`}{BILLING_OPEN ? "" : ` (캐릭터는 ${PAY_OPENS}부터)`}</span>{r.extrasLeft > 0 && onOpenCharacter && <button type="button" className="btn-ghost small" onClick={onOpenCharacter}>받기</button>}</li>
+          <li className={r.discount ? "got" : ""}><Ico name="video" size={14} sticker /> <span className="rt-text">배지 {DISCOUNT_AT}개 → 캐릭터 할인권{r.discount ? " · 받았어요(결제가 열리면 써요)" : ` · ${r.toDiscount}개 남음`}</span></li>
         </>}
       </ul>
     </div>

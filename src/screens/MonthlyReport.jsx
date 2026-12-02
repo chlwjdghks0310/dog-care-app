@@ -9,7 +9,7 @@ import { fetchStatus } from "../services/character";
 import { askAssistant } from "../services/aiClient";
 import { readJSON, writeJSON } from "../services/storage";
 import { md } from "../services/records";
-import { drawDiaryCard, monthCardData } from "../services/shareCard";
+import { monthCardData, shareDiaryCard } from "../services/shareCard";
 import { toast } from "../services/toast";
 import { todayKey } from "../utils/date";
 import { josa } from "../utils/text";
@@ -194,10 +194,7 @@ function ShareCard({ dog, r }) {
     if (busy) return;
     setBusy(story ? "story" : "feed");
     try {
-      const blob = await drawDiaryCard(dog, r, { story });
-      const file = new File([blob], `${dog.name}-${monthLabel(r.month)}${story ? "-스토리" : ""}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: d.title });
-      else { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+      await shareDiaryCard(dog, r, { story });
     } catch (e) { if (e.name !== "AbortError") toast("카드를 만들지 못했어요. 다시 시도해 주세요.", { ico: "alert" }); }
     finally { setBusy(""); }
   }

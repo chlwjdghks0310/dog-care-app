@@ -208,3 +208,101 @@ export async function drawDiaryCard(dog, r, { story = false } = {}) {
   const mw = g.measureText("meongcare.kr").width; g.fillStyle = "#a39683"; g.fillText("멍케어 · ", W - GX - mw, fy);
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
+
+// 그림일기 카드를 만들어 공유 창(안 되면 내려받기) — 한 달 리포트·상장함이 같이 쓴다(12/2). 취소(AbortError)는 그대로 던진다
+export async function shareDiaryCard(dog, r, { story = false } = {}) {
+  const blob = await drawDiaryCard(dog, r, { story });
+  const file = new File([blob], `${dog.name}-${Number(r.month.slice(5, 7))}월${story ? "-스토리" : ""}.png`, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: `${Number(r.month.slice(5, 7))}월의 ${dog.name}` });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ── 기념일(연속 7·30·100·365일) 그림일기 카드(12/2, 사용자 A안): 한 달 카드와 같은 크림 종이·테이프·사진 + 왕관, 큰 날수, 강아지 한마디,
+// 실제로 찍은 발도장 칸(쉬는 날은 달 도장), 발도장 길 배지 단계. 체중·증상·병원·순위는 넣지 않는다. story면 1080×1920(위·아래 비움)
+export const STREAK_LINES = { 7: "일주일 내내 챙겨 줬어! 매일! 와!", 30: "한 달 내내 챙겨 줬어! 정말 매일이야!", 100: "백 일 동안 하루도 안 빠졌어. 나 진짜 신나!", 365: "일 년을 꼬박 함께 적었어. 고마워, 정말로" };
+const STREAK_TIER = { 7: ["/awards/tier1-crayon.webp", "크레파스"], 30: ["/awards/tier2-paper.webp", "색종이"], 100: ["/awards/tier3-glitter.webp", "반짝이"], 365: ["/awards/tier4-gold.webp", "금박"] };
+// 오늘부터 거꾸로, 체크한 날을 days개 모을 때까지(그 사이 쉬는 날은 달 도장으로) — 오래된 날이 앞
+export function streakCells(checked, rest, today, days) {
+  const out = []; let n = 0;
+  for (let d = new Date(`${today}T00:00:00`), guard = 0; n < days && guard < days * 2 + 10; d.setDate(d.getDate() - 1), guard++) {
+    const k = toDateKey(d);
+    if (checked.has(k)) { out.push({ date: k, kind: "stamp" }); n++; }
+    else if (rest.has(k)) out.push({ date: k, kind: "rest" });
+    else break;
+  }
+  return out.reverse();
+}
+export async function drawStreakCard(dog, { days, cells, today, story = false }) {
+  const K = 2, W = 540, H = story ? 960 : 675;
+  const c = document.createElement("canvas"); c.width = W * K; c.height = H * K;
+  const g = c.getContext("2d"); g.scale(K, K);
+  const F = { say: '"Dongle", "Apple SD Gothic Neo", sans-serif', ui: '"Jua", "Apple SD Gothic Neo", sans-serif', big: '"Bagel Fat One", "Jua", sans-serif' };
+  const line = STREAK_LINES[days] || `${days}일 동안 함께 적었어!`;
+  try { await Promise.all(["40px Dongle", "16px Jua", '40px "Bagel Fat One"'].map((x) => document.fonts.load(x, `${line}발도장${days}0123456789`))); } catch { /* 글꼴이 늦어도 그린다 */ }
+  const [pawImg, moonImg, crownImg, tierImg, tapeImg] = await Promise.all(["/awards/stamp-paw.webp", "/awards/stamp-moon.webp", "/awards/prop-crown.webp", STREAK_TIER[days]?.[0] || "/awards/tier1-crayon.webp", "/pieces/tape.png"].map((s) => loadImg(s).catch(() => null)));
+  g.fillStyle = "#fbf5e9"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#e3d8c3"; for (let y = 9; y < H; y += 18) for (let x = 9; x < W; x += 18) { g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); }
+  const top = story ? 110 : 0;
+  // 테이프 이름표(왼쪽 위)·날짜(오른쪽 위)
+  const label = `발도장 ${days}일`;
+  g.save(); g.translate(-6, top + 34); g.rotate((-4 * Math.PI) / 180); g.font = `19px ${F.ui}`;
+  const lw = g.measureText(label).width + 42;
+  g.fillStyle = "#ffd9b0"; g.beginPath(); g.moveTo(0, 0); g.lineTo(lw, 0); g.lineTo(lw - 7, 17); g.lineTo(lw, 34); g.lineTo(0, 34); g.closePath(); g.fill();
+  g.fillStyle = "#7a4a22"; g.textBaseline = "middle"; g.fillText(label, 22, 18); g.restore();
+  g.textAlign = "right"; g.textBaseline = "alphabetic"; g.fillStyle = "#8a7d6d"; g.font = `16px ${F.ui}`;
+  g.fillText(`${today.slice(0, 4)}년 ${Number(today.slice(5, 7))}월 ${Number(today.slice(8, 10))}일`, W - 30, top + 50);
+  // 사진(테이프로 붙임) + 왕관
+  const poster = characterOutputs(dog.id)?.poster;
+  const src = poster || dog.photo || "/intro/img/dog-yeoreum-sit.png", cover = !poster && !!dog.photo;
+  const P = { x: 40, y: top + 98, s: story ? 196 : 230 };
+  g.save(); g.translate(P.x + P.s / 2, P.y + P.s / 2); g.rotate((-3 * Math.PI) / 180);
+  g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(-P.s / 2, -P.s / 2, P.s, P.s, 18); g.fill(); g.stroke();
+  const inner = P.s - 22; g.save(); g.beginPath(); g.roundRect(-inner / 2, -inner / 2, inner, inner, 10); g.fillStyle = "#eaf2fd"; g.fill(); g.clip();
+  try { const img = await loadImg(src); const k = cover ? Math.max(inner / img.width, inner / img.height) : Math.min(inner / img.width, inner / img.height) * 0.92; g.drawImage(img, -(img.width * k) / 2, -(img.height * k) / 2 + (cover ? 0 : inner * 0.04), img.width * k, img.height * k); } catch { /* 그림이 없어도 카드는 만든다 */ }
+  g.restore();
+  if (crownImg) { const cw = 104, ch = (crownImg.height / crownImg.width) * cw; g.save(); g.translate(P.s * 0.26, -P.s / 2 - ch * 0.3); g.rotate((12 * Math.PI) / 180); g.drawImage(crownImg, -cw / 2, -ch / 2, cw, ch); g.restore(); }
+  g.restore();
+  if (tapeImg) { const tw = 120, th = (tapeImg.height / tapeImg.width) * tw; g.save(); g.translate(P.x + 22, P.y + P.s - 4); g.rotate((28 * Math.PI) / 180); g.globalAlpha = 0.9; g.drawImage(tapeImg, -tw / 2, -th / 2, tw, th); g.restore(); }
+  // 큰 날수 + 한마디(오른쪽)
+  const RX = P.x + P.s + 22, RW = W - RX - 26, RC = RX + RW / 2;
+  g.textAlign = "center"; g.fillStyle = "#9c4f1b"; let px = 112; g.font = `${px}px ${F.big}`; while (g.measureText(String(days)).width > RW && px > 60) g.font = `${(px -= 4)}px ${F.big}`;
+  g.fillText(String(days), RC, P.y + 104);
+  g.fillStyle = INK; g.font = `21px ${F.ui}`; g.fillText("일 이어서 체크!", RC, P.y + 138);
+  // 말풍선(두 줄로 나눔)
+  const parts = (line.match(/[^!.?]+[!.?]*/g) || [line]).map((t) => t.trim()).filter(Boolean);
+  const say = parts.length > 1 ? [parts[0], parts.slice(1).join(" ")] : [line];
+  g.font = `30px ${F.say}`; const bw = Math.min(RW + 16, Math.max(...say.map((t) => g.measureText(t).width)) + 26), bh = 16 + say.length * 26;
+  const BX = RC - bw / 2, BY = P.y + 156;
+  g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.roundRect(BX, BY, bw, bh, 16); g.fill(); g.stroke();
+  g.fillStyle = INK; say.forEach((t, i) => { let fp = 30; g.font = `${fp}px ${F.say}`; while (g.measureText(t).width > bw - 18 && fp > 20) g.font = `${(fp -= 2)}px ${F.say}`; g.fillText(t, RC, BY + 31 + i * 26); });
+  // 발도장 칸: 7·30·100일은 실제로 찍은 날(쉬는 날은 달), 365일은 달마다 한 줄 막대
+  const GX = 40, GY = P.y + P.s + 30, GW = W - GX * 2;
+  if (days >= 365) {
+    const byMonth = {}; for (const x of cells) { const m = x.date.slice(0, 7); byMonth[m] = (byMonth[m] || 0) + (x.kind === "stamp" ? 1 : 0); }
+    const months = Object.keys(byMonth).sort().slice(-12); const bh2 = story ? 10 : 14, gap = story ? 4 : 5;
+    months.forEach((m, i) => { const y = GY + i * (bh2 + gap), max = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate();
+      g.fillStyle = "#efe4d2"; g.beginPath(); g.roundRect(GX + 46, y, GW - 46, bh2, 7); g.fill();
+      g.fillStyle = "#e9915a"; g.beginPath(); g.roundRect(GX + 46, y, Math.max(bh2, ((GW - 46) * byMonth[m]) / max), bh2, 7); g.fill();
+      g.fillStyle = "#8a7d6d"; g.font = `13px ${F.ui}`; g.textAlign = "right"; g.fillText(`${Number(m.slice(5, 7))}월`, GX + 38, y + 12); });
+  } else {
+    const cols = days <= 7 ? 7 : days <= 30 ? 10 : 20, cell = GW / cols; // 100일은 20칸씩(정사각 카드 안에)
+    cells.forEach((x, i) => {
+      const cx = GX + (i % cols) * cell + cell / 2, cy = GY + Math.floor(i / cols) * cell + cell / 2, s = cell * 0.9;
+      const img = x.kind === "stamp" ? pawImg : moonImg; if (!img) return;
+      g.save(); g.translate(cx, cy); g.rotate(((((i * 37) % 17) - 8) * Math.PI) / 180); g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
+    });
+  }
+  // 아래: 배지 단계 + 멍케어
+  const gridH = days >= 365 ? 12 * (story ? 14 : 19) : Math.ceil(cells.length / (days <= 7 ? 7 : days <= 30 ? 10 : 20)) * (GW / (days <= 7 ? 7 : days <= 30 ? 10 : 20));
+  const FY = story ? Math.min(H * 0.65 - 6, GY + gridH + 34) : H - 34; // 스토리는 아래 35%(인스타 글자 자리)를 비운다
+  if (tierImg) { const tw = 30, th = (tierImg.height / tierImg.width) * tw; g.drawImage(tierImg, 40, FY - th + 8, tw, th); }
+  g.textAlign = "left"; g.fillStyle = INK; g.font = `17px ${F.ui}`; g.fillText(`${dog.name} · 발도장 길 ${STREAK_TIER[days]?.[1] || ""} 배지`, 78, FY);
+  g.textAlign = "right"; g.fillStyle = "#3676c6"; g.font = `17px ${F.ui}`; g.fillText("멍케어", W - 36, FY);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+export async function shareStreakCard(dog, opts) {
+  const blob = await drawStreakCard(dog, opts);
+  const file = new File([blob], `${dog.name}-발도장-${opts.days}일${opts.story ? "-스토리" : ""}.png`, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: `${dog.name} 발도장 ${opts.days}일` });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

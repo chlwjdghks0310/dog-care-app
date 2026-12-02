@@ -17,6 +17,7 @@ import Onboarding from "./screens/Onboarding";
 import InstallGate, { needsInstall } from "./screens/InstallGate";
 import DogRegister from "./screens/DogRegister";
 import Home from "./screens/Home";
+import Awards from "./screens/Awards";
 import Puppy100 from "./screens/Puppy100";
 import ThisWeek from "./screens/ThisWeek";
 import Calendar from "./screens/Calendar";
@@ -54,6 +55,7 @@ import StoreMove from "./components/StoreMove";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 const PARENT_TAB = {
+  awards: "care", // 12/2 상장함(케어 탭 하루 체크 카드에서)
   // 11/15: 케어 탭(5번째) = 월령별 가이드 + 퍼피 100일 + 사료 계산기·알림(오늘 할 일 목록은 사용자 결정으로 뺌). 비서 탭 띠·칩에서 열어도 케어 탭 페이지에 쌓인다
   guide: "care",
   week: "care",
@@ -530,9 +532,11 @@ export default function App() {
         onOpenInfo={() => setTab("info")}
         onOpenGuide={() => setTab("guide")}
         onOpenPuppy={() => setTab("puppy")}
-        onOpenCharacter={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "character" } })), 350))}
+        onOpenAwards={() => setTab("awards")}
+        onOpenCheck={() => setTab("main")}
       />
     ),
+    awards: () => <Awards dog={dog} onBack={() => setTab("care")} onOpenCharacter={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "character" } })), 350))} />,
     guide: () => <StageGuide dog={dog} onBack={() => setTab("care")} />,
     week: () => <ThisWeek dog={dog} onBack={() => setTab("care")} onOpenMain={() => setTab("main")} />,
     feeding: () => <FeedingPlan dog={dog} onBack={() => setTab("care")} />,
@@ -615,7 +619,7 @@ export default function App() {
         {/* 세부 화면(오늘 할 일 등)은 오늘 화면 위에 겹쳐 그려서, 밀어서 뒤로 갈 때 아래에 오늘 화면이 보인다 */}
         <div style={{ display: "contents" }}>
           <Suspense fallback={<div className="screen subtle">불러오는 중…</div>}>
-            <Main dog={dog} resetSignal={mainResetSignal} onReadingChange={setChatReading} onOpenGuide={() => setTab("guide")} onOpenPuppy={() => setTab("puppy")} onOpenVet={() => openVet("main")} onOpenFeeding={() => setTab("feeding")} onOpenWeight={() => setTab("weight")} onOpenBackup={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "account" } })), 350))} onOpenFamily={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "family" } })), 350))} />
+            <Main dog={dog} resetSignal={mainResetSignal} onReadingChange={setChatReading} onOpenGuide={() => setTab("guide")} onOpenPuppy={() => setTab("puppy")} onOpenVet={() => openVet("main")} onOpenFeeding={() => setTab("feeding")} onOpenWeight={() => setTab("weight")} onOpenBackup={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "account" } })), 350))} onOpenFamily={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "family" } })), 350))} onOpenAwards={() => setTab("awards")} />
           </Suspense>
         </div>
       </>

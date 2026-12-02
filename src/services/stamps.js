@@ -19,7 +19,7 @@ const checked = (dogId, d) => { const v = getDay(dogId, d); return Boolean(v && 
 export const REST_EVERY = 7;
 export function streakOf(dogId, today = todayKey()) {
   const days = Object.keys(readJSON("dogcare-daily-check-v1", {})[dogId] || {}).filter((k) => k <= today && checked(dogId, k)).sort();
-  const out = { streak: 0, best: 0, badges: [], rest: [], toNext: BADGE_DAYS, pending: false, checkedToday: false };
+  const out = { streak: 0, best: 0, bestAt: "", badges: [], rest: [], toNext: BADGE_DAYS, pending: false, checkedToday: false }; // bestAt: 가장 긴 연속을 처음 찍은 날(12/2 상장함 개인 기록)
   if (!days.length) return out;
   const set = new Set(days);
   out.checkedToday = set.has(today);
@@ -27,7 +27,7 @@ export function streakOf(dogId, today = todayKey()) {
   // 가장 오래된 체크일부터 오늘까지 하루씩 훑는다(기록은 많아야 수백 일)
   for (let d = new Date(`${days[0]}T00:00:00`); toDateKey(d) <= today; d = addDays(d, 1), i++) {
     const k = toDateKey(d);
-    if (set.has(k)) { run += 1; if (run % BADGE_DAYS === 0) out.badges.push(k); if (run > out.best) out.best = run; continue; }
+    if (set.has(k)) { run += 1; if (run % BADGE_DAYS === 0) out.badges.push(k); if (run > out.best) { out.best = run; out.bestAt = k; } continue; }
     if (k === today) break; // 오늘은 아직 안 한 것뿐
     const next = toDateKey(addDays(d, 1));
     const canRest = run > 0 && i - lastRest >= REST_EVERY;

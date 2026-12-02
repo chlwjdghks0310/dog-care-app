@@ -7,3 +7,8 @@ export function haptic(style = "Light") {
   if (!isNative()) return;
   import("@capacitor/haptics").then(({ Haptics, ImpactStyle }) => Haptics.impact({ style: ImpactStyle[style] })).catch(() => {});
 }
+// 스토어 앱에서만 "성공" 진동 한 번(배지 단계·기념일처럼 드문 큰 순간 — 12/2). 웹은 아무 일도 없다
+export function hapticSuccess() {
+  if (!isNative()) return;
+  import("@capacitor/haptics").then(({ Haptics, NotificationType }) => Haptics.notification({ type: NotificationType.Success })).catch(() => {});
+}

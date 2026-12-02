@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "../services/toast";
 import { todayKey } from "../utils/date";
-import { FoodJar, WeekStamps, StampRewards } from "../components/Pieces";
+import { FoodJar } from "../components/Pieces";
+import StampCard from "../components/StampCard";
 import { formatAge } from "../utils/age";
 import { RoutineSheet } from "../components/OutingCard";
 import Ico from "../components/Ico";
@@ -16,7 +17,7 @@ import { markCheckedIn } from "../services/routine";
 import { syncPushAlarms } from "../services/notifications";
 
 // 체중 체크·약 관리는 프로필의 건강 수치에서 한다(체크리스트는 오늘의 케어 일과만).
-export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenGuide, onOpenPuppy, onOpenCharacter }) {
+export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenGuide, onOpenPuppy, onOpenAwards, onOpenCheck }) {
   const stage = useMemo(() => getStage(dog), [dog]); // 월령별 가이드 띠(11/15)
   const [routineOpen, setRoutineOpen] = useState(false);
   const [dateKey, setDateKey] = useState(todayKey());
@@ -49,7 +50,7 @@ export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenG
       <p className="subtle" style={{ margin: "0 0 12px" }}>{dog.name} · {formatAge(stage.age)} · {stage.sizeLabel}{dog.weight ? ` · ${dog.weight}kg` : ""}</p>
 
       {/* 11/20 순서(사용자): 하루 체크 → 사료 계산기·알림·외출 → 월령별 가이드 → 퍼피 100일 훈련 */}
-      <DailyRow dog={dog} dateKey={dateKey} onBack={onBack} onOpenCharacter={onOpenCharacter} />
+      <DailyRow dog={dog} dateKey={dateKey} onBack={onBack} onOpenAwards={onOpenAwards} onOpenCheck={onOpenCheck} />
 
       {food && food.daysLeft <= 7 && (
         <button type="button" className="food-alert" onClick={onOpenFeeding} style={{ alignItems: "center", gap: 12 }}>
@@ -103,21 +104,20 @@ export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenG
   );
 }
 
-// 오늘 하루 체크 결과 — 잘못 눌렀으면 [다시 고르기](체크와 체크로 만든 기록을 지우고 비서 탭 말풍선이 다시 물어본다)
-function DailyRow({ dog, dateKey, onBack, onOpenCharacter }) {
+// 하루 체크 카드(12/2): 도장·발도장 길·상장은 StampCard가, 오늘 체크 결과 한 줄과 [다시 고르기]는 여기서(체크한 날만)
+function DailyRow({ dog, dateKey, onBack, onOpenAwards, onOpenCheck }) {
   const [day, setDay] = useState(() => getDay(dog.id, dateKey));
-  if (!day || day.status === "unknown") return null;
-  const text = day.status === "usual" ? "평소와 같았어요" : Object.entries(day.picks).map(([id, l]) => `${ITEMS.find((i) => i.id === id).label} ${l}`).join(", ");
+  const checked = day && day.status !== "unknown";
+  const text = !checked ? "" : day.status === "usual" ? "평소와 같았어요" : Object.entries(day.picks).map(([id, l]) => `${ITEMS.find((i) => i.id === id)?.label || id} ${l}`).join(", ");
   return (
-    <div className="card" style={{ marginBottom: 14 }}>
-      <div className="dc-row">
-        <Ico name="check" size={18} className="cat-ico tone-teal" />
-        <span style={{ flex: 1, minWidth: 0 }}><b>오늘 하루 체크</b> · {text}</span>
-        <button type="button" className="link-btn" style={{ margin: 0 }} onClick={() => (clearDay(dog.id, dateKey), markCheckedIn(dog.id, null), syncPushAlarms(), setDay(null), toast("오늘 하루 체크를 지웠어요 · 다시 골라 주세요"), onBack?.())}>다시 고르기</button>
-      </div>
-      {/* 11/18 사용자: 스탬프 노트는 비서 탭 말풍선이 아니라 여기(케어)에 — 비서 탭 강아지가 작아지지 않게 */}
-      <WeekStamps dogId={dog.id} today={dateKey} />
-      <StampRewards dogId={dog.id} today={dateKey} onOpenCharacter={onOpenCharacter} />
-    </div>
+    <StampCard key={`${dateKey}-${checked ? 1 : 0}`} dog={dog} today={dateKey} onCheck={onOpenCheck} onOpenAwards={onOpenAwards}>
+      {checked && (
+        <div className="dc-row sc-today">
+          <Ico name="check" size={18} className="cat-ico tone-teal" />
+          <span style={{ flex: 1, minWidth: 0 }}><b>오늘 하루 체크</b> · {text}</span>
+          <button type="button" className="link-btn" style={{ margin: 0 }} onClick={() => (clearDay(dog.id, dateKey), markCheckedIn(dog.id, null), syncPushAlarms(), setDay(null), toast("오늘 하루 체크를 지웠어요 · 다시 골라 주세요"), onBack?.())}>다시 고르기</button>
+        </div>
+      )}
+    </StampCard>
   );
 }

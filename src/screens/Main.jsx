@@ -40,7 +40,8 @@ import { characterOutputs, getCharacter, refreshJob, isWorking } from "../servic
 import PawProgress, { usePercent } from "../components/PawProgress";
 const Pct = ({ progress }) => `${usePercent(progress)}%`;
 import { getFeedingSettings } from "../services/feedingSettings";
-import { StampMoment } from "../components/Pieces";
+import { StampMoment, MilestoneScreen, BadgeUpSheet, AwardNotice } from "../components/Celebrate";
+import { nextCelebration, awardNotice, markNoticed } from "../services/celebration";
 import { getDay } from "../services/dailyCheck";
 
 // 첫 화면 = 말로 기록하기(2026-11, AI 질문 답변은 끝냄). 보호자가 한 말 → 가장 가벼운 AI가 기록으로 바꿈 → 앱이 확인 후 저장.
@@ -55,7 +56,7 @@ const CORNER_SIZE = 76;
 const CORNER_TOP = "calc(8px + env(safe-area-inset-top, 0px))";
 const chapterOf = (c) => GUIDEBOOK_CHAPTERS.find((x) => x.chapter === c);
 
-export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, onOpenPuppy, onOpenFeeding, onOpenWeight, onOpenVet, onOpenBackup, onOpenFamily }) {
+export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, onOpenPuppy, onOpenFeeding, onOpenWeight, onOpenVet, onOpenBackup, onOpenFamily, onOpenAwards }) {
   const remoteState = useRemoteState(dog); // 비동거 보호자(가족 집 강아지)면 하루 체크 대신 가족 초대
   const [, refresh] = useState(0); // 첫 걸음 "다음에 할게" 뒤 다시 그리기
   const [messages, setMessages] = useState([]);
@@ -65,6 +66,9 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   const [hop, setHop] = useState(false); // 하루 체크를 끝내면 강아지가 폴짝(모션 6곳 중 하나, 11/9)
   const hopNow = () => (setHop(true), setTimeout(() => setHop(false), 1100));
   const [stampMoment, setStampMoment] = useState(false);
+  const [celebration, setCelebration] = useState(null); // 12/2 큰 축하 하나(기념일·배지 단계) — services/celebration이 고름
+  const pickCelebration = () => { try { const c = nextCelebration(dog); if (c) setCelebration(c); } catch { /* 축하는 덤 */ } };
+  useEffect(() => { const t = setTimeout(() => !dailyPending(dog.id) && pickCelebration(), 900); return () => clearTimeout(t); }, [dog.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [editCheck, setEditCheck] = useState(false); // 마친 뒤 [다른 것도 적기] — 오늘 체크에 항목을 더하거나 고친다(11/26)
   const [vetPreview, setVetPreview] = useState(false); // 첫 걸음 ① 병원용 기록 미리 보기(예시로 채운 한 장) // 하루 체크 끝 → 어두운 배경 위 스탬프 노트(도장 "쿵") 한 번
   const inputRef = useRef("");
@@ -370,6 +374,10 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
                 onLater={() => (markFirstSteps(dog.id, { dismissed: true }), refresh((n) => n + 1))}
               />
             </SpeechBubble>
+          ) : awardNotice(dog) ? (
+            <SpeechBubble key="award">
+              <AwardNotice award={awardNotice(dog)} onOpen={() => (markNoticed(dog.id, awardNotice(dog).month), onOpenAwards?.())} onLater={() => (markNoticed(dog.id, awardNotice(dog).month), refresh((n) => n + 1))} />
+            </SpeechBubble>
           ) : backupAskPending(dog) ? (
             <SpeechBubble key="backup">
               <BackupAsk dog={dog} onBackup={onOpenBackup} onDone={() => refresh((n) => n + 1)} />
@@ -414,7 +422,9 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         )}
       </div>
 
-      {stampMoment && <StampMoment dogId={dog.id} onDone={() => setStampMoment(false)} />}
+      {stampMoment && <StampMoment dogId={dog.id} onDone={() => (setStampMoment(false), pickCelebration())} />}
+      {celebration?.kind === "milestone" && <MilestoneScreen dog={dog} days={celebration.days} custom={customAvatar} onClose={() => setCelebration(null)} onOpenAwards={onOpenAwards} />}
+      {celebration?.kind === "badge" && <BadgeUpSheet dog={dog} badge={celebration.badge} onClose={() => setCelebration(null)} onOpenAwards={onOpenAwards} />}
       {editCheck && <DiffSheet dog={dog} date={todayKey()} initial={getDay(dog.id, todayKey())?.picks} onClose={() => (setEditCheck(false), refresh((n) => n + 1))} onSaved={() => syncPushAlarms()} />}
       {vetPreview && <VetPreviewSheet dog={dog} onClose={() => (markFirstSteps(dog.id, { vet: true }), setVetPreview(false), refresh((n) => n + 1))} onOpenVet={() => (markFirstSteps(dog.id, { vet: true }), setVetPreview(false), onOpenVet())} />}
 
