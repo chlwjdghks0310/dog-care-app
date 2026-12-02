@@ -61,6 +61,15 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
   }
   const inRange = (key) => (end && key >= start && key <= end ? (key === start ? "mg-range start" : key === end ? "mg-range end" : "mg-range mid") : "");
   const nights = end ? Math.round((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000) : 0;
+  // 12/2 단계형(에어비앤비 검색처럼): 새 일정은 무엇을 → 언제 → 알림, 아래 주 단추 하나가 "다음 → 다음 → 저장". 고칠 땐 처음부터 "저장"
+  const ORDER = ["what", "when", "alarm"];
+  const VET_KINDS = ["vet", "recheck", "vaccine", "checkup"]; // 병원 가는 일정은 알림 기본값 "전날 저녁 8시"
+  const [alarmTouched, setAlarmTouched] = useState(Boolean(ev.id));
+  const isNew = !ev.id;
+  const step = isNew ? ORDER.indexOf(open) : -1; // -1 = 다 접힘(또는 고치기)
+  const lastStep = !isNew || open === "" || open === "alarm";
+  const canNext = open === "what" ? Boolean(kind || title.trim()) : open === "when" ? !(multi && !end) : true; // 며칠짜리는 끝나는 날까지 골라야 다음
+  const goNext = () => (setError(""), setOpen(ORDER[step + 1] || ""));
 
   const whenSummary = `${dateLabel(start)}${end ? ` ~ ${dateLabel(end)} (${nights}박)` : ""} · ${timeLabel(time)}${repeat ? ` · ${REPEATS.find((r) => r[0] === repeat)[1]}` : ""}`;
   const alarmSummary = ALARMS.find((a) => a[0] === alarm)[1];
@@ -121,13 +130,22 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
   }
 
   // 컴포넌트가 아니라 그리는 함수 — 안에 있는 입력칸이 글자마다 새로 만들어져 포커스를 잃지 않게
+  const CLEAR = {
+    what: () => (setKind(""), setTitle(""), setMemo("")),
+    when: () => (setStart(occ), setEnd(""), setMulti(false), setAwaitEnd(false), setTime(""), setRepeat("")),
+    alarm: () => (setAlarm(""), setAlarmTouched(true)),
+  };
+  const filled = { what: Boolean(kind || title.trim()), when: start !== occ || Boolean(time || repeat || end), alarm: Boolean(alarm) };
   const section = (id, label, summary, children) => (
     <div className={`es-card${open === id ? " open" : ""}`}>
-      <button type="button" className="es-card-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? "" : id)}>
-        <span className="es-card-label">{label}</span>
-        {open !== id && <span className="es-card-sum">{summary}</span>}
-      </button>
-      {open === id && <div className="es-card-body">{children}</div>}
+      <div className="es-card-headrow">
+        <button type="button" className="es-card-head" aria-expanded={open === id} onClick={() => (setError(""), setOpen(open === id ? "" : id))}>
+          <span className="es-card-label">{label}</span>
+          {open !== id && <span className="es-card-sum">{summary}</span>}
+        </button>
+        {open !== id && filled[id] && <button type="button" className="es-clear" aria-label={`${label} 지우기`} onClick={CLEAR[id]}>✕</button>}
+      </div>
+      {open === id && <div className="es-card-body" key={id}>{children}</div>}
     </div>
   );
 
@@ -169,15 +187,16 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
                     setKind(x.id);
                     if (!title.trim() || EVENT_KINDS.some((y) => y.label === title)) setTitle(x.label);
                     if (x.id === "stay" && !ev.id) (setMulti(true), setAwaitEnd(true));
+                    if (!alarmTouched) setAlarm(VET_KINDS.includes(x.id) ? "eve" : "");
+                    if (isNew && open === "what") setTimeout(() => setOpen("when"), 220); // 누른 게 보이게 잠깐 뒤 다음 칸(에어비앤비 여행지처럼)
                   }}>
-                  <Ico name={x.ico} size={16} />
-                  {x.label}
+                  <Ico name={x.ico} size={28} sticker />
+                  <span className="es-kind-label">{x.label}</span>
                 </button>
               ))}
             </div>
             <input className="es-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목 (예: 행복동물병원 재진)" maxLength={60} aria-label="일정 제목" />
             <textarea className="es-input" rows={2} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="메모 (예: 12시간 금식, 진료 수첩 챙기기)" maxLength={300} aria-label="메모" />
-            <button type="button" className="btn-primary" onClick={() => setOpen("when")}>다음</button>
           </>)}
 
           {section("when", "언제", whenSummary, <>
@@ -205,7 +224,6 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
                 </div>
               </div>
             )}
-            <button type="button" className="btn-primary" onClick={() => setOpen("alarm")}>다음</button>
           </>)}
 
           {section("alarm", "알림", alarmSummary, <>
@@ -213,7 +231,7 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
             {alarmHelp}
             <div className="es-list">
               {ALARMS.map(([id, label]) => (
-                <button key={id} type="button" className={`es-option${alarm === id ? " on" : ""}`} aria-pressed={alarm === id} disabled={id === "before1h" && !time} onClick={() => setAlarm(id)}>
+                <button key={id} type="button" className={`es-option${alarm === id ? " on" : ""}`} aria-pressed={alarm === id} disabled={id === "before1h" && !time} onClick={() => (setAlarm(id), setAlarmTouched(true))}>
                   {label}
                   {id === "before1h" && !time && <span className="faint"> (시간을 정하면 쓸 수 있어요)</span>}
                   {alarm === id && <span aria-hidden="true">✓</span>}
@@ -236,13 +254,18 @@ export default function EventSheet({ dog, initial, onClose, onSaved, onRecordVis
           </div>
         )}
 
+        {isNew && lastStep && (kind || title.trim()) && (
+          <p className="es-confirm" aria-live="polite"><b>{dateLabel(start)}{end ? ` ~ ${dateLabel(end)}` : ""}{time ? ` ${timeLabel(time)}` : ""} · {title.trim() || k?.label}</b>{alarm ? ` · ${alarmSummary}에 알려 드려요` : ""}</p>
+        )}
         <div className="es-foot">
           {ev.id ? (
             <button type="button" className="link-btn" style={{ color: "var(--danger)", margin: 0 }} onClick={remove}>삭제</button>
           ) : (
-            <button type="button" className="link-btn" style={{ margin: 0 }} onClick={() => (setKind(""), setTitle(""), setMemo(""), setEnd(""), setMulti(false), setTime(""), setRepeat(""), setAlarm(""), setOpen("what"))}>다시 적기</button>
+            <button type="button" className="link-btn" style={{ margin: 0 }} onClick={() => (setKind(""), setTitle(""), setMemo(""), setEnd(""), setMulti(false), setTime(""), setRepeat(""), setAlarm(""), setAlarmTouched(false), setError(""), setOpen("what"))}>다시 적기</button>
           )}
-          <button type="button" className="btn-primary es-save" onClick={save}>저장</button>
+          {lastStep
+            ? <button type="button" className="btn-primary es-save" onClick={save}>저장</button>
+            : <button type="button" className="btn-primary es-save" disabled={!canNext} onClick={goNext}>다음</button>}
         </div>
       </div>
     </div>,

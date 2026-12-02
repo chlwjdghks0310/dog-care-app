@@ -726,15 +726,28 @@ button {
 .all-sheet .es-scroll { display: block; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .es-card { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1px solid var(--border); }
 .es-card.open { box-shadow: 0 6px 24px rgba(43, 35, 32, 0.12); }
+.es-card-headrow { display: flex; align-items: center; }
+.es-card-headrow .es-card-head { flex: 1; min-width: 0; }
+.es-clear { flex: 0 0 auto; width: 32px; height: 32px; margin-right: 10px; border-radius: 50%; border: 0; background: var(--bg); color: var(--text-soft); font-size: 12px; cursor: pointer; display: grid; place-items: center; }
+.es-clear:active { transform: scale(.9); }
 .es-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px; padding: 0 16px; background: none; border: none; text-align: left; color: var(--text); }
 .es-card-label { font-size: 14px; color: var(--text-soft); font-weight: 600; flex-shrink: 0; }
-.es-card.open .es-card-head { display: none; }
+.es-card.open .es-card-head, .es-card.open .es-clear { display: none; }
+.es-card { transition: box-shadow .2s ease; }
+.es-card-body { animation: es-open .24s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes es-open { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.es-card-head:active { background: color-mix(in srgb, var(--border) 35%, transparent); }
 .es-card-sum { font-size: 14px; font-weight: 700; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-card-body { padding: 18px 16px 16px; }
 .es-big { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
 .es-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
 .es-kind { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--text); }
-.es-kind span { font-size: 22px; }
+.es-kind { transition: transform .12s ease, background-color .15s ease, border-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.es-kind:active { transform: scale(.94); }
+.es-kind.on { animation: es-kind-pick .26s cubic-bezier(.3,1.4,.5,1); }
+.es-kind .ico-sk, .es-kind svg { width: 28px; height: 28px; }
+.es-kind-label { font-size: 12.5px; line-height: 1.2; }
+@keyframes es-kind-pick { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
 .es-kind.on { border: 2px solid var(--text); background: var(--accent-soft); }
 .es-input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 15px; background: var(--field); color: var(--text); font-family: inherit; }
 .es-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); margin-top: 10px; }
@@ -745,7 +758,13 @@ button {
 .es-option.on { font-weight: 800; }
 .es-option:disabled { opacity: 0.5; }
 .es-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid var(--border); background: var(--surface); }
-.es-save { width: auto; padding: 12px 28px; }
+.es-save { width: auto; min-width: 112px; padding: 13px 30px; transition: transform .12s ease, opacity .15s ease, background-color .2s ease; }
+.es-save:active:not(:disabled) { transform: scale(.96); }
+.es-save:disabled { opacity: 1; background: color-mix(in srgb, var(--border) 85%, var(--surface)); color: var(--surface); box-shadow: none; cursor: default; }
+.es-confirm { margin: 0; padding: 10px 16px 0; border-top: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--text-soft); text-align: center; line-height: 1.5; }
+.es-confirm b { color: var(--text); }
+.es-confirm + .es-foot { border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .es-card-body, .es-kind.on { animation: none; } .es-kind:active, .es-save:active:not(:disabled), .es-clear:active { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .es-sheet { animation: none; } }
 
 /* 가계부 (토스 '내 소비' 방식 참고: 큰 숫자 + 한 줄 인사이트 + 둥근 아이콘 목록) */
