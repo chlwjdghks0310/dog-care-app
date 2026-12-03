@@ -10,21 +10,20 @@ import { rewardsOf } from "../services/stamps";
 // 법(전자상거래법 21조의2·13조·17조) 때문에 지키는 것: 월·연 카드 같은 크기 · 총금액이 먼저 · 추가 옵션과 동의는 비어 있는 체크 ·
 // 금액 한글 병기 · 돌아가기와 결제 버튼 같은 급 · 미성년자 고지 · 캐릭터는 "철회 불가" 표시 + 미리보기.
 // 결제가 열리기 전(BILLING_OPEN=false)에는 이 화면으로 들어오는 버튼 자체가 없다(11/25: 코드 입력 삭제). 화면·견적·장부는 열릴 때 그대로 쓴다.
-const SAMPLE = { "3d": "/character/sample-3d.jpg", hand: "/character/sample-hand.jpg" };
+const SAMPLE = { "3d": "/character/sample-3d.jpg" }; // 12/3: 새 캐릭터는 3D만
 
 export default function Checkout({ dog, intent = "plus", plus = false, onClose, onOpenCharacter, onChanged }) {
   const swipe = useSwipeClose(onClose);
   const [step, setStep] = useState(intent === "character" ? "product" : "plan");
   const [plan, setPlan] = useState("plus_year");
   const [tier, setTier] = useState("char_basic");
-  const [style, setStyle] = useState("3d");
-  const [extraStyle, setExtraStyle] = useState(false); // 미리 체크하지 않는다(법 21조의2①2호)
+  const style = "3d";
   const [agree, setAgree] = useState(false);
   const [preview, setPreview] = useState(false);
   const [done, setDone] = useState(null); // { kind:"plus"|"character" }
   const reward = rewardsOf(dog.id);
   const stamp = tier === "char_premium" && Boolean(reward.discount);
-  const items = useMemo(() => (intent === "plus" ? [plan] : [tier, ...(extraStyle ? ["char_style"] : [])]), [intent, plan, tier, extraStyle]);
+  const items = useMemo(() => (intent === "plus" ? [plan] : [tier]), [intent, plan, tier]);
   const q = useMemo(() => quote({ items, plus, stampDiscount: stamp }), [items, plus, stamp]);
 
   const back = () => (step === "confirm" ? setStep(intent === "plus" ? "plan" : "product") : onClose());
@@ -39,7 +38,7 @@ export default function Checkout({ dog, intent = "plus", plus = false, onClose, 
       </div>
 
       {step === "plan" && <PlanStep plan={plan} setPlan={setPlan} onNext={() => setStep("confirm")} />}
-      {step === "product" && <ProductStep tier={tier} setTier={setTier} style={style} setStyle={setStyle} extraStyle={extraStyle} setExtraStyle={setExtraStyle} plus={plus} reward={reward} total={q.total} onPreview={() => setPreview(true)} onNext={() => setStep("confirm")} />}
+      {step === "product" && <ProductStep tier={tier} setTier={setTier} plus={plus} reward={reward} total={q.total} onPreview={() => setPreview(true)} onNext={() => setStep("confirm")} />}
       {step === "confirm" && <ConfirmStep dog={dog} q={q} items={items} plus={plus} stamp={stamp} intent={intent} agree={agree} setAgree={setAgree} onBack={back} onPaid={() => finish(intent)} />}
       {step === "done" && <DoneStep q={q} done={done} onClose={onClose} onOpenCharacter={onOpenCharacter} />}
 
@@ -89,18 +88,11 @@ function PlanStep({ plan, setPlan, onNext }) {
 }
 
 // ② 캐릭터 단품 — 그림체 + 미리보기(시험 사용) + 기본/정성 + 추가 옵션(비어 있는 체크) + 철회 불가 상자
-function ProductStep({ tier, setTier, style, setStyle, extraStyle, setExtraStyle, plus, reward, total, onPreview, onNext }) {
-  const b = CATALOG.char_basic, p = CATALOG.char_premium, s = CATALOG.char_style;
-  const sp = plus && s.plusPrice != null ? s.plusPrice : s.price;
+function ProductStep({ tier, setTier, reward, total, onPreview, onNext }) {
+  const b = CATALOG.char_basic, p = CATALOG.char_premium;
   return (
     <div className="co-body">
-      <div className="co-styles" role="radiogroup" aria-label="그림체">
-        {["3d", "hand"].map((k) => (
-          <button type="button" role="radio" aria-checked={style === k} key={k} className={`co-pola${style === k ? " on" : ""}`} onClick={() => setStyle(k)}>
-            <img src={SAMPLE[k]} alt="" /><span>{STYLE_LABEL[k]}</span>
-          </button>
-        ))}
-      </div>
+      <div className="co-styles"><div className="co-pola on"><img src={SAMPLE["3d"]} alt="" /><span>{STYLE_LABEL["3d"]}</span></div></div>
       <button type="button" className="co-prev" onClick={onPreview}><Ico name="tap" size={20} /> 완성 모습 미리보기 (견본 강아지)</button>
       <div className="co-tiers" role="radiogroup" aria-label="상품">
         {[b, p].map((t) => (
@@ -111,7 +103,6 @@ function ProductStep({ tier, setTier, style, setStyle, extraStyle, setExtraStyle
         ))}
       </div>
       {tier === "char_premium" && reward.discount && <div className="co-coupon"><Ico name="star" size={26} /><span><b>배지 10개 할인권</b> 정성에서 {won(STAMP_DISCOUNT)} 빼요</span></div>}
-      <label className="co-chk"><input type="checkbox" checked={extraStyle} onChange={(e) => setExtraStyle(e.target.checked)} /><span>{s.title} <b>+{won(sp)}</b> <small>({s.desc}{plus ? " · 플러스 할인" : ` · 플러스면 ${won(s.plusPrice)}`})</small></span></label>
       <div className="co-warn"><Ico name="lock" size={26} /><span><b>만든 뒤엔 환불(청약철회)이 안 돼요</b>{POLICY.character.replace("만든 뒤에는 디지털 콘텐츠라 단순 변심 환불(청약철회)이 안 돼요. ", "디지털 콘텐츠라서요(전자상거래법 17조②5호). ")}</span></div>
       <button type="button" className="btn-primary co-cta" onClick={onNext}>{CATALOG[tier].title} {won(total)} · 다음</button>
       <p className="co-legal"><b>{POLICY.minAge}세 이상</b>만 결제 · 사진은 완성되면 지워요 · 결제 전 미리보기로 그림체와 움직임을 확인해 주세요</p>

@@ -12,4 +12,8 @@ assert.equal(n, 1);
 n = 0;
 await assert.rejects(retryBusy(async () => { n++; throw busy; }, [1, 1]), /503/);
 assert.equal(n, 3);
+n = 0;
+const broke = Object.assign(new Error('{"error":{"code":402,"message":"Your prepayment credits are depleted.","status":"RESOURCE_EXHAUSTED"}}'), { status: 402 });
+await assert.rejects(retryBusy(async () => { n++; throw broke; }, [1, 1]), /402/);
+assert.equal(n, 1); // 크레딧 없음은 다시 시도하지 않음
 console.log("retry-busy ok");

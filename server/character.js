@@ -18,13 +18,15 @@ const GEMINI_PRICE = 0.134; // 장당 달러
 const RUNWAY = "https://api.dev.runwayml.com";
 const DAILY_CAP = Number(process.env.CHARACTER_DAILY_CAP_USD || 20); // 하루 생성비 한도(달러) — 넘으면 큐에서 기다린다
 // 12/3: gemini-3-pro-image가 "503 high demand"로 몇 분씩 거절하는 일이 있어(시안 작업 때 연속 실패 → 몇 분 뒤 성공) 붐빔·한도 오류만 15·45·90초 뒤 다시 시도. 실패한 호출은 과금 안 됨
+const NO_MONEY = /\b402\b|prepay|credits are depleted|billing details/i; // 12/3: 선불 크레딧이 떨어지면 기다려도 소용없음 — 바로 실패
 const BUSY = /\b(429|500|503)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i;
 export async function retryBusy(fn, waits = [15_000, 45_000, 90_000]) {
   for (let i = 0; ; i++) {
     try {
       return await fn();
     } catch (e) {
-      if (i >= waits.length || !BUSY.test(`${e?.status ?? ""} ${e?.message ?? ""}`)) throw e;
+      const msg = `${e?.status ?? ""} ${e?.message ?? ""}`;
+      if (i >= waits.length || !BUSY.test(msg) || NO_MONEY.test(msg)) throw e;
       console.log(`[character] Gemini 붐빔 — ${waits[i] / 1000}초 뒤 다시(${i + 1}/${waits.length})`);
       await new Promise((r) => setTimeout(r, waits[i]));
     }
@@ -34,7 +36,8 @@ const MAX_REGEN = 2; // 후보 다시 뽑기 횟수(기본 상품 조건)
 
 // ---- 지시문(손 시험 확정본) ----
 const STYLE = {
-  "3d": "a 3D animated feature-film character in the style of modern American CG animal comedies: big round head with oversized expressive glossy eyes, small chubby body, exaggerated cute proportions, soft stylized fur with gentle sculpted clumps (NOT photoreal, NOT a plush toy), a charming closed-mouth smile, bright cheerful three-point lighting, clean plain very light blue-white background, no text, no props, full body sitting facing the camera, centered and filling about 80% of the image height",
+  // 12/3 v4(사용자: "기본 캐릭터·검은 강아지처럼 귀엽게") — 견본 3d-1(기본 포메)·3d-2(검은 믹스견)와 같이 보냄. 시험 scripts/char-sheet-v2.mjs, 말티즈 영상 키잉 깨끗(12/3)
+  "3d": "a premium 3D animated feature-film puppy character with exactly the same look and finish as the FIRST style reference: adorable baby-like proportions with a big round head about as large as the body, very large round glossy dark eyes (as large as in the first reference) with big bright catch-lights and a sweet innocent expression, a tiny button nose, a small happy closed-mouth smile with soft round cheeks, small chubby body and short stubby legs, fur that is SMOOTH, SOFT and NEAT like the first reference, with gentle rounded volume and soft fuzzy edges (never spiky, messy, scraggly or wild, no hard carved clumps, no realistic strands, not a plush toy), warm soft studio lighting, plain very light blue-white background, a soft contact shadow under the paws, no text, no props, exactly ONE dog, full body sitting facing the camera, centered and filling about 80% of the image height",
   hand: "a child's picture-diary drawing made with wax crayons and colored pencils on cream drawing paper, exactly like the style reference images: visible crayon strokes and paper grain, slightly wobbly hand-drawn pencil outlines, warm and cute, NOT flat vector, NOT clean digital lines, no text, no sun, no grass, no doodles, no drawn frame or border, mouth closed (no tongue out — keeps the mouth still in animation), full body sitting facing the camera, centered and filling about 80% of the image height",
 };
 const IDENTITY = "The first photos are all the SAME real dog. Keep this exact dog's identity: breed, size impression, body shape, ear shape and set, eye color, muzzle (including any grey hairs), and the coat colors EXACTLY as in the photos. If the photos show a solid single-color coat, draw a solid single-color coat — do NOT invent markings, eyebrows, tan points or patches that are not in the photos. Do not change the breed. Do not add collars, leashes, bows, hair clips, clothes or props even if the photos have them.";
@@ -218,7 +221,7 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
     const { petId, token, style, consent, adult, endpoint } = req.body || {};
     const had = await hasAccess(petId, token);
     if (!isOpen() && !had) return bad(res, 403, "초대 코드가 필요해요");
-    if (!STYLE[style]) return bad(res, 400, "style");
+    void style; // 12/3: 새 캐릭터는 3D만(옛 앱이 hand를 보내도 3D로). 이미 만든 그림일기 작업·선물은 그대로 돈다
     if (consent !== "1" || adult !== "1") return bad(res, 400, "동의가 필요해요");
     const files = (req.files || []).filter((f) => /^image\/(jpeg|png)$/.test(f.mimetype));
     if (files.length < 2) return bad(res, 400, "사진이 2장 이상 필요해요");
@@ -227,7 +230,7 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
     const id = randomUUID();
     const paths = [];
     for (const [i, f] of files.entries()) paths.push(await put("character-private", `${id}/photo-${i + 1}.${f.mimetype === "image/png" ? "png" : "jpg"}`, f.buffer, f.mimetype));
-    await db("character_jobs", { method: "POST", body: { id, pet_id: String(petId).slice(0, 80), style, status: "queued", step: "순서를 기다리는 중", photos: paths, endpoint: typeof endpoint === "string" ? endpoint.slice(0, 500) : null } });
+    await db("character_jobs", { method: "POST", body: { id, pet_id: String(petId).slice(0, 80), style: "3d", status: "queued", step: "순서를 기다리는 중", photos: paths, endpoint: typeof endpoint === "string" ? endpoint.slice(0, 500) : null } });
     let issued = null;
     if (!had) { issued = randomBytes(24).toString("hex"); await db("character_access", { method: "POST", prefer: "resolution=merge-duplicates", body: { pet_id: String(petId).slice(0, 80), token_hash: sha(issued), code: null, granted_at: nowIso() } }).catch(() => { issued = null; }); }
     res.json({ job: view(await jobById(id)), ...(issued && { token: issued }) });
@@ -307,9 +310,9 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
     return Buffer.from(img.inlineData.data, "base64");
   }
   async function styleRefs(style) {
-    if (style !== "hand") return [];
     const dir = path.join(path.dirname(new URL(import.meta.url).pathname), "character-refs");
-    const files = (await fs.readdir(dir).catch(() => [])).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort().slice(0, 3);
+    const pre = style === "hand" ? "crayon-" : "3d-";
+    const files = (await fs.readdir(dir).catch(() => [])).filter((f) => f.startsWith(pre) && /\.(png|jpe?g)$/i.test(f)).sort().slice(0, 3);
     return Promise.all(files.map(async (f) => part(await fs.readFile(path.join(dir, f)), f.endsWith(".png") ? "image/png" : "image/jpeg")));
   }
   const RUNWAY_H = () => ({ Authorization: `Bearer ${runwayKey}`, "X-Runway-Version": "2024-11-06", "Content-Type": "application/json" });
@@ -378,7 +381,9 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
     await update(j.id, { status: "sheet", step: "사진을 보고 설정화 후보를 그리는 중 (3~5분)" });
     const photos = await Promise.all(j.photos.map(async (p) => part(await getPrivate(p), p.endsWith(".png") ? "image/png" : "image/jpeg")));
     const refs = await styleRefs(j.style);
-    const refNote = refs.length ? `The last ${refs.length} images are STYLE references only (not this dog): copy their art style, line quality, colors and background, not their subject or breed.\n\nDraw this dog as a character in that style: ` : "Draw this dog as a character: ";
+    const refNote = !refs.length ? "Draw this dog as a character: "
+      : j.style === "3d" ? `The last ${refs.length} images are STYLE references only (different dogs — NOT this dog): copy only their rendering style, cuteness, proportions, eye style, fur treatment, lighting and background, never their breed, coat colors or markings.\n\nDraw this dog as a character in that style: `
+      : `The last ${refs.length} images are STYLE references only (not this dog): copy their art style, line quality, colors and background, not their subject or breed.\n\nDraw this dog as a character in that style: `;
     const prompt = `${IDENTITY}\n\n${refNote}${STYLE[j.style]}. One character only, square image.`;
     const out = (j.candidates || []).filter((c) => c.includes(`/cand-${j.regen || 0}-`)); // 다시 시작하면 만든 장수부터
     for (let i = out.length + 1; i <= 4; i++) {

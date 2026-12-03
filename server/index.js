@@ -3,6 +3,7 @@ import os from "os";
 import fs from "fs/promises";
 import { createHash } from "crypto";
 import { APPLE_CLIENT_ID, appleClientSecret } from "./appleRevoke.js";
+import { quietWav } from "./quietWav.js";
 import { fileURLToPath } from "url";
 import { config } from "dotenv";
 import express from "express";
@@ -1229,6 +1230,8 @@ app.post("/api/transcribe", async (req, res) => {
   const hints = (Array.isArray(req.body?.hints) ? req.body.hints : []).filter((h) => typeof h === "string").map((h) => h.slice(0, 20)).slice(0, 5);
   if (typeof audio !== "string" || !audio || !/^audio\/[\w.+-]+(;.*)?$/.test(mimeType || "")) return res.status(400).json({ error: "음성 파일이 필요해요." });
   if (audio.length > 4_000_000) return res.status(413).json({ error: "녹음이 너무 길어요. 1분 안쪽으로 말해 주세요." });
+  // 12/3: 무음 WAV를 보내면 AI가 "오늘 날씨가 참 좋네요." 같은 문장을 지어냈다(앱은 말소리가 있어야 보내지만 서버도 막는다)
+  if (/^audio\/(wav|x-wav|wave)/.test(mimeType) && quietWav(Buffer.from(audio, "base64"))) return res.json({ text: "" });
   try {
     const r = await gemini.models.generateContent({
       model: "gemini-3.1-flash-lite",

@@ -5,9 +5,9 @@ import PawProgress from "../components/PawProgress";
 import { fetchStatus, shrinkPhoto, startJob, refreshJob, pickCandidate, regenCandidates, retryRender, addExtra, getCharacter, clearCharacterOutputs, isWorking, isExtraWorking, STYLE_LABEL } from "../services/character";
 
 // 우리 아이 캐릭터(11/17): 설정 → 우리 강아지 → "우리 아이 캐릭터". 문은 잠겨 있고(결제가 열릴 때까지) 예전에 코드를 받은 강아지만 만든다. 11/25: 코드 입력 화면은 없앰.
-// 흐름: 잠김(열리면 알림) → 그림체·사진·동의 → 후보 4장 중 고르기 → 영상 만드는 중 → 완성(홈 강아지가 바뀜) → 부가 동작
+// 흐름: 잠김(열리면 알림) → 사진·동의 → 후보 4장 중 고르기 → 영상 만드는 중 → 완성(홈 강아지가 바뀜) → 부가 동작
 // 11/18 다시 짬(사용자: 폰에서 잘림·AI티·아이콘 겹침): 캐릭터=video 스티커, 단계마다 다른 스티커(사진 image·고르기 tap·홈 house), 부가 동작도 각각(party·moon·meal·walk)
-const SAMPLE = { "3d": "/character/sample-3d.jpg", hand: "/character/sample-hand.jpg" };
+const SAMPLE = { "3d": "/character/sample-3d.jpg" }; // 12/3: 새 캐릭터는 3D만(이미 만든 그림일기는 그대로)
 
 import { rewardsOf, claimExtra } from "../services/stamps";
 import { EXTRA_KINDS, EXTRA_META, getExtraPrefs, setExtraPref } from "../services/characterPrefs";
@@ -63,10 +63,7 @@ export default function Character({ dog }) {
 
 function Samples() {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-      <figure className="char-sample"><img src={SAMPLE.hand} alt="그림일기 예시" /><figcaption>그림일기</figcaption></figure>
-      <figure className="char-sample"><img src={SAMPLE["3d"]} alt="말랑 3D 예시" /><figcaption>말랑 3D</figcaption></figure>
-    </div>
+    <figure className="char-sample" style={{ maxWidth: 220, margin: "0 auto" }}><img src={SAMPLE["3d"]} alt="말랑 3D 예시" /><figcaption>말랑 3D</figcaption></figure>
   );
 }
 function Steps() {
@@ -84,11 +81,11 @@ function Locked({ dog, st, setSt, act, busy }) {
   return (
     <>
       <section className="px-card">
-        <div className="px-sec">{PAY_OPENS}에 열려요 · 두 가지 그림체 중 하나를 골라요</div>
+        <div className="px-sec">{PAY_OPENS}에 열려요 · 3D 애니메이션 캐릭터로 만들어요</div>
         <Samples />
         <Steps />
         {BILLING_OPEN && <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={() => setCheckout(true)}>단품으로 갖기 · {won(CATALOG.char_basic.price)}부터</button>}
-        <p className="px-note">기본 {won(CATALOG.char_basic.price)} · 정성 {won(CATALOG.char_premium.price)} · 다른 그림체 +{won(CATALOG.char_style.price)}. 연간 플러스엔 기본 1번이 들어 있어요.</p>
+        <p className="px-note">기본 {won(CATALOG.char_basic.price)} · 정성 {won(CATALOG.char_premium.price)}. 연간 플러스엔 기본 1번이 들어 있어요.</p>
       </section>
       {checkout && <Checkout dog={dog} intent="character" plus={Boolean(st?.plus)} onClose={() => setCheckout(false)} onChanged={() => fetchStatus(dog.id).then(setSt).catch(() => {})} onOpenCharacter={() => setCheckout(false)} />}
       <OpenNotify dog={dog} waiting={st.waiting} offline={st.offline} onChange={(w) => setSt((s) => ({ ...s, waiting: w }))} />
@@ -97,7 +94,7 @@ function Locked({ dog, st, setSt, act, busy }) {
 }
 
 function Form({ dog, job, st, setSt, act, busy }) {
-  const [style, setStyle] = useState(job?.style || "hand");
+  const style = "3d";
   const [files, setFiles] = useState([]); // { blob, url }
   const [adult, setAdult] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -140,18 +137,7 @@ function Form({ dog, job, st, setSt, act, busy }) {
       {!outputs && <section className="px-card"><Samples /><Steps /></section>}
 
       <section className="px-card">
-        <div className="px-feat"><Ico name="pencil" size={38} /><div className="px-feat-body"><div className="px-feat-title"><span className="px-num">1</span>그림체</div><div className="px-feat-desc">둘 중 하나. 나중에 다른 그림체를 더할 수 있어요.</div></div></div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          {["hand", "3d"].map((k) => (
-            <button key={k} type="button" className={`char-style${style === k ? " on" : ""}`} onClick={() => setStyle(k)} aria-pressed={style === k}>
-              <img src={SAMPLE[k]} alt="" /><span>{STYLE_LABEL[k]}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="px-card">
-        <div className="px-feat"><Ico name="image" size={38} /><div className="px-feat-body"><div className="px-feat-title"><span className="px-num">2</span>사진 2~4장</div><div className="px-feat-desc">정면 얼굴 1장 + 앉은 전신 1장이면 가장 잘 닮아요. 밝은 곳, 혼자 나온 사진. 위치 정보는 보내기 전에 지워요.</div></div></div>
+        <div className="px-feat"><Ico name="image" size={38} /><div className="px-feat-body"><div className="px-feat-title"><span className="px-num">1</span>사진 2~4장</div><div className="px-feat-desc">정면 얼굴 1장 + 앉은 전신 1장이면 가장 잘 닮아요. 밝은 곳, 혼자 나온 사진. 위치 정보는 보내기 전에 지워요.</div></div></div>
         <div className="px-photos">
           {files.map((f, i) => (
             <div key={f.url} className="char-photo"><img src={f.url} alt={`사진 ${i + 1}`} /><button type="button" aria-label="빼기" onClick={() => remove(i)}><Ico name="x" size={14} /></button></div>
@@ -164,7 +150,7 @@ function Form({ dog, job, st, setSt, act, busy }) {
       </section>
 
       <section className="px-card">
-        <div className="px-feat"><Ico name="checklist" size={38} /><div className="px-feat-body"><div className="px-feat-title"><span className="px-num">3</span>확인</div></div></div>
+        <div className="px-feat"><Ico name="checklist" size={38} /><div className="px-feat-body"><div className="px-feat-title"><span className="px-num">2</span>확인</div></div></div>
         <label className="char-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>저는 만 19세 이상이에요(캐릭터 기능은 성인만 쓸 수 있어요)</span></label>
         <label className="char-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>사진이 캐릭터를 만들기 위해 미국의 AI 서비스(Google·Runway)로 전송되는 데 동의해요. 만든 뒤 사진은 바로 지워요. 시작한 뒤에는 취소할 수 없어요.</span></label>
       </section>

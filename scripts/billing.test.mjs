@@ -11,8 +11,6 @@ let q = B.quote({ items: ["plus_year"] });
 assert.equal(q.total, 38900); assert.ok(q.lines.some((l) => l.included && l.title === "기본 캐릭터 1번"), "연간엔 기본 캐릭터 포함 줄");
 assert.equal(q.totalKorean, "삼만팔천구백");
 q = B.quote({ items: ["plus_month"] }); assert.equal(q.total, 3900); assert.ok(!q.lines.some((l) => l.included));
-q = B.quote({ items: ["char_basic", "char_style"] }); assert.equal(q.total, 4900 + 3900, "단품 + 그림체 추가 정가");
-q = B.quote({ items: ["char_basic", "char_style"], plus: true }); assert.equal(q.total, 4900 + 2900, "플러스면 그림체 추가 할인");
 q = B.quote({ items: ["char_premium"], stampDiscount: true }); assert.equal(q.total, 9900 - 2000, "배지 할인권은 정성에만");
 q = B.quote({ items: ["char_basic"], stampDiscount: true }); assert.equal(q.total, 4900, "기본엔 배지 할인 없음");
 q = B.quote({ items: ["nope"] }); assert.equal(q.total, 0);

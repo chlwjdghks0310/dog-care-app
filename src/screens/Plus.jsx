@@ -56,7 +56,7 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth }) {
       <section className="px-card">
         <div className="px-sec">{BILLING_OPEN || !isNative() ? "플러스와 함께" : "언제나 무료"}</div>
         {(BILLING_OPEN || !isNative()) && <Feature ico="video" title="우리 아이 캐릭터" tag={`${PAY_OPENS}에 열려요`} onClick={onOpenCharacter}
-          desc="사진으로 만드는 움직이는 우리 아이. 기본(기다리기·고민하기) 4,900원 · 정성(부가 동작 3편) 9,900원. 연간 플러스엔 기본 1번 포함, 정성 올리기·그림체 추가는 플러스 할인." />}
+          desc="사진으로 만드는 움직이는 우리 아이. 기본(기다리기·고민하기) 4,900원 · 정성(부가 동작 3편) 9,900원. 연간 플러스엔 기본 1번 포함, 정성 올리기는 플러스 할인." />}
         <p className="px-note">그 밖의 것 — 하루 체크, 기록, 병원용 기록, 이상 신호, 알림, 이번 주 리포트, 월령별 가이드, 가족 공유, 여러 마리 — 는 계속 무료예요.</p>
       </section>
 
