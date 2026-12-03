@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:native": "VITE_API_BASE=https://dog-care-app.onrender.com vite build && cap sync",
+    "build:native": "VITE_API_BASE=https://dog-care-app.onrender.com vite build && rm -f dist/intro/resources/mungcare-guidebook.pdf && cap sync",
     "lint": "oxlint",
     "preview": "vite preview",
     "server": "node server/index.js",
