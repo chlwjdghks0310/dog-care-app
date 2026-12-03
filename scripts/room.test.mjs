@@ -6,8 +6,13 @@ globalThis.window = globalThis;
 globalThis.CustomEvent ||= class { constructor(t) { this.type = t; } };
 globalThis.dispatchEvent ||= () => true;
 const R = await import("../src/services/room.js");
-assert.equal(R.eventOn("2026-12-12"), false, "열기 전엔 아무에게도 안 보임");
-assert.equal(R.roomVisible("d1", "2026-12-12"), false);
+assert.equal(R.eventOn("2026-12-04"), false, "열기 전엔 아무에게도 안 보임");
+assert.equal(R.roomVisible("d1", "2026-12-04"), false);
+assert.equal(R.eventOn("2026-12-05"), true, "12/5부터 모두");
+globalThis.Capacitor = { isNativePlatform: () => true };
+assert.equal(R.eventOn("2026-12-04"), true, "스토어 앱은 날짜로 안 가림(출시 날로 맞춤)");
+assert.equal(R.eventOn("2027-01-01"), false, "끝나는 날은 스토어 앱도 같음");
+delete globalThis.Capacitor;
 localStorage.setItem("dogcare-operator-v1", "1"); // 운영자 폰은 먼저 보임
 const checks = {};
 const check = (d) => { checks[d] = { status: "usual" }; localStorage.setItem("dogcare-daily-check-v1", JSON.stringify({ d1: checks })); };
@@ -29,8 +34,20 @@ r = R.getRoom("d1");
 assert.ok(R.isDone(r), "서로 다른 날 6번 → 8/8");
 assert.equal(r.doneAt, "2026-12-24");
 assert.equal(new Set(r.own).size, 8, "꽝·중복 없음");
-check("2026-12-25");
-assert.equal(R.boxToday("d1", "2026-12-25"), null, "다 채우면 상자 없음");
+// 방을 다 채우면 그다음 상자는 크리스마스 옷(받으면 바로 입음), 9벌 다 받으면 상자 없음
+assert.equal(R.wearing(R.getRoom("d1")), "", "아직 옷 안 입음");
+assert.equal(R.closetOf(R.getRoom("d1")).n, 1, "방 완성 = 산타 옷 1벌");
+const clothDays = ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"];
+for (const d of clothDays) { check(d); const b2 = R.boxToday("d1", d); assert.ok(b2.cands.every(R.isClothes), "옷만 나옴"); const g = R.openBox("d1", d); assert.equal(R.wearing(R.getRoom("d1")), g, "받은 옷을 바로 입음"); }
+assert.equal(R.closetOf(R.getRoom("d1")).n, 8);
+// 남은 두 벌(테스트용으로 기간을 넘기지 않게 직접 넣음)
+R.setRoom("d1", { own: [...R.getRoom("d1").own, ...R.CLOTHES.map((c) => c.id)] });
+check("2026-12-30"); R.setRoom("d1", { box: null });
+assert.equal(R.boxToday("d1", "2026-12-30"), null, "옷까지 다 모으면 상자 없음");
+assert.equal(R.closetOf(R.getRoom("d1")).n, 10);
+assert.equal(R.wearing({ ...R.getRoom("d1"), outfit: true }), "santa", "예전 저장값 true = 산타");
+assert.equal(R.outfitVideo("elf").idle, "/room/outfits/elf-idle.mp4");
+assert.ok(!R.CLOTHES.some((c) => R.ITEMS.some((i) => i.id === c.id) || c.id === "santa"), "옷 id와 방 물건 id가 겹치면 안 됨(트리·트리 모자 사고)");
 
 // 이벤트 끝
 check("2027-01-01");

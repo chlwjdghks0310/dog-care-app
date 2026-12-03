@@ -2442,3 +2442,4 @@ input[type="time"], select { min-height: 36px; }
 .home-dog.hop .rm-dog > * { animation: dog-hop 0.5s ease-out 2; }
 .rm-bar ~ .char-making { top: 48px; }
 @media (prefers-reduced-motion: reduce) { .home-dog.hop .rm-dog > * { animation: none; } }
+.rm-span { grid-column: 1 / -1; }

@@ -8,8 +8,8 @@ import { todayKey } from "../utils/date";
 
 const KEY = "dogcare-room-v1";
 // 출시 기념 크리스마스 시즌(12/3 사용자): EVENT_START부터 12/31까지 상자가 와요(끝나는 날은 화면에 보임).
-// EVENT_START = 1.0.2 승인 날 채움(웹·스토어 앱 같이 열기). 비어 있으면 운영자 계정 폰에서만 보임(operator.js가 적어 둠)
-export const EVENT_START = "";
+// EVENT_START부터 모두(사용자 12/3: "5,6일쯤 바로 내도"). 그 전엔 운영자 계정 폰에서만 보임(operator.js가 적어 둠)
+export const EVENT_START = "2026-12-05";
 export const EVENT_END = "2026-12-31";
 
 // 크리스마스 세트 8칸(slot = 꾸미기 탭)
@@ -24,6 +24,34 @@ export const ITEMS = [
   { id: "rug", name: "크리스마스 러그", slot: "prop", img: "/room/rug.webp" },
 ];
 const START = ["wall", "floor"];
+// 크리스마스 옷장(12/3 사용자: "기본 캐릭터 모자·목도리 여러 개, 웃기고 귀엽게"): 방을 다 채우면 산타 옷, 그다음 체크한 날마다 상자에서 한 벌씩
+// 영상은 기본 포메에 입힌 것(public/room/outfits/<id>-idle·thinking.mp4 + <id>.webp, 만든 법 scripts/outfit-art.mjs → 점검/캐릭터-시험/크리스마스-옷/make-videos.sh)
+export const CLOTHES = [
+  { id: "rudolph", name: "루돌프 머리띠" },
+  { id: "elf", name: "엘프 모자" },
+  { id: "snowman", name: "눈사람 털모자" },
+  { id: "treehat", name: "트리 모자" },
+  { id: "ginger", name: "진저브레드 후드" },
+  { id: "sweater", name: "어글리 스웨터" },
+  { id: "ribbon", name: "선물 리본" },
+  { id: "beard", name: "산타 수염" },
+  { id: "bear", name: "북극곰 후드" },
+].map((c) => ({ ...c, slot: "clothes", img: `/room/outfits/${c.id}.webp` }));
+export const SANTA = { id: "santa", name: "산타 옷", img: "/room/pom-santa.webp" };
+export const itemOf = (id) => ITEMS.find((i) => i.id === id) || CLOTHES.find((c) => c.id === id) || (id === "santa" ? SANTA : null);
+export const isClothes = (id) => CLOTHES.some((c) => c.id === id);
+// 기본 캐릭터가 옷을 입은 영상(우리 아이 캐릭터와 같은 위·아래 쌓기 방식)
+export const outfitVideo = (id) => (id === "santa"
+  ? { idle: "/room/pom-santa-idle.mp4", thinking: "/room/pom-santa-thinking.mp4", poster: "/room/pom-santa.webp", extras: {} }
+  : isClothes(id) ? { idle: `/room/outfits/${id}-idle.mp4`, thinking: `/room/outfits/${id}-thinking.mp4`, poster: `/room/outfits/${id}.webp`, extras: {} } : null);
+// 지금 입은 옷(받은 것만). 예전 저장값 outfit:true = 산타
+export function wearing(room) {
+  const id = room.outfit === true ? "santa" : room.outfit || "";
+  if (id === "santa") return isDone(room) ? "santa" : "";
+  return room.own.includes(id) ? id : "";
+}
+// 옷장: 받은 옷 수 / 전체(산타 포함)
+export const closetOf = (room) => ({ n: (isDone(room) ? 1 : 0) + CLOTHES.filter((c) => room.own.includes(c.id)).length, total: CLOTHES.length + 1 });
 // 처음부터 고를 수 있는 기본 벽·바닥·러그(세트 칸이 아님)
 export const WALLS = [
   { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp", xmas: true },
@@ -49,7 +77,7 @@ export const RUGS = [
 ];
 
 const all = () => readJSON(KEY, {});
-const blank = () => ({ own: [...START], wall: "wall", floor: "floor", rug: "rug", hide: [], outfit: false, box: null, doneAt: "", doneSeen: false, hidden: false });
+const blank = () => ({ own: [...START], wall: "wall", floor: "floor", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
 export function getRoom(dogId) {
   const r = all()[dogId];
   return r ? { ...blank(), ...r } : blank();
@@ -64,7 +92,9 @@ function save(dogId, room) {
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
 
 const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
-export const eventOn = (today = todayKey()) => today <= EVENT_END && (operator() || Boolean(EVENT_START && today >= EVENT_START));
+// 스토어 앱은 날짜로 가리지 않는다(꺼 둔 채 심사받고 나중에 켜는 건 애플 규칙 위반) — 1.0.2를 12/5에 [출시]해서 맞춘다. 웹만 날짜로 연다
+const native = () => Boolean(globalThis.Capacitor?.isNativePlatform?.());
+export const eventOn = (today = todayKey()) => today <= EVENT_END && (operator() || native() || Boolean(EVENT_START && today >= EVENT_START));
 export const isDone = (room) => ITEMS.every((i) => room.own.includes(i.id));
 const checkedOn = (dogId, d) => { const v = getDay(dogId, d); return Boolean(v && v.status !== "unknown"); };
 // 방을 보여 줄지: 이벤트 기간이거나, 이미 받은 게 있으면(끝나도 내 방은 남는다). 보호자가 숨기면 안 보임
@@ -76,12 +106,13 @@ function seeded(str) {
   for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
 }
-// 오늘의 상자: 이벤트 중 + 오늘 하루 체크를 함 + 오늘 아직 안 열었음 + 남은 칸이 있음
+// 오늘의 상자: 이벤트 중 + 오늘 하루 체크를 함 + 오늘 아직 안 열었음 + 남은 것이 있음(방 8칸 먼저, 다 채우면 옷)
 export function boxToday(dogId, today = todayKey()) {
   const r = getRoom(dogId);
-  if (!eventOn(today) || isDone(r) || !checkedOn(dogId, today)) return null;
+  if (!eventOn(today) || !checkedOn(dogId, today)) return null;
   if (r.box?.day === today) return r.box.got ? null : r.box;
-  const left = ITEMS.map((i) => i.id).filter((id) => !r.own.includes(id));
+  const left = (isDone(r) ? CLOTHES : ITEMS).map((i) => i.id).filter((id) => !r.own.includes(id));
+  if (!left.length) return null;
   const rnd = seeded(`${dogId}|${today}`);
   for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
   return { day: today, cands: left.slice(0, 3), got: "" };
@@ -94,7 +125,7 @@ export function openBox(dogId, today = todayKey(), rnd = Math.random) {
   const r = getRoom(dogId);
   const own = [...new Set([...r.own, got])];
   const done = ITEMS.every((i) => own.includes(i.id));
-  save(dogId, { ...r, own, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
+  save(dogId, { ...r, own, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
   return got;
 }
 // 받은 세트 소품 보이기/숨기기(받은 것만)

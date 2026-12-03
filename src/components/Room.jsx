@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ITEMS, WALLS, FLOORS, RUGS, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone } from "../services/room";
+import { ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
@@ -8,21 +8,21 @@ import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../servic
 
 // 방 꾸미기(12/3) — 비서 탭 강아지 뒤에 깔리는 방 + 오늘의 상자 + 꾸미기 + 완성 선물.
 // 자연스러움(사용자 12/3): 바닥 물건은 바닥에 닿은 그림자, 벽 물건은 벽 그림자·못, 벽·바닥 사이 걸레받이, 바닥 원근. iOS는 drop-shadow를 잘라서 그림자는 따로 그린다.
-const nameOf = (id) => ITEMS.find((i) => i.id === id)?.name || "";
-const imgOf = (id) => ITEMS.find((i) => i.id === id)?.img || "";
+const nameOf = (id) => itemOf(id)?.name || "";
+const imgOf = (id) => itemOf(id)?.img || "";
 const md = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 
-// 기본 캐릭터 산타 옷(포메, 투명 영상 위·아래 쌓기 — 우리 아이 캐릭터와 같은 재생 방식)
-const POM_SANTA = { idle: "/room/pom-santa-idle.mp4", thinking: "/room/pom-santa-thinking.mp4", poster: "/room/pom-santa.webp", extras: {} };
-// 옷을 입었으면 그 영상으로. 우리 아이 캐릭터는 산타 옷 영상이 있을 때만(없으면 평소 모습)
+// 옷을 입었으면 그 영상으로. 산타 = 우리 아이 캐릭터는 산타 옷 영상이 있을 때만(없으면 평소 모습), 크리스마스 옷 9벌 = 기본 캐릭터가 입음
 export function dressed(dogId, custom) {
-  const r = getRoom(dogId);
-  if (!r.outfit || !isDone(r)) return custom;
-  if (!custom) return POM_SANTA;
-  const s = custom.outfits?.santa;
-  return s?.idle ? { ...custom, idle: s.idle, thinking: s.thinking || custom.thinking, poster: s.poster || custom.poster, extras: {} } : custom;
+  const id = wearing(getRoom(dogId));
+  if (!id) return custom;
+  if (id === "santa" && custom) {
+    const s = custom.outfits?.santa;
+    return s?.idle ? { ...custom, idle: s.idle, thinking: s.thinking || custom.thinking, poster: s.poster || custom.poster, extras: {} } : custom;
+  }
+  return outfitVideo(id);
 }
-export const santaPoster = (custom) => (custom ? custom.outfits?.santa?.poster || "" : POM_SANTA.poster);
+export const santaPoster = (custom) => (custom ? custom.outfits?.santa?.poster || "" : SANTA.img);
 
 export function useRoom(dogId) {
   const [room, set] = useState(() => getRoom(dogId));
@@ -62,14 +62,16 @@ export function RoomScene({ room, fresh, children, small }) {
   );
 }
 
-// 방 위 작은 띠: 크리스마스 방 n/8 · [오늘의 상자] · [꾸미기]
+// 방 위 작은 띠: 크리스마스 방 n/8(다 채우면 크리스마스 옷장 k/10) · [오늘의 상자] · [꾸미기]
 export function RoomBar({ dogId, room, onBox, onEdit }) {
-  const n = ITEMS.filter((i) => room.own.includes(i.id)).length;
+  const done = isDone(room);
+  const { n, total } = done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
+  const label = done ? "크리스마스 옷장" : "크리스마스 방";
   const box = boxToday(dogId);
   return (
     <div className="rm-bar">
-      <button type="button" className="rm-badge" onClick={onEdit} aria-label={`크리스마스 방 ${n}/8, 꾸미기`}>
-        <span>크리스마스 방 {n}/8</span><span className="rm-prog"><i style={{ width: `${(n / 8) * 100}%` }} /></span>
+      <button type="button" className="rm-badge" onClick={onEdit} aria-label={`${label} ${n}/${total}, 꾸미기`}>
+        <span>{label} {n}/{total}</span><span className="rm-prog"><i style={{ width: `${(n / total) * 100}%` }} /></span>
       </button>
       {box ? <button type="button" className="rm-gift" onClick={onBox}>🎁 오늘의 상자</button> : <button type="button" className="rm-edit" onClick={onEdit}>꾸미기</button>}
     </div>
@@ -99,7 +101,7 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
           </>}
           {phase === "got" && <>
             <div className="rm-got"><img src={imgOf(got)} alt="" /><b>{nameOf(got)}</b><span className="subtle">상자에서 나왔어요!</span></div>
-            <button type="button" className="btn-primary" onClick={() => onPlaced(got)}>방에 놓기</button>
+            <button type="button" className="btn-primary" onClick={() => onPlaced(got)}>{isClothes(got) ? "입혀 보기" : "방에 놓기"}</button>
           </>}
         </div>
       </div>
@@ -124,6 +126,9 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
     ? <button key={i.id} type="button" className={`rm-tile${room.hide.includes(i.id) ? "" : " on"}`} aria-pressed={!room.hide.includes(i.id)} onClick={() => toggleItem(dog.id, i.id)}><img src={i.img} alt="" />{i.name}</button>
     : lockTile(i.id)));
   const poster = santaPoster(custom);
+  const now = wearing(room);
+  const wear = (id) => setRoom(dog.id, { outfit: id });
+  const clothesLeft = CLOTHES.filter((c) => !room.own.includes(c.id)).length;
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="방 꾸미기">
@@ -137,14 +142,18 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
             {tab === "deco" && props("deco")}
             {tab === "prop" && <>{props("prop")}{choose(RUGS, "rug", true)}</>}
             {tab === "outfit" && <>
-              <button type="button" className={`rm-tile${!room.outfit ? " on" : ""}`} aria-pressed={!room.outfit} onClick={() => setRoom(dog.id, { outfit: false })}><img src={custom?.poster || "/avatar/pomeranian/idle.png"} alt="" />평소 모습</button>
+              <button type="button" className={`rm-tile${!now ? " on" : ""}`} aria-pressed={!now} onClick={() => wear("")}><img src={custom?.poster || "/avatar/pomeranian/idle.png"} alt="" />평소 모습</button>
               {done && (custom && !poster
                 ? <div className="rm-tile rm-lock rm-wide"><DressButton dogId={dog.id} /></div>
-                : <button type="button" className={`rm-tile${room.outfit ? " on" : ""}`} aria-pressed={room.outfit} onClick={() => setRoom(dog.id, { outfit: true })}><img src={poster} alt="" />산타 옷</button>)}
-              {!done && <div className="rm-tile rm-lock"><span className="rm-lk">{ITEMS.filter((i) => room.own.includes(i.id)).length}/8</span><span className="rm-q">?</span>방을 다 채우면</div>}
+                : <button type="button" className={`rm-tile${now === "santa" ? " on" : ""}`} aria-pressed={now === "santa"} onClick={() => wear("santa")}><img src={poster} alt="" />산타 옷</button>)}
+              {!done && <div className="rm-tile rm-lock"><span className="rm-lk">{ITEMS.filter((i) => room.own.includes(i.id)).length}/8</span><span className="rm-q">?</span>산타 옷 · 방을 다 채우면</div>}
+              {CLOTHES.map((c) => (room.own.includes(c.id)
+                ? <button key={c.id} type="button" className={`rm-tile${now === c.id ? " on" : ""}`} aria-pressed={now === c.id} onClick={() => wear(c.id)}><img src={c.img} alt="" />{c.name}</button>
+                : <div key={c.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={c.img} alt="" />{c.name}</div>))}
+              {custom && <p className="faint rm-note rm-span">크리스마스 옷은 기본 캐릭터가 입어요. 평소 모습을 고르면 우리 아이 캐릭터로 돌아와요.</p>}
             </>}
           </div>
-          <p className="faint rm-note">{done ? "다 모았어요! 받은 건 이벤트가 끝나도 계속 내 방에 남아요." : `하루 체크를 한 날마다 오늘의 상자가 와요 · ${md(EVENT_END)}까지`}</p>
+          <p className="faint rm-note">{!done ? `하루 체크를 한 날마다 오늘의 상자가 와요 · 방을 다 채우면 그다음엔 크리스마스 옷이 나와요 · ${md(EVENT_END)}까지` : clothesLeft ? `방 완성! 이제 상자에서 크리스마스 옷이 나와요 · 남은 옷 ${clothesLeft}벌 · ${md(EVENT_END)}까지` : "다 모았어요! 받은 건 이벤트가 끝나도 계속 남아요."}</p>
           <button type="button" className="link-btn rm-hide" onClick={() => { setRoom(dog.id, { hidden: true }); toast("방을 숨겼어요. 설정 › 화면에서 다시 켤 수 있어요", { ico: "house" }); onClose(); }}>방 숨기기</button>
           {done && !room.doneSeen && <button type="button" className="btn-primary" onClick={onDone}>완성 선물 받기</button>}
         </div>
@@ -153,7 +162,7 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
     document.body,
   );
 }
-const dressedPoster = (room, custom) => (room.outfit && isDone(room) && santaPoster(custom)) || custom?.poster || "/avatar/pomeranian/idle.png";
+const dressedPoster = (room, custom) => { const id = wearing(room); return (id === "santa" ? santaPoster(custom) : id ? itemOf(id).img : "") || custom?.poster || "/avatar/pomeranian/idle.png"; };
 
 // 8/8 완성: 상장 + 산타 옷
 export function RoomDoneSheet({ dog, custom, onClose, onOutfit }) {
@@ -167,9 +176,10 @@ export function RoomDoneSheet({ dog, custom, onClose, onOutfit }) {
           <span className="subtle">상장함에 "크리스마스 방 완성상"을 넣었어요</span>
           <img className="rm-done-dog" src={poster || custom?.poster || "/room/pom-santa.webp"} alt="산타 옷" />
           <b>선물: 산타 옷</b>
+          <span className="subtle">다음 체크부터는 상자에서 크리스마스 옷 9벌이 하나씩 나와요</span>
           {custom && !poster
             ? <DressButton dogId={dog.id} />
-            : <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={() => (setRoom(dog.id, { outfit: true }), onOutfit?.(), onClose())}>지금 입히기</button>}
+            : <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={() => (setRoom(dog.id, { outfit: "santa" }), onOutfit?.(), onClose())}>지금 입히기</button>}
           <button type="button" className="link-btn" onClick={onClose}>나중에 · 꾸미기 › 옷에서 언제든</button>
         </div>
       </div>

@@ -59,7 +59,8 @@ async function runway(uri, promptText, duration) {
 
 // 초록 빼기 → 위 색(검정 배경 위 합성)·아래 알파를 세로로 붙인 mp4(앱 stacked 플레이어용) + 알파 webm(확인용) + 포스터
 function key(ff, raw, base) {
-  const ck = "format=rgba,chromakey=0x00FF00:0.22:0.06,despill=type=green";
+  // KEY=blue: 옷에 초록이 있으면(엘프·트리 모자) 파란 배경으로 그려 파랑을 뺀다(12/3 — 초록 배경이면 초록 옷까지 지워짐)
+  const ck = process.env.KEY === "blue" ? "format=rgba,chromakey=0x0000FF:0.22:0.06,despill=type=blue" : "format=rgba,chromakey=0x00FF00:0.22:0.06,despill=type=green";
   execFileSync(ff, ["-y", "-loglevel", "error", "-i", raw,
     "-filter_complex", `[0:v]${ck},split[c][a];[a]alphaextract,format=yuv420p[al];[c]format=yuv420p[cc];[cc][al]vstack,format=yuv420p`,
     "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", `${base}-stacked.mp4`]);
@@ -72,7 +73,7 @@ function key(ff, raw, base) {
   const file = path.resolve(process.argv[2] || "");
   if (!file.endsWith(".png") || !fs.existsSync(file)) { console.log("사용법: node scripts/char-video.mjs <초록배경.png> [동작 설명]"); process.exit(1); }
   const motion = process.argv[3] || "The dog sits still and breathes softly, tail wags gently, ears twitch once, blinks twice. Subtle idle animation, seamless loop, the pose at the end matches the start exactly.";
-  const prompt = `${motion} Static camera, no zoom, no pan. Keep the flat pure green background completely unchanged and uniform. No text, no other objects, no new elements.`;
+  const prompt = `${motion} Static camera, no zoom, no pan. Keep the flat pure ${process.env.KEY === "blue" ? "blue" : "green"} background completely unchanged and uniform. No text, no other objects, no new elements.`;
   const base = process.argv[4] ? path.join(path.dirname(file), process.argv[4]) : file.replace(/\.png$/, ""); // 3번째 인자 = 출력 이름(예: idle2)
   const duration = Math.min(15, Math.max(3, Number(process.env.DUR) || 5)); // DUR=10 node scripts/char-video.mjs … (3~15초)
   const { url, credits } = await runway(toJpegDataUri(file), prompt, duration);
