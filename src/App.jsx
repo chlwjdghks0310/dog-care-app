@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { eventOn } from "./services/room";
 import { trackAct } from "./services/analytics";
 import "./services/operator";
 import Toaster from "./components/Toaster";
@@ -658,6 +659,7 @@ export default function App() {
         onChange={handleTabChange}
         onItemLongPress={handleBottomNavLongPress}
         onItemDoubleTap={handleBottomNavDoubleTap}
+        deco={eventOn() ? "hatsnow" : null} /* 12/3 사용자: 크리스마스 시즌 동안 빨간 산타 모자 + 푸른 눈 무늬 탭(웹 12/5~, 스토어 앱 1.0.2~, 12/31까지) */
       />
       {dogSwitcherOpen && (
         <DogSwitcherSheet

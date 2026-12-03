@@ -2442,3 +2442,26 @@ input[type="time"], select { min-height: 36px; }
 .rm-bar ~ .char-making { top: 48px; }
 @media (prefers-reduced-motion: reduce) { .home-dog.hop .rm-dog > * { animation: none; } }
 .rm-span { grid-column: 1 / -1; }
+
+/* 12월 크리스마스 탭 꾸미기(12/3 시안, BottomNav deco) — 아이콘 움직임은 그대로, 소품이 누를 때 같이 흔들림 */
+.nav-ico { position: relative; display: inline-flex; }
+.nav-deco { position: absolute; pointer-events: none; line-height: 0; transform-origin: 50% 100%; }
+.nav-deco.hat { top: -12px; left: 3px; transform: rotate(-14deg); animation: deco-drop .45s cubic-bezier(.34,1.5,.64,1) both; }
+.nav-deco.star { top: -9px; left: 5px; }
+.nav-deco.bow { top: -7px; right: -9px; }
+.nav-deco.holly { top: -8px; right: -10px; }
+.nav-deco.bell { top: -7px; right: -8px; transform-origin: 50% 0; }
+.nav-ico.pop .nav-deco { animation: deco-wobble .6s ease both; }
+.nav-ico.pop .nav-deco.hat { animation: deco-hat .6s ease both; }
+.nav-ico.pop .nav-deco.bell { animation: deco-ring .7s ease both; }
+@keyframes deco-drop { from { transform: translateY(-14px) rotate(-30deg); opacity: 0; } to { transform: rotate(-14deg); opacity: 1; } }
+@keyframes deco-hat { 0% { transform: rotate(-14deg); } 30% { transform: translateY(-5px) rotate(-30deg); } 60% { transform: rotate(4deg); } 100% { transform: rotate(-14deg); } }
+@keyframes deco-wobble { 0%,100% { transform: none; } 30% { transform: translateY(-4px) rotate(-16deg) scale(1.15); } 60% { transform: rotate(12deg); } }
+@keyframes deco-ring { 0%,100% { transform: none; } 20% { transform: rotate(24deg); } 40% { transform: rotate(-20deg); } 60% { transform: rotate(12deg); } 80% { transform: rotate(-6deg); } }
+.bottom-nav.xmas-snow .nav-pill { background-color: #fbe3e0; background-image: radial-gradient(circle, #fff 1.3px, transparent 1.6px), radial-gradient(circle, #fff 1px, transparent 1.3px); background-size: 14px 12px, 10px 14px; background-position: 2px 3px, 8px 9px; }
+.bottom-nav.xmas-snow .nav-item.active { color: #b8322c; }
+.nav-flake { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #c9dcf2; opacity: 0; pointer-events: none; }
+.nav-ico.pop .nav-flake { animation: flake .7s ease-out both; }
+@keyframes flake { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .nav-deco, .nav-ico.pop .nav-deco, .nav-ico.pop .nav-flake { animation: none !important; } .nav-deco.hat { transform: rotate(-14deg); } }
+.bottom-nav.xmas-hatsnow .nav-pill, .bottom-nav.xmas-hatsnow-blue .nav-pill { background-color: var(--accent-soft); background-image: radial-gradient(circle, #fff 1.3px, transparent 1.6px), radial-gradient(circle, #fff 1px, transparent 1.3px); background-size: 14px 12px, 10px 14px; background-position: 2px 3px, 8px 9px; }
