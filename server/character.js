@@ -17,6 +17,19 @@ const GEMINI_MODEL = "gemini-3-pro-image";
 const GEMINI_PRICE = 0.134; // 장당 달러
 const RUNWAY = "https://api.dev.runwayml.com";
 const DAILY_CAP = Number(process.env.CHARACTER_DAILY_CAP_USD || 20); // 하루 생성비 한도(달러) — 넘으면 큐에서 기다린다
+// 12/3: gemini-3-pro-image가 "503 high demand"로 몇 분씩 거절하는 일이 있어(시안 작업 때 연속 실패 → 몇 분 뒤 성공) 붐빔·한도 오류만 15·45·90초 뒤 다시 시도. 실패한 호출은 과금 안 됨
+const BUSY = /\b(429|500|503)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i;
+export async function retryBusy(fn, waits = [15_000, 45_000, 90_000]) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= waits.length || !BUSY.test(`${e?.status ?? ""} ${e?.message ?? ""}`)) throw e;
+      console.log(`[character] Gemini 붐빔 — ${waits[i] / 1000}초 뒤 다시(${i + 1}/${waits.length})`);
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
+  }
+}
 const MAX_REGEN = 2; // 후보 다시 뽑기 횟수(기본 상품 조건)
 
 // ---- 지시문(손 시험 확정본) ----
@@ -287,7 +300,7 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
   // ---- 생성 단계 ----
   const part = (buf, mime) => ({ inlineData: { mimeType: mime, data: buf.toString("base64") } });
   async function gen(parts, addCost) {
-    const res = await ai.models.generateContent({ model: GEMINI_MODEL, contents: [{ role: "user", parts }], config: { responseModalities: ["IMAGE", "TEXT"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } } });
+    const res = await retryBusy(() => ai.models.generateContent({ model: GEMINI_MODEL, contents: [{ role: "user", parts }], config: { responseModalities: ["IMAGE", "TEXT"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } } }));
     const img = (res.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData);
     await addCost(GEMINI_PRICE);
     if (!img) throw new Error(`그림이 안 나왔어요(${res.candidates?.[0]?.finishReason || "?"})`);
