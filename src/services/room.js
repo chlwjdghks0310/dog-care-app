@@ -1,0 +1,109 @@
+// 방 꾸미기 · 크리스마스 방(12/3 사용자 확정, 시안 https://claude.ai/artifact/NEmKLGtk8qeSHFoXTyMriV)
+// 정해진 자리 8칸: 벽지·바닥은 처음부터 줌 → 하루 체크한 날마다 "오늘의 상자" 하나(아직 없는 것 셋 중 하나, 꽝 없음, 무료만)
+// → 서로 다른 날 6번이면 8/8 → 산타 옷 + 이야기 상 "크리스마스 방 완성상". 받은 건 이벤트가 끝나도 계속 내 것.
+// 강아지마다 따로(하루 체크가 강아지마다라서). 폰에만 저장(dogcare-room-v1).
+import { readJSON, writeJSON } from "./storage";
+import { getDay } from "./dailyCheck";
+import { todayKey } from "../utils/date";
+
+const KEY = "dogcare-room-v1";
+export const EVENT_END = "2027-01-03"; // 이 날까지 상자가 와요(화면에도 보임 — 숨은 날짜 스위치 아님)
+
+// 크리스마스 세트 8칸(slot = 꾸미기 탭)
+export const ITEMS = [
+  { id: "wall", name: "크랜베리 벽", slot: "wall", img: "/room/wall-cranberry.webp" },
+  { id: "floor", name: "꿀색 마루", slot: "floor", img: "/room/floor-honey.webp" },
+  { id: "garland", name: "전구 줄", slot: "deco", img: "/room/garland.webp" },
+  { id: "window", name: "눈 오는 창문", slot: "deco", img: "/room/window.webp" },
+  { id: "wreath", name: "리스", slot: "deco", img: "/room/wreath.webp" },
+  { id: "tree", name: "트리", slot: "prop", img: "/room/tree.webp" },
+  { id: "gifts", name: "선물 상자", slot: "prop", img: "/room/gifts.webp" },
+  { id: "rug", name: "크리스마스 러그", slot: "prop", img: "/room/rug.webp" },
+];
+const START = ["wall", "floor"];
+// 처음부터 고를 수 있는 기본 벽·바닥·러그(세트 칸이 아님)
+export const WALLS = [
+  { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp", xmas: true },
+  { id: "sage", name: "세이지", img: "/room/wall-sage.webp" },
+  { id: "forest", name: "포레스트", img: "/room/wall-forest.webp" },
+  { id: "navy", name: "네이비", img: "/room/wall-navy.webp" },
+  { id: "oak", name: "오크 판넬", img: "/room/wall-oak.webp" },
+  { id: "rose", name: "로즈", img: "/room/wall-rose.webp" },
+  { id: "frost", name: "서리 블루", img: "/room/wall-frost.webp" },
+  { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp" },
+  { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp" },
+  { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp" },
+];
+export const FLOORS = [
+  { id: "floor", name: "꿀색 마루", img: "/room/floor-honey.webp", xmas: true },
+  { id: "light", name: "밝은 오크", img: "/room/floor-light.webp" },
+  { id: "herringbone", name: "헤링본", img: "/room/floor-herringbone.webp" },
+];
+export const RUGS = [
+  { id: "rug", name: "크리스마스 러그", img: "/room/rug.webp", xmas: true },
+  { id: "check", name: "빅체크 러그", img: "/room/rug-check.webp" },
+  { id: "none", name: "없음", img: "" },
+];
+
+const all = () => readJSON(KEY, {});
+const blank = () => ({ own: [...START], wall: "wall", floor: "floor", rug: "rug", hide: [], outfit: false, box: null, doneAt: "", doneSeen: false, hidden: false });
+export function getRoom(dogId) {
+  const r = all()[dogId];
+  return r ? { ...blank(), ...r } : blank();
+}
+function save(dogId, room) {
+  const data = all();
+  data[dogId] = room;
+  writeJSON(KEY, data);
+  window.dispatchEvent?.(new CustomEvent("dogcare-room-changed"));
+  return room;
+}
+export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
+
+export const eventOn = (today = todayKey()) => today <= EVENT_END;
+export const isDone = (room) => ITEMS.every((i) => room.own.includes(i.id));
+const checkedOn = (dogId, d) => { const v = getDay(dogId, d); return Boolean(v && v.status !== "unknown"); };
+// 방을 보여 줄지: 이벤트 기간이거나, 이미 받은 게 있으면(끝나도 내 방은 남는다). 보호자가 숨기면 안 보임
+export const roomVisible = (dogId, today = todayKey()) => { const r = getRoom(dogId); return !r.hidden && (eventOn(today) || r.own.length > START.length); };
+
+// 날짜+강아지로 정해지는 섞기(같은 날 다시 열어도 같은 셋)
+function seeded(str) {
+  let h = 2166136261;
+  for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+}
+// 오늘의 상자: 이벤트 중 + 오늘 하루 체크를 함 + 오늘 아직 안 열었음 + 남은 칸이 있음
+export function boxToday(dogId, today = todayKey()) {
+  const r = getRoom(dogId);
+  if (!eventOn(today) || isDone(r) || !checkedOn(dogId, today)) return null;
+  if (r.box?.day === today) return r.box.got ? null : r.box;
+  const left = ITEMS.map((i) => i.id).filter((id) => !r.own.includes(id));
+  const rnd = seeded(`${dogId}|${today}`);
+  for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+  return { day: today, cands: left.slice(0, 3), got: "" };
+}
+// 상자 하나 열기 → 셋 중 하나(각각 같은 확률). 같은 날 두 번 열 수 없다
+export function openBox(dogId, today = todayKey(), rnd = Math.random) {
+  const b = boxToday(dogId, today);
+  if (!b) return null;
+  const got = b.cands[Math.floor(rnd() * b.cands.length)];
+  const r = getRoom(dogId);
+  const own = [...new Set([...r.own, got])];
+  const done = ITEMS.every((i) => own.includes(i.id));
+  save(dogId, { ...r, own, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
+  return got;
+}
+// 받은 세트 소품 보이기/숨기기(받은 것만)
+export function toggleItem(dogId, id) {
+  const r = getRoom(dogId);
+  if (!r.own.includes(id)) return r;
+  return save(dogId, { ...r, hide: r.hide.includes(id) ? r.hide.filter((x) => x !== id) : [...r.hide, id] });
+}
+// 지금 방에 보이는 것: 벽·바닥·러그 그림 + 소품 목록
+export function sceneOf(room) {
+  const pick = (list, id, fallback) => { const x = list.find((w) => w.id === id) || list[0]; return x.xmas && !room.own.includes(x.id) ? fallback : x; };
+  const wall = pick(WALLS, room.wall, WALLS[1]), floor = pick(FLOORS, room.floor, FLOORS[1]);
+  const rug = room.rug === "none" ? null : pick(RUGS, room.rug, null);
+  const show = (id) => room.own.includes(id) && !room.hide.includes(id);
+  return { wall: wall.img, floor: floor.img, rug: rug?.img || "", props: ["window", "wreath", "garland", "tree", "gifts"].filter(show) };
+}

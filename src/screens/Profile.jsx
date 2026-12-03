@@ -50,6 +50,7 @@ import { isTrackingOff, setTrackingOff, trackAct } from "../services/analytics";
 import { supabase } from "../services/supabase";
 const StatsDashboard = lazy(() => import("../components/StatsDashboard"));
 import { leavePet, myRole } from "../services/sync/family";
+import { getRoom, setRoom, eventOn } from "../services/room";
 
 const GENDER_LABEL = { male: "남자 ♂", female: "여자 ♀" }; // 등록 화면과 같은 말·순서
 
@@ -394,6 +395,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
               <SettingsRow ico="moon" title="다크 모드" sub="어두운 화면으로 눈이 덜 부셔요" right={<input type="checkbox" role="switch" className="switch" checked={dark} onChange={(e) => (setDark(e.target.checked), setDarkState(e.target.checked))} aria-label="다크 모드" />} />
               <SettingsRow ico="sun" title="배경 테마" sub={dark ? "다크 모드를 끄면 고를 수 있어요" : themeLabel(getColorTheme())} onClick={dark ? undefined : () => setSettingsSub("theme")} />
               <PuppyToggle dog={dog} />
+              <RoomToggle dog={dog} />
               <CelebrateToggle />
             </SettingsGroup>
             <SettingsGroup title="기록">
@@ -902,6 +904,13 @@ function GalleryStrip({ dog, onOpen }) {
 
 // 설정: 퍼피 100일 카드 켜고 끄기(비서 탭 카드에서 숨겼을 때 다시 켜는 곳). 진행 기록은 지우지 않는다
 // 12/2 "축하 화면 보기": 끄면 기념일(7·30·100·365일)·배지 단계 축하 화면을 안 띄운다. 도장 "쿵"·"새로"·상장함은 그대로
+// 방 꾸미기(12/3): 비서 탭 강아지 뒤의 방. 꺼도 받은 건 그대로. 이벤트가 끝났고 받은 게 없으면 줄도 안 보임
+function RoomToggle({ dog }) {
+  const [on, setOn] = useState(() => !getRoom(dog.id).hidden);
+  if (!eventOn() && getRoom(dog.id).own.length <= 2) return null;
+  return <SettingsRow ico="house" title="방 꾸미기" sub="비서 탭 강아지 뒤에 방 · 꺼도 받은 건 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setRoom(dog.id, { hidden: !e.target.checked }), setOn(e.target.checked), toast(e.target.checked ? "방을 다시 보여 줘요" : "방을 숨겼어요 · 받은 건 그대로예요", { ico: "house" }))} aria-label="방 꾸미기" />} />;
+}
+
 function CelebrateToggle() {
   const [on, setOn] = useState(() => celebrateOn());
   return <SettingsRow ico="party" title="축하 화면 보기" sub="이어서 체크한 기념일·배지가 자랄 때 · 꺼도 상장함은 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setCelebrateOn(e.target.checked), setOn(e.target.checked), toast(e.target.checked ? "축하 화면을 켰어요" : "축하 화면을 껐어요 · 상장함은 그대로예요", { ico: "party" }))} aria-label="축하 화면 보기" />} />;

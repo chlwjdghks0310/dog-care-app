@@ -267,6 +267,27 @@ const pass = (name) => console.error("  ✓", name);
   pass("⑦ 부가 동작: 1편마다 영상 1번, 중복·4편째 409, 실패해도 기본 유지, 재요청 때 오류 지움");
 }
 
+// ⑧ 산타 옷(12/3 방 꾸미기 선물): 옷 입힌 그림 2장 + 영상 2편 → outputs.outfits.santa, 기본·부가 동작은 그대로, 중복 409, 없는 옷 400
+{
+  const pet = "dog-a";
+  const token = (await post("/redeem", { code: "MC-PLUS-A7KQ", petId: pet })).body.token;
+  const row = tables.character_jobs.find((r) => r.pet_id === pet);
+  const posts = world.posts, gems = world.geminiCalls;
+  assert.equal((await post(`/jobs/${row.id}/outfit`, { kind: "witch", token })).status, 400, "없는 옷");
+  const r = await post(`/jobs/${row.id}/outfit`, { kind: "santa", token });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.job.status, "extra-queued");
+  await drain(3);
+  const j = await job(pet, token);
+  assert.equal(j.status, "done", j.step);
+  assert.ok(j.outputs.outfits?.santa?.idle && j.outputs.outfits.santa.thinking && j.outputs.outfits.santa.poster, "산타 영상 두 편 + 포스터");
+  assert.equal(world.posts - posts, 2, "영상 요청 2번"); assert.equal(world.geminiCalls - gems, 2, "그림 2장");
+  assert.ok(j.outputs.idle && j.outputs.extras?.happy, "기본·부가 동작 그대로");
+  assert.ok(!j.outputs.pendingOutfit && !j.outputs.outfitPartial, "임시 칸 정리");
+  assert.equal(pushes.at(-1), "🎄 산타 옷이 준비됐어요");
+  assert.equal((await post(`/jobs/${row.id}/outfit`, { kind: "santa", token })).status, 409, "같은 옷은 또 못 만듦");
+  pass("⑧ 산타 옷: 그림 2장 + 영상 2편, 기본 유지, 중복 409");
+}
+
 server.close();
 await fs.rm(tmp, { recursive: true, force: true });
 console.error("character-dry ok");

@@ -54,6 +54,12 @@ const EXTRAS = {
   meal: { base: "green", label: "밥 기다림", text: "The puppy stays seated and looks down toward the floor just in front of it as if a food bowl is being set down: eyes wide and eager, ears perk forward, the tail wags quickly, the front paws shuffle in place with impatience, a small excited body wiggle. Nothing else appears in the frame. Static camera. Seamless loop: the final frame matches the first frame exactly." },
 };
 const MAX_EXTRAS = 3; // 정성 상품 = 부가 동작 세 편 전부(기쁨·밥 기다림·졸림, 11/20 산책은 뺌) — 베타는 코드 쓴 사람 모두 무료
+// 12/3 방 꾸미기 완성 선물: 산타 옷(이벤트 동안 무료, 캐릭터마다 한 번). 저장해 둔 초록 판·엎드린 판에 옷만 입혀 영상 두 편
+const OUTFITS = {
+  santa: { label: "산타 옷", dress: "Redraw this exact image with ONE change: the dog now wears a small red Santa hat with white fur trim and a white pom-pom, sitting naturally on its head between the ears, and a red-and-white striped knitted scarf around its neck. Keep the dog's face, fur, colors, pose, size, position, art style and the flat pure bright green (#00FF00) background exactly the same. No text, nothing else.", move: " The red santa hat and the striped scarf stay on the dog and move naturally with the head and body, never floating." },
+};
+const SANTA_PRESETS = new Set([]); // 산타 영상을 만들어 public/character/presets/<dir>/santa-*.{mp4,png}에 넣은 선물 캐릭터만(없는 파일을 가리키지 않게)
+const PRESET_OUTFITS = (dir) => (!SANTA_PRESETS.has(dir) ? {} : { santa: { idle: `/character/presets/${dir}/santa-idle.mp4`, thinking: `/character/presets/${dir}/santa-thinking.mp4`, poster: `/character/presets/${dir}/santa-poster.png` } });
 const motion = (style, kind) => (style === "hand" ? HAND_2D : "") + MOUTH + (kind === "idle" ? IDLE : kind === "thinking" ? THINK : EXTRAS[kind].text);
 const DURATION = { "3d": { idle: 5, thinking: 5 }, hand: { idle: 5, thinking: 5 } }; // 11/18: 3D idle도 5초(10초는 크레딧 2배 — 느긋한 지시문으로 5초면 충분)
 const VIDEO_DAILY_CR = Number(process.env.CHARACTER_VIDEO_DAILY_CREDITS || 450); // 하루 영상 크레딧 한도(10편) — 11/18 비용 점검
@@ -158,7 +164,7 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
       : null;
     return seg && { base: Math.min(seg[0], 0.98), next: Math.min(seg[1], 0.98), secs: seg[2], since: j.updated_at };
   }
-  const view = (j) => j && ({ id: j.id, status: j.status, step: j.step, progress: progressOf(j), style: j.style, candidates: (j.candidates || []).map(publicUrl), picked: j.picked, regen: j.regen, regenLeft: Math.max(0, MAX_REGEN - (j.regen || 0)), outputs: j.outputs?.preset ? { ...j.outputs, extras: { ...PRESET_EXTRAS(j.outputs.preset), ...(j.outputs.extras || {}) } } : j.outputs, error: j.error, /* 선물(이미 코드를 쓴 폰)도 새 부가 동작을 받게 */ extras: Object.fromEntries(Object.entries(EXTRAS).map(([k, e]) => [k, e.label])), maxExtras: MAX_EXTRAS, createdAt: j.created_at, updatedAt: j.updated_at });
+  const view = (j) => j && ({ id: j.id, status: j.status, step: j.step, progress: progressOf(j), style: j.style, candidates: (j.candidates || []).map(publicUrl), picked: j.picked, regen: j.regen, regenLeft: Math.max(0, MAX_REGEN - (j.regen || 0)), outputs: j.outputs?.preset ? { ...j.outputs, extras: { ...PRESET_EXTRAS(j.outputs.preset), ...(j.outputs.extras || {}) }, outfits: { ...PRESET_OUTFITS(j.outputs.preset), ...(j.outputs.outfits || {}) } } : j.outputs, error: j.error, /* 선물(이미 코드를 쓴 폰)도 새 부가 동작을 받게 */ extras: Object.fromEntries(Object.entries(EXTRAS).map(([k, e]) => [k, e.label])), maxExtras: MAX_EXTRAS, createdAt: j.created_at, updatedAt: j.updated_at });
 
   // ---- 푸시 ----
   async function notify(endpoint, title, body) {
@@ -472,6 +478,58 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
       fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
     }
   }
+  // 옷 한 벌(outputs.pendingOutfit): 초록 판·엎드린 판에 옷 입히기(Gemini 2장) → 영상 두 편 → outputs.outfits[kind]. 중간 결과는 outputs.outfitPartial(끊겨도 이어감)
+  async function doOutfit(j) {
+    let spent = 0; const bump = async (d) => { spent += d; await update(j.id, { cost: Number(j.cost || 0) + spent }).catch(() => {}); await ledgerAdd(d); };
+    const kind = j.outputs?.pendingOutfit; const of = OUTFITS[kind];
+    if (!of || !j.outputs?.green || !j.outputs?.lie) throw new Error("옷 입힐 재료가 없어요");
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mc-char-"));
+    try {
+      await update(j.id, { status: "extra", step: `${of.label}을 입히는 중 (10분쯤)` });
+      const made = { ...(j.outputs.outfitPartial || {}) };
+      const savePartial = () => update(j.id, { outputs: { ...j.outputs, outfitPartial: made } });
+      const fetchBuf = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`재료 그림을 못 불러왔어요(${r.status})`); return Buffer.from(await r.arrayBuffer()); };
+      const base = `${j.id}/v${j.regen || 0}-${j.picked}-${kind}`;
+      let green, lie;
+      if (made.green && made.lie) { green = await fetchBuf(made.green); lie = await fetchBuf(made.lie); }
+      else {
+        green = await gen([part(await fetchBuf(j.outputs.green), "image/png"), { text: of.dress }], bump);
+        lie = await gen([part(await fetchBuf(j.outputs.lie), "image/png"), { text: of.dress }], bump);
+        made.green = publicUrl(await put("character-public", `${base}-green.png`, green, "image/png"));
+        made.lie = publicUrl(await put("character-public", `${base}-lie.png`, lie, "image/png"));
+        await savePartial();
+      }
+      for (const [k, png] of [["idle", green], ["thinking", lie]]) {
+        if (made[k]) continue;
+        made.tasks = made.tasks || {};
+        const resume = { get: () => made.tasks[k] || null, set: async (id) => { made.tasks[k] = id; await savePartial(); } };
+        const raw = await runway(await toJpeg(png, path.join(tmp, k)), motion(j.style, k) + of.move, 5, bump, resume);
+        made[k] = publicUrl(await put("character-public", `${base}-${k}.mp4`, await keyVideo(raw, path.join(tmp, k)), "video/mp4"));
+        if (k === "idle") made.poster = publicUrl(await put("character-public", `${base}-poster.png`, await poster(raw, path.join(tmp, k)), "image/png"));
+        await savePartial();
+      }
+      const { pendingOutfit, outfitPartial, ...rest } = j.outputs; void pendingOutfit; void outfitPartial;
+      const outputs = { ...rest, outfits: { ...(rest.outfits || {}), [kind]: { idle: made.idle, thinking: made.thinking, poster: made.poster } } };
+      await update(j.id, { status: "done", outputs, step: "완성!", error: null });
+      await notify(j.endpoint, `🎄 ${of.label}이 준비됐어요`, "방 꾸미기 › 옷에서 입힐 수 있어요");
+    } finally {
+      fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+  app.post("/api/character/jobs/:id/outfit", async (req, res) => {
+    if (!gate(req, res)) return;
+    const j = await jobById(req.params.id).catch(() => null);
+    const kind = String(req.body?.kind || "");
+    if (!j || !(await hasAccess(j.pet_id, req.body?.token))) return bad(res, 404, "없어요");
+    if (!OUTFITS[kind]) return bad(res, 400, "없는 옷이에요");
+    if (j.outputs?.preset) return bad(res, 409, "선물 캐릭터 옷은 이미 들어 있어요");
+    if (j.status !== "done" || !j.outputs?.green || !j.outputs?.lie) return bad(res, 409, "캐릭터가 먼저 완성돼야 해요");
+    if (j.outputs.outfits?.[kind]) return bad(res, 409, "이미 있는 옷이에요");
+    await update(j.id, { status: "extra-queued", step: "순서를 기다리는 중", error: null, outputs: { ...j.outputs, pendingOutfit: kind } });
+    res.json({ job: view(await jobById(j.id)) });
+    setTimeout(tick, 500);
+  });
+
   app.post("/api/character/jobs/:id/extra", async (req, res) => {
     if (!gate(req, res)) return;
     const j = await jobById(req.params.id).catch(() => null);
@@ -510,14 +568,14 @@ export function mountCharacter(app, { db, dbOk, supabaseUrl, serviceKey, anonKey
       if ((await spentToday()) >= DAILY_CAP) { await update(j.id, { step: "오늘 만들 수 있는 양을 다 썼어요. 내일 이어서 만들어요" }); return; }
       try {
         if (j.status === "queued") await doSheet(j);
-        else if (j.status === "extra-queued") await doExtra(j);
+        else if (j.status === "extra-queued") await (j.outputs?.pendingOutfit ? doOutfit(j) : doExtra(j));
         else await doRender(j);
       } catch (e) {
         if (!e.wait) console.error("[character] job", j.id, e.message);
         if (e.wait) { await update(j.id, { status: ["queued", "picked", "extra-queued"].includes(j.status) ? j.status : "queued", step: e.message }).catch(() => {}); return; } // j.status는 실행 전 스냅샷(queued/picked/extra-queued)
         if (j.status === "extra-queued") { // 부가 동작 실패는 기본 캐릭터를 건드리지 않는다
-          const { pendingExtra, ...rest } = j.outputs || {}; void pendingExtra;
-          await update(j.id, { status: "done", outputs: rest, error: String(e.message).slice(0, 200), step: "부가 동작을 만들지 못했어요. 다시 시도해 주세요" }).catch(() => {});
+          const { pendingExtra, pendingOutfit, ...rest } = j.outputs || {}; void pendingExtra;
+          await update(j.id, { status: "done", outputs: rest, error: String(e.message).slice(0, 200), step: pendingOutfit ? "옷을 만들지 못했어요. 다시 시도해 주세요" : "부가 동작을 만들지 못했어요. 다시 시도해 주세요" }).catch(() => {});
           await notify(j.endpoint, "😿 부가 동작을 만들지 못했어요", "앱에서 다시 시도해 주세요");
           return;
         }

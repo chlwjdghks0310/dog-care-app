@@ -100,6 +100,14 @@ export async function regenCandidates(dogId) {
 export const STYLE_LABEL = { "3d": "말랑 3D", hand: "그림일기" };
 export const isWorking = (job) => job && ["queued", "sheet", "picked", "render", "extra-queued", "extra"].includes(job.status);
 export const isExtraWorking = (job) => job && ["extra-queued", "extra"].includes(job.status);
+// 방 꾸미기 완성 선물(12/3): 우리 아이 캐릭터에 맞춘 산타 옷을 서버가 만든다(10분쯤, 이벤트 동안 무료). 선물 캐릭터는 이미 들어 있음
+export const canDress = (dogId) => { const c = getCharacter(dogId); return Boolean(c?.token && c.job?.status === "done" && c.outputs?.green && !c.outputs?.preset && !c.outputs?.outfits?.santa); };
+export async function requestOutfit(dogId, kind = "santa") {
+  const c = getCharacter(dogId);
+  const { job } = await call(`/jobs/${c.job.id}/outfit`, { method: "POST", body: { kind, token: c.token } });
+  save(dogId, { job });
+  return job;
+}
 // 부가 동작 한 편 더(정성 상품: 3편까지). 기본 캐릭터가 완성된 뒤에만
 export async function addExtra(dogId, kind) {
   const c = getCharacter(dogId);

@@ -45,8 +45,6 @@ const KEY_DEFAULT = { min: 150, full: 210 };
 const PRE_KEYED = { green: true, alphaMov: true };
 const KEY_BY_BREED = {
   pomeranian: { idle: PRE_KEYED, thinking: KEY_DEFAULT },
-  retriever: { idle: PRE_KEYED, thinking: { min: 160, full: 188 } },
-  bordercollie: { idle: PRE_KEYED, thinking: PRE_KEYED },
 };
 const keyFor = (breed, state) => KEY_BY_BREED[breed]?.[state === "thinking" ? "thinking" : "idle"];
 const SATURATION_MAX = 0.15; // 리트리버의 가장 옅은 크림색 털도 채도 0.2 이상이라 안전

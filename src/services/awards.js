@@ -10,6 +10,7 @@ import { getFirstSteps } from "./firstSteps";
 import { getDay, daysThisMonth } from "./dailyCheck";
 import { togetherDays, monthCardFacts } from "./shareCard";
 import { buildMonthlyReport, monthOf, addMonths } from "./monthlyReport";
+import { getRoom, eventOn } from "./room";
 import { awardFor } from "./monthAward";
 import { todayKey } from "../utils/date";
 
@@ -81,6 +82,7 @@ export const STORIES = [
   { id: "first-photo", name: "첫 추억 사진상", line: "내 사진이 처음 앨범에 들어갔어" },
   { id: "first-weight", name: "첫 몸무게상", line: "처음으로 내 몸무게를 재 줬어" },
   { id: "first-vet-sheet", name: "병원 준비상", line: "병원용 기록을 처음 펼쳐 봤어" },
+  { id: "xmas-room", name: "크리스마스 방 완성상", line: "크리스마스 방을 끝까지 같이 꾸몄어", event: true }, // 12/3 방 꾸미기 — 기간이 끝나면 못 받은 사람에겐 안 보임
 ];
 function storyDates(dog, today) {
   const first = (xs) => xs.filter((d) => d && d <= today).sort()[0] || "";
@@ -91,6 +93,7 @@ function storyDates(dog, today) {
     "first-photo": first(getPhotos(dog.id).map((p) => (p.at || "").slice(0, 10))),
     "first-weight": first(getWeightRecords(dog.id).map((w) => (w.measuredAt || "").slice(0, 10))),
     "first-vet-sheet": getFirstSteps(dog.id).steps.vet ? mine.vetAt || today : "",
+    "xmas-room": getRoom(dog.id).doneAt || "",
   };
 }
 
@@ -115,7 +118,7 @@ export function awardsOf(dog, today = todayKey()) {
     const at = dates[st.id];
     if (at && !mine.stories[st.id]) { mine.stories[st.id] = { at, seen: false }; changed = true; }
     return { ...st, at, got: Boolean(at), isNew: Boolean(at && !mine.stories[st.id]?.seen) };
-  });
+  }).filter((st) => st.got || !st.event || eventOn(today));
   if (changed) { all[dog.id] = mine; writeJSON(KEY, all); }
   const months = monthsOf(dog, today);
   const wall = months.filter((m) => m.done).map((m) => ({ month: m.month, ...m.award })).reverse(); // 최신이 앞

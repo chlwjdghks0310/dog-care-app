@@ -19,6 +19,8 @@ import { isEmergency, findInfo, looksLikeQuestion } from "../services/infoSearch
 import { EMERGENCY } from "../data/emergency";
 import { GUIDEBOOK_CHAPTERS, GUIDEBOOK_URL } from "../data/guidebookChapters";
 import DogAvatarVideo from "../components/DogAvatarVideo";
+import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed } from "../components/Room";
+import { roomVisible, isDone, getRoom as getRoomNow } from "../services/room";
 import ThinkingBubble from "../components/ThinkingBubble";
 import SpeechBubble from "../components/SpeechBubble";
 import { rememberChat, recentTalk } from "../services/chatMemory";
@@ -108,6 +110,14 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
     const id = setInterval(() => { if (isWorking(getCharacter(dog.id)?.job)) refreshJob(dog.id).then(read).catch(() => {}); }, 30_000);
     return () => { window.removeEventListener("dogcare-character-changed", read); clearInterval(id); };
   }, [dog.id]);
+  // 방 꾸미기(12/3): 강아지 뒤 방 + 오늘의 상자 + 꾸미기 + 완성 선물(산타 옷)
+  const room = useRoom(dog.id);
+  const [roomSheet, setRoomSheet] = useState(""); // "" | box | edit | done
+  const [fresh, setFresh] = useState("");
+  const placed = (got) => {
+    setRoomSheet(""); setFresh(got); setTimeout(() => setFresh(""), 1200);
+    setTimeout(() => { if (isDone(getRoomNow(dog.id)) && !getRoomNow(dog.id).doneSeen) setRoomSheet("done"); }, 900);
+  };
   const openCharacter = () => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "character" } }));
   // 가만히 있을 때의 모습: 밤(22시~6시)엔 "졸림", 밥 시간 30분 전후엔 "밥 기다림"(부가 동작이 있을 때만)
   // 11/20: 언제 나오나는 캐릭터 화면의 조정값(services/characterPrefs)을 따른다 — 끄면 안 나오고, 시간대·폭은 사용자가 정한 대로
@@ -418,7 +428,16 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           zIndex: 5,
         }}
       >
-        <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height={isChat ? CORNER_SIZE : "100%"} breed="pomeranian" custom={customAvatar} />
+        {!isChat && roomVisible(dog.id) ? (
+          <>
+            <RoomScene room={room} fresh={fresh}>
+              <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height="100%" breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
+            </RoomScene>
+            <RoomBar dogId={dog.id} room={room} onBox={() => setRoomSheet("box")} onEdit={() => setRoomSheet("edit")} />
+          </>
+        ) : (
+          <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height={isChat ? CORNER_SIZE : "100%"} breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
+        )}
         {!isChat && isWorking(charJob) && (
           <button type="button" className="char-making" onClick={openCharacter} aria-label="캐릭터 만드는 중, 자세히 보기">
             <PawProgress progress={charJob.progress} size={40} stroke={4} percent="none" />
@@ -427,6 +446,9 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         )}
       </div>
 
+      {roomSheet === "box" && <BoxSheet dog={dog} onClose={() => setRoomSheet("")} onPlaced={placed} />}
+      {roomSheet === "edit" && <DecorateSheet dog={dog} custom={customAvatar} onClose={() => setRoomSheet("")} onDone={() => setRoomSheet("done")} />}
+      {roomSheet === "done" && <RoomDoneSheet dog={dog} custom={customAvatar} onClose={() => setRoomSheet("")} />}
       {stampMoment && <StampMoment dogId={dog.id} onDone={() => { setStampMoment(false); if (!pickCelebration() && badgeEarnedToday(dog.id)) askReviewSoon(); }} />}
       {celebration?.kind === "milestone" && <MilestoneScreen dog={dog} days={celebration.days} custom={customAvatar} onClose={closeCelebration} onOpenAwards={onOpenAwards} />}
       {celebration?.kind === "badge" && <BadgeUpSheet dog={dog} badge={celebration.badge} onClose={closeCelebration} onOpenAwards={onOpenAwards} />}
