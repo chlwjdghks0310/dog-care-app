@@ -742,7 +742,6 @@ function ThemeCard({ dark, defaultOpen = false }) {
 
 // 멍케어 소식·자료 — 앱 바깥 채널(새 창). 우리 사이트 링크엔 from=app을 붙여 앱에서 넘어온 수를 본다
 const LINKS = [
-  ["book", "무료 가이드북", "강아지 돌봄 95쪽 PDF", "/intro/resources/?from=app"],
   ["house", "멍케어 홈페이지", "기능 소개·사용 설명서", "/intro/?from=app"],
   ["pencil", "네이버 블로그", "여름이와 멍케어 · 강아지 돌봄 노트", "https://blog.naver.com/meongcare_blog"],
   ["camera", "인스타그램", "@meongcare.app", "https://www.instagram.com/meongcare.app/"],

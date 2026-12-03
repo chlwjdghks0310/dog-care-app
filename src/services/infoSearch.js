@@ -1,6 +1,5 @@
-// 질문 → 응급 카드 / 정보 카드 / 가이드북 장 찾기. AI 없이 우리 자료 안에서만 찾는다.
+// 질문 → 응급 카드 / 정보 카드 찾기. AI 없이 우리 자료 안에서만 찾는다.
 import { INFO_CARDS } from "../data/infoCards.js";
-import { GUIDEBOOK_CHAPTERS } from "../data/guidebookChapters.js";
 import { EMERGENCY } from "../data/emergency.js";
 
 // 띄어쓰기·문장부호를 지우고 소문자로. "토 했어요!" → "토했어요"
@@ -23,22 +22,12 @@ export function isEmergency(text) {
   return EMERGENCY.keywords.find((k) => hit(t, k)) || null;
 }
 
-/** 점수 순 [{ type:"card", card } | { type:"guidebook", chapter }]. 같은 점수면 카드가 먼저, 카드가 이미 가리키는 장은 뺀다. */
+/** 점수 순 [{ type:"card", card }]. (12/3 가이드북은 전자책으로 나와 링크를 뺐다) */
 export function findInfo(text, { limit = 3 } = {}) {
   const t = norm(text);
   if (!t) return [];
   const cards = INFO_CARDS.map((card) => ({ type: "card", card, score: scoreOf(t, card.keywords) + 0.5 }));
-  const chapters = GUIDEBOOK_CHAPTERS.map((chapter) => ({ type: "guidebook", chapter, score: scoreOf(t, chapter.keywords) }));
-  const ranked = [...cards, ...chapters].filter((r) => r.score >= 1).sort((a, b) => b.score - a.score);
-  const out = [];
-  const linked = new Set();
-  for (const r of ranked) {
-    if (out.length >= limit) break;
-    if (r.type === "guidebook" && linked.has(r.chapter.chapter)) continue;
-    if (r.type === "card" && r.card.guidebook) linked.add(r.card.guidebook.chapter);
-    out.push(r.type === "card" ? { type: "card", card: r.card } : { type: "guidebook", chapter: r.chapter });
-  }
-  return out;
+  return cards.filter((r) => r.score >= 1).sort((a, b) => b.score - a.score).slice(0, limit).map((r) => ({ type: "card", card: r.card }));
 }
 
 // ponytail: 끝의 "?"와 자주 쓰는 물음 말투만 본다. "토했는데 병원 가야 하나" 같은 건 잡지만 물음표 없는 평서형 질문("사료 바꾸는 법")은 못 잡는다 — 그땐 findInfo 결과가 있는지로 보완.

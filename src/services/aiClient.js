@@ -63,7 +63,7 @@ function withStructure(data) {
 }
 
 // 말로 기록하기: 보호자가 한 말을 서버(가장 가벼운 AI)가 앱 기록 동작(actions)으로 바꿔 돌려준다. 저장은 앱이 확인 후(appActions).
-// question=true면 기록이 아니라 질문 — 화면이 우리 자료(정보 카드·가이드북)로 안내한다. 하루 한도를 넘으면 status 429.
+// question=true면 기록이 아니라 질문 — 화면이 우리 자료(정보 카드)로 안내한다. 하루 한도를 넘으면 status 429.
 export async function recordFromText(dog, text, { signal } = {}) {
   await ensureAIConsent(); // 처음 한 번: 외부 AI로 보내도 되는지 묻는다(거절하면 아무것도 안 보냄)
   const res = await fetch(`${API_BASE}/api/record`, {

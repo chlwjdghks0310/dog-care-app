@@ -20,7 +20,6 @@ export const INFO_CARDS = [
       "구토·설사·헐떡임·떨림·비틀거림이 보일 때",
       "기운이 없고 잇몸이 창백하거나 숨이 가쁠 때",
     ],
-    guidebook: { chapter: "3-6", title: "먹으면 안 되는 음식" },
     sources: [
       { name: "ASPCA 사람 음식 주의 목록", url: "https://www.aspca.org/pet-care/aspca-poison-control/people-foods-avoid-feeding-your-pets" },
       { name: "Cornell 수의대 포도·건포도 중독", url: "https://www.vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/canine-health-information/grape-and-raisin-toxicity" },
@@ -47,7 +46,6 @@ export const INFO_CARDS = [
       "주사 자리 멍울이 커지거나 아파할 때",
       "접종 날 설사·구토·기침이 있을 때 — 가기 전에 먼저 알리기",
     ],
-    guidebook: { chapter: "4-2", title: "예방접종 (예시 스케줄)" },
     sources: [
       { name: "WSAVA 개 백신 지침(2017 발표문, VIN)", url: "https://www.vin.com/doc/?id=8506324" },
       { name: "Angell Animal Medical Center 접종 반응", url: "https://www.mspca.org/wp-content/uploads/2023/09/Stokes_Vaccine-Reactions_4-10-23.pdf" },
@@ -75,7 +73,6 @@ export const INFO_CARDS = [
       "소변에 피가 섞일 때",
       "꾸준히 해도 나아지지 않을 때(요로감염 등 확인, AKC)",
     ],
-    guidebook: { chapter: "6-2", title: "배변 훈련" },
     sources: [
       { name: "SF SPCA 퍼피 배변 훈련(PDF)", url: "https://www.sfspca.org/wp-content/uploads/2023/02/dog_behavior_house-training_puppy.pdf" },
       { name: "AKC 배변 훈련 타임라인", url: "https://www.akc.org/learn/akc-training/puppy-potty-training-timeline/" },
@@ -99,7 +96,6 @@ export const INFO_CARDS = [
       "기운이 없거나 밥을 거의 안 먹을 때",
       "피 섞인 변, 두 번 이상 구토가 보일 때 — 바로 연락",
     ],
-    guidebook: { chapter: "3-4", title: "사료 바꾸는 법 (7~10일)" },
     sources: [
       { name: "AAHA 보호자용 급여 팁(PDF)", url: "https://www.aaha.org/wp-content/uploads/globalassets/05-pet-health-resources/nutritionalresources/petparent/aaha-tips-and-timelines.pdf" },
       { name: "Hill's 사료 바꾸는 법", url: "https://www.hillspet.com.au/dog-care/nutrition-feeding/how-to-transition-my-dogs-food" },
@@ -124,7 +120,6 @@ export const INFO_CARDS = [
       "체중이 줄거나, 1~2주 동안 늘지 않을 때 — 병원과 상의(초소형 퍼피는 더 빨리)",
       "갈비뼈가 안 만져지거나 뼈가 도드라져 양을 정하기 어려울 때",
     ],
-    guidebook: { chapter: "3-3", title: "얼마나, 몇 번 먹일까" },
     sources: [
       { name: "AKC 퍼피 급여 기본", url: "https://www.akc.org/expert-advice/health/puppy-feeding-fundamentals/" },
       { name: "AKC 퍼피 식단", url: "https://www.akc.org/learn/dog-health/healthy-dog-puppy-diet-nutrition-feeding/" },
@@ -150,7 +145,6 @@ export const INFO_CARDS = [
       "부동액을 핥은 것 같을 때 — 증상이 없어도 바로 병원",
       "제설제를 먹었거나 발을 계속 핥고 붓거나 구토·침흘림이 있을 때",
     ],
-    guidebook: { chapter: "7-3", title: "계절별 관리" },
     sources: [
       { name: "VCA 제설제와 발 관리", url: "https://vcahospitals.com/resources/lifestyle-dog/hazards-safety/dog-be-careful-with-ice-melt" },
       { name: "ASPCA 겨울 안전 팁", url: "https://www.aspca.org/news/winter-weather-upon-us-are-you-and-your-pets-prepared-read-our-safety-tips" },
@@ -175,7 +169,6 @@ export const INFO_CARDS = [
       "입·이를 만지면 싫어하거나 밥을 덜 먹을 때",
       "6~7개월이 지나도 젖니가 남아 있을 때",
     ],
-    guidebook: { chapter: "5-1", title: "양치" },
     sources: [
       { name: "Merck 수의 매뉴얼(보호자용) 개 치아 질환", url: "https://www.merckvetmanual.com/dog-owners/digestive-disorders-of-dogs/dental-disorders-of-dogs" },
       { name: "콜로라도주립대 수의병원 양치법", url: "https://csuveterinaryhealth.org/how-to-brush-your-dogs-teeth/" },
@@ -201,7 +194,6 @@ export const INFO_CARDS = [
       "접종 전 퍼피의 설사(피가 섞였으면 12시간 넘기지 말고 진료), 하루 넘게 가는 설사, 밥을 한 끼 이상 거를 때 — 오늘 연락",
       "치료 뒤 48시간 안에 확실히 나아지지 않을 때 — 다시 연락(VCA)",
     ],
-    guidebook: { chapter: "4-17", title: "구토·설사, 집에서는 어떻게?" },
     sources: [
       { name: "PetMD 퍼피 설사(Katie Grzyb, DVM)", url: "https://www.petmd.com/dog/symptoms/puppy-diarrhea" },
       { name: "VCA 위장염", url: "https://vcahospitals.com/know-your-pet/gastroenteritis-in-dogs" },
@@ -227,7 +219,6 @@ export const INFO_CARDS = [
       "산책 뒤 열·무기력·식욕 부진·구토가 있을 때(진드기 매개 SFTS 주의)",
       "계속 긁거나 털이 빠질 때",
     ],
-    guidebook: { chapter: "4-3", title: "기생충 예방" },
     sources: [
       { name: "미국 심장사상충학회(AHS) 기본 정보", url: "https://www.heartwormsociety.org/pet-owner-resources/heartworm-basics" },
       { name: "CAPC 일반 지침", url: "https://capcvet.org/guidelines/general-guidelines/" },
@@ -253,7 +244,6 @@ export const INFO_CARDS = [
       "응급처치 뒤 좋아졌더라도 — 원인 확인을 위해 진료",
       "저혈당이 반복될 때",
     ],
-    guidebook: { chapter: "4-18", title: "소형 퍼피 저혈당 주의" },
     sources: [
       { name: "AKC 저혈당", url: "https://www.akc.org/expert-advice/health/hypoglycemia-in-dogs/" },
       { name: "Mar Vista 동물병원 초소형견 저혈당", url: "https://marvistavet.com/toy-breed-hypoglycemia.pml" },
@@ -276,7 +266,6 @@ export const INFO_CARDS = [
       "혼자 있을 때 몹시 힘들어해 크레이트가 오히려 스트레스가 될 때(분리불안) — 병원·행동 전문가와 상의",
       "크레이트 안에서 계속 배변 실수를 하거나 소변을 자주 볼 때",
     ],
-    guidebook: { chapter: "6-4", title: "크레이트(하우스)·이동장 훈련" },
     sources: [
       { name: "SF SPCA 퍼피 크레이트 훈련(PDF)", url: "https://www.sfspca.org/wp-content/uploads/2023/02/dog_commands_crate-training-puppy.pdf" },
       { name: "AKC 크레이트 훈련", url: "https://www.akc.org/expert-advice/training/how-to-crate-train-your-dog-in-9-easy-steps/" },
@@ -300,7 +289,6 @@ export const INFO_CARDS = [
       "자다가 다리가 뻣뻣해지고 움직임이 격할 때",
       "불러도 잘 깨지 않거나 그때 소변·대변을 볼 때 — 영상을 찍어 병원에",
     ],
-    guidebook: { chapter: "2-5", title: "강아지 수면" },
     sources: [
       { name: "AKC 퍼피 수면·일과", url: "https://www.akc.org/expert-advice/health/how-much-do-puppies-sleep/" },
       { name: "AKC 자면서 움찔대는 이유", url: "https://www.akc.org/expert-advice/health/why-dog-twitch-in-sleep/" },
@@ -324,7 +312,6 @@ export const INFO_CARDS = [
       "혼자 있을 때 실내 배변 실수가 같이 있을 때 — 의학적 원인 먼저 확인",
       "약이 필요할 수 있는 심한 불안 — 꼭 수의사와 상의",
     ],
-    guidebook: { chapter: "8-1", title: "혼자 있는 시간" },
     sources: [
       { name: "ASPCA 분리불안", url: "https://www.aspca.org/pet-care/dog-care/common-dog-behavior-issues/separation-anxiety" },
       { name: "SF SPCA 퍼피 크레이트 훈련(시간표, PDF)", url: "https://www.sfspca.org/wp-content/uploads/2023/02/dog_commands_crate-training-puppy.pdf" },
@@ -349,7 +336,6 @@ export const INFO_CARDS = [
       "물놀이 뒤 무기력·비틀거림·구토·창백한 잇몸·침 흘림 — 바로 병원",
       "켁켁거리며 앞발로 입을 긁거나, 침을 많이 흘리거나, 숨을 못 쉬고 잇몸이 파랗거나 하얄 때 — 지금 병원에 전화하며 출발. 입안에 보이는 건 꺼내되 손을 목 깊이 넣지 않기",
     ],
-    guidebook: { chapter: "3-5", title: "간식과 물" },
     sources: [
       { name: "WSAVA 간식 주는 법(PDF)", url: "https://wsava.org/wp-content/uploads/2024/06/Feeding-treats-to-your-dog-v2.pdf" },
       { name: "AKC 간식 몇 개까지", url: "https://www.akc.org/expert-advice/nutrition/how-many-treats-can-dog-have/" },
@@ -376,7 +362,6 @@ export const INFO_CARDS = [
       "털이 몇 달째 안 자라거나 좌우 대칭으로 빠질 때",
       "피부병이 있을 때 — 목욕 주기를 병원과 정하기",
     ],
-    guidebook: { chapter: "5-2", title: "목욕·털 관리" },
     sources: [
       { name: "AKC 퍼피 목욕(미용사 조언)", url: "https://www.akc.org/expert-advice/health/bathing-puppy-bath-shampoo-care/" },
       { name: "AKC 퍼피 목욕 단계", url: "https://www.akc.org/expert-advice/health/bathing-your-puppy-step-by-step-guide/" },

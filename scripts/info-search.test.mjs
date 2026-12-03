@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { isEmergency, findInfo, looksLikeQuestion } from "../src/services/infoSearch.js";
 import { INFO_CARDS } from "../src/data/infoCards.js";
-import { GUIDEBOOK_CHAPTERS } from "../src/data/guidebookChapters.js";
 
 const firstCardId = (q) => findInfo(q).find((r) => r.type === "card")?.card.id;
 
@@ -14,12 +13,11 @@ assert.equal(isEmergency("산책 20분 했어"), null);
 assert.equal(looksLikeQuestion("산책 20분 했어"), false);
 assert.equal(looksLikeQuestion("사료 언제 바꿔?"), true);
 
-const chapters = new Set(GUIDEBOOK_CHAPTERS.map((c) => c.chapter));
 for (const c of INFO_CARDS) {
   assert.ok(c.sources.length && c.sources.every((s) => /^https:\/\//.test(s.url)), `${c.id} 출처`);
   assert.ok(c.vetWhen.length, `${c.id} 병원 연락`);
-  assert.ok(!c.guidebook || chapters.has(c.guidebook.chapter), `${c.id} 가이드북 장`);
+  assert.ok(!("guidebook" in c), `${c.id} 가이드북 링크 남음`);
   const text = JSON.stringify(c);
   for (const bad of ["괜찮아요", "정상이에요", "안심"]) assert.ok(!text.includes(bad), `${c.id}에 "${bad}"`);
 }
-console.log(`정보 검색 확인 통과 (카드 ${INFO_CARDS.length}개, 가이드북 ${GUIDEBOOK_CHAPTERS.length}장)`);
+console.log(`정보 검색 확인 통과 (카드 ${INFO_CARDS.length}개)`);

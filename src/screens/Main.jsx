@@ -17,7 +17,6 @@ import { getCategories } from "../services/expenses";
 import { getRecords, deleteRecord } from "../services/records";
 import { isEmergency, findInfo, looksLikeQuestion } from "../services/infoSearch";
 import { EMERGENCY } from "../data/emergency";
-import { GUIDEBOOK_CHAPTERS, GUIDEBOOK_URL } from "../data/guidebookChapters";
 import DogAvatarVideo from "../components/DogAvatarVideo";
 import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed } from "../components/Room";
 import { roomVisible, isDone, getRoom as getRoomNow } from "../services/room";
@@ -49,7 +48,7 @@ import { nextCelebration, awardNotice, markNoticed } from "../services/celebrati
 import { getDay } from "../services/dailyCheck";
 
 // 첫 화면 = 말로 기록하기(2026-11, AI 질문 답변은 끝냄). 보호자가 한 말 → 가장 가벼운 AI가 기록으로 바꿈 → 앱이 확인 후 저장.
-// 질문이면 AI를 부르지 않고, 응급 단어면 응급 카드, 아니면 우리 정보 카드·가이드북에서 찾아 보여 준다(src/services/infoSearch.js).
+// 질문이면 AI를 부르지 않고, 응급 단어면 응급 카드, 아니면 우리 정보 카드에서 찾아 보여 준다(src/services/infoSearch.js).
 // 예시는 누르면 보내지 않고 입력칸에 채운다(예시를 눌렀다고 가짜 기록이 생기지 않게)
 // 한 문장에 여러 가지를 말해도 된다는 걸 보여 주는 예시(사용자 요청 11/7) — 실제 기록처럼 보이지 않게 누르면 입력칸에만 들어간다
 // 11/19: 연필 아이콘 5개 → 문장마다 다른 스티커(AI티 줄이기)
@@ -58,7 +57,6 @@ const IDLE_HEIGHT = 360; // 11/11: 칩 두 줄을 말풍선으로 옮기고 강�
 const CORNER_SIZE = 76;
 // 기록 중 왼쪽 위 강아지: 노치/상태바(safe-area-inset-top) 바로 아래까지 올려 기록 칸을 넓게
 const CORNER_TOP = "calc(8px + env(safe-area-inset-top, 0px))";
-const chapterOf = (c) => GUIDEBOOK_CHAPTERS.find((x) => x.chapter === c);
 
 export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, onOpenPuppy, onOpenFeeding, onOpenWeight, onOpenVet, onOpenBackup, onOpenFamily, onOpenAwards }) {
   const remoteState = useRemoteState(dog); // 비동거 보호자(가족 집 강아지)면 하루 체크 대신 가족 초대
@@ -225,7 +223,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
     talkTimerRef.current = setTimeout(() => { setAvatarState("happy"); setTimeout(() => setAvatarState((s) => (s === "happy" ? "idle" : s)), prefs.happy.sec * 1000); }, 1600);
   }
 
-  // 질문으로 보이면: 응급 단어 → 응급 카드, 아니면 우리 자료(정보 카드·가이드북)에서 찾기. AI는 부르지 않는다.
+  // 질문으로 보이면: 응급 단어 → 응급 카드, 아니면 우리 자료(정보 카드)에서 찾기. AI는 부르지 않는다.
   const infoMessage = (said) => {
     const hit = isEmergency(said);
     // 이어 묻기(11/26): 같은 대화에서 앞의 질문·답 두 개까지를 같이 보낸다(질문 하나 + 이어 묻기 두 번). 세 번을 채우면 다음 질문부터 새 대화
@@ -606,7 +604,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   );
 }
 
-// 질문에 대한 안내: 응급이면 응급 카드가 먼저, 그다음 우리 정보 카드·가이드북. 진단·판단 없이 일반 참고 + 병원 안내만.
+// 질문에 대한 안내: 응급이면 응급 카드가 먼저, 그다음 우리 정보 카드. 진단·판단 없이 일반 참고 + 병원 안내만.
 function InfoAnswer({ msg, dog, active, onAsk, onAnswered, onThinking }) {
   const { emergency, situation, results, said } = msg;
   return (
@@ -625,9 +623,7 @@ function InfoAnswer({ msg, dog, active, onAsk, onAnswered, onThinking }) {
       )}
       {!emergency && said && <AssistantAnswer dog={dog} said={said} history={msg.history} memory={msg.memory} active={active} onAsk={onAsk} onAnswered={onAnswered} onThinking={onThinking} />}
       {!emergency && results.length > 0 && <p className="info-lead">멍케어 자료에서 관련 내용도 찾아봤어요.</p>}
-      {results.map((r) =>
-        r.type === "card" ? <InfoCard key={r.card.id} card={r.card} /> : <GuideLink key={r.chapter.chapter} chapter={r.chapter} />
-      )}
+      {results.map((r) => <InfoCard key={r.card.id} card={r.card} />)}
       {/* 11/26: 여름이가 답한 뒤에는 "준비된 자료가 없어요"와 아래 참고 문구를 되풀이하지 않는다(답 안에 "진단이 아니에요"가 있다) — 읽을 글을 줄인다 */}
       {said && <AskOutside dog={dog} question={said} urgent={Boolean(emergency)} />}
       {(emergency || results.length > 0) && <p className="faint" style={{ margin: "8px 0 0", fontSize: 12 }}>일반적인 참고 정보예요. 우리 아이 상태는 동물병원에서 확인해 주세요.</p>}
@@ -636,7 +632,6 @@ function InfoAnswer({ msg, dog, active, onAsk, onAnswered, onThinking }) {
 }
 
 function InfoCard({ card }) {
-  const ch = card.guidebook && chapterOf(card.guidebook.chapter);
   return (
     <div className="info-card">
       <div className="info-card-title">{card.title}</div>
@@ -648,10 +643,7 @@ function InfoCard({ card }) {
           <ul>{card.vetWhen.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
       )}
-      <div className="info-links">
-        {card.blogUrl && <a href={card.blogUrl} target="_blank" rel="noopener">블로그에서 자세히 보기 ›</a>}
-        {ch && <GuideLink chapter={ch} inline />}
-      </div>
+      {card.blogUrl && <div className="info-links"><a href={card.blogUrl} target="_blank" rel="noopener">블로그에서 자세히 보기 ›</a></div>}
       {card.sources?.length > 0 && (
         <div className="faint info-sources">
           <span>출처</span>
@@ -659,15 +651,6 @@ function InfoCard({ card }) {
         </div>
       )}
     </div>
-  );
-}
-
-function GuideLink({ chapter, inline }) {
-  const href = `${GUIDEBOOK_URL}${chapter.page ? `#page=${chapter.page}` : ""}`;
-  return (
-    <a className={inline ? undefined : "info-guide"} href={href} target="_blank" rel="noopener">
-      <Ico name="book" size={14} /> 가이드북 {chapter.chapter} {chapter.title} 보기 ›
-    </a>
   );
 }
 
