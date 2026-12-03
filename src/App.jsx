@@ -1,5 +1,6 @@
 import { Fragment, Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { trackAct } from "./services/analytics";
+import "./services/operator";
 import Toaster from "./components/Toaster";
 import { flushSync } from "react-dom";
 import { getDogs, deleteDog, getActiveDogId, setActiveDogId } from "./services/dogRepository";

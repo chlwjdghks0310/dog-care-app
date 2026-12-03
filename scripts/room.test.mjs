@@ -6,6 +6,9 @@ globalThis.window = globalThis;
 globalThis.CustomEvent ||= class { constructor(t) { this.type = t; } };
 globalThis.dispatchEvent ||= () => true;
 const R = await import("../src/services/room.js");
+assert.equal(R.eventOn("2026-12-12"), false, "열기 전엔 아무에게도 안 보임");
+assert.equal(R.roomVisible("d1", "2026-12-12"), false);
+localStorage.setItem("dogcare-operator-v1", "1"); // 운영자 폰은 먼저 보임
 const checks = {};
 const check = (d) => { checks[d] = { status: "usual" }; localStorage.setItem("dogcare-daily-check-v1", JSON.stringify({ d1: checks })); };
 
@@ -30,10 +33,10 @@ check("2026-12-25");
 assert.equal(R.boxToday("d1", "2026-12-25"), null, "다 채우면 상자 없음");
 
 // 이벤트 끝
-check("2027-01-04");
-assert.equal(R.boxToday("d2", "2027-01-04"), null, "기간 뒤엔 상자 없음");
-assert.equal(R.roomVisible("d2", "2027-01-04"), false, "아무것도 안 받은 강아지는 끝나면 방이 안 보임");
-assert.equal(R.roomVisible("d1", "2027-01-04"), true, "받은 방은 계속");
+check("2027-01-01");
+assert.equal(R.boxToday("d2", "2027-01-01"), null, "기간 뒤엔 상자 없음");
+assert.equal(R.roomVisible("d2", "2027-01-01"), false, "아무것도 안 받은 강아지는 끝나면 방이 안 보임");
+assert.equal(R.roomVisible("d1", "2027-01-01"), true, "받은 방은 계속");
 
 // 장면: 숨긴 소품·없는 크리스마스 칸
 R.toggleItem("d1", "tree");

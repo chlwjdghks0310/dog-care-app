@@ -7,7 +7,10 @@ import { getDay } from "./dailyCheck";
 import { todayKey } from "../utils/date";
 
 const KEY = "dogcare-room-v1";
-export const EVENT_END = "2027-01-03"; // 이 날까지 상자가 와요(화면에도 보임 — 숨은 날짜 스위치 아님)
+// 출시 기념 크리스마스 시즌(12/3 사용자): EVENT_START부터 12/31까지 상자가 와요(끝나는 날은 화면에 보임).
+// EVENT_START = 1.0.2 승인 날 채움(웹·스토어 앱 같이 열기). 비어 있으면 운영자 계정 폰에서만 보임(operator.js가 적어 둠)
+export const EVENT_START = "";
+export const EVENT_END = "2026-12-31";
 
 // 크리스마스 세트 8칸(slot = 꾸미기 탭)
 export const ITEMS = [
@@ -60,7 +63,8 @@ function save(dogId, room) {
 }
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
 
-export const eventOn = (today = todayKey()) => today <= EVENT_END;
+const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
+export const eventOn = (today = todayKey()) => today <= EVENT_END && (operator() || Boolean(EVENT_START && today >= EVENT_START));
 export const isDone = (room) => ITEMS.every((i) => room.own.includes(i.id));
 const checkedOn = (dogId, d) => { const v = getDay(dogId, d); return Boolean(v && v.status !== "unknown"); };
 // 방을 보여 줄지: 이벤트 기간이거나, 이미 받은 게 있으면(끝나도 내 방은 남는다). 보호자가 숨기면 안 보임

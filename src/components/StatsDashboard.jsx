@@ -14,7 +14,7 @@ const n = (v) => Number(v) || 0;
 const sum = (rows, k) => rows.reduce((a, r) => a + n(r[k]), 0);
 const SOURCE_NAME = { "": "바로 들어옴", "바로 들어옴": "바로 들어옴", blog: "블로그", naver: "네이버", threads: "스레드", instagram: "인스타그램", insta: "인스타그램", qr: "QR", google: "구글", kakao: "카카오", daum: "다음", littly: "프로필 링크", beta: "베타 안내", install: "설치 안내" };
 const FEATURE = { ask: "비서 빠른 답", ask_detail: "비서 자세히", chat: "말로 기록", photo: "변 사진 AI", stool: "변 빠른 체크", food: "사료 정보 찾기", food_label: "사료 라벨 읽기", vet_doc: "진료 정리", voice: "받아쓰기", video: "행동 영상", other: "기타" };
-const ACT = { check: "하루 체크", task: "100일 과제", record: "기록 저장", vet: "병원용 기록", month: "한 달 리포트", report: "이번 주 리포트", week: "이번 주", guide: "월령별 가이드", puppy: "퍼피 100일", feeding: "사료 계산기", budget: "가계부", health: "건강 체크", weight: "체중", gallery: "갤러리", plus: "플러스 화면", character: "캐릭터 화면" };
+const ACT = { check: "하루 체크", task: "100일 과제", record: "기록 저장", vet: "병원용 기록", month: "한 달 리포트", report: "이번 주 리포트", week: "이번 주", guide: "월령별 가이드", puppy: "퍼피 100일", feeding: "사료 계산기", budget: "가계부", health: "건강 체크", weight: "체중", gallery: "갤러리", plus: "플러스 화면", character: "캐릭터 화면", room: "방 상자 열기", room_edit: "방 꾸미기 창", room_done: "크리스마스 방 완성", outfit: "우리 아이 산타 옷 요청" };
 const md = (d) => String(d).slice(5, 10).replace("-", "/");
 const pct = (v, all) => (v == null ? "—" : `${n(v)}${n(all) ? ` (${Math.round((n(v) / n(all)) * 100)}%)` : ""}`);
 const ratio = (a, b) => (n(b) ? `${Math.round((n(a) / n(b)) * 100)}%` : "—");

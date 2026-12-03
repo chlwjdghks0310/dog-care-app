@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ITEMS, WALLS, FLOORS, RUGS, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
+import { trackAct } from "../services/analytics";
 import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../services/character";
 
 // 방 꾸미기(12/3) — 비서 탭 강아지 뒤에 깔리는 방 + 오늘의 상자 + 꾸미기 + 완성 선물.
@@ -81,7 +82,7 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
   const [phase, setPhase] = useState("front");
   const [got, setGot] = useState("");
   if (!box) return null;
-  const open = () => { const g = openBox(dog.id); if (!g) return onClose(); setGot(g); setPhase("got"); hapticSuccess(); };
+  const open = () => { const g = openBox(dog.id); if (!g) return onClose(); setGot(g); setPhase("got"); hapticSuccess(); trackAct("room"); };
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && phase !== "got" && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="오늘의 상자">
@@ -112,6 +113,7 @@ const TABS = [["wall", "벽"], ["floor", "바닥"], ["deco", "벽 장식"], ["pr
 export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const room = useRoom(dog.id);
   const [tab, setTab] = useState("wall");
+  useEffect(() => trackAct("room_edit"), []);
   const done = isDone(room);
   const lockTile = (id, key) => <div key={key || id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={imgOf(id)} alt="" />하루 체크로 받기</div>;
   const choose = (list, field, lockXmas) => list.map((w) => (lockXmas && w.xmas && !room.own.includes(w.id) ? lockTile(w.id, w.id)
@@ -155,7 +157,7 @@ const dressedPoster = (room, custom) => (room.outfit && isDone(room) && santaPos
 
 // 8/8 완성: 상장 + 산타 옷
 export function RoomDoneSheet({ dog, custom, onClose, onOutfit }) {
-  useEffect(() => { setRoom(dog.id, { doneSeen: true }); const t = setTimeout(() => hapticSuccess(), 400); return () => clearTimeout(t); }, [dog.id]);
+  useEffect(() => { setRoom(dog.id, { doneSeen: true }); trackAct("room_done"); const t = setTimeout(() => hapticSuccess(), 400); return () => clearTimeout(t); }, [dog.id]);
   const poster = santaPoster(custom);
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -184,7 +186,7 @@ function DressButton({ dogId }) {
   if (!canDress(dogId)) return <p className="subtle" style={{ margin: 0 }}>우리 아이 캐릭터 산타 옷은 준비되면 넣어 드려요.</p>;
   const go = async () => {
     setBusy(true);
-    try { await requestOutfit(dogId); toast("산타 옷을 만들기 시작했어요. 10분쯤 걸려요", { ico: "party" }); }
+    try { await requestOutfit(dogId); trackAct("outfit"); toast("산타 옷을 만들기 시작했어요. 10분쯤 걸려요", { ico: "party" }); }
     catch (err) { toast(err.message || "지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요", { ico: "alert" }); }
     finally { setBusy(false); bump((n) => n + 1); }
   };
