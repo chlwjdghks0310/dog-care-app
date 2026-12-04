@@ -94,7 +94,11 @@ export function getRoom(dogId) {
   const r = all()[dogId];
   const room = r ? { ...blank(), ...r } : blank();
   // 12/4 사용자: 운영자 폰(운영자 계정 로그인 또는 "통계에서 빼기"를 켠 기기)은 소품·옷을 전부 연 채로
-  if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id)])];
+  if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id), ...DECOR.map((d) => d.id)])];
+  if (slotsOn()) {
+    room.own = [...new Set([...room.own, ...Object.values(FIRST_PLACE)])];
+    if (!room.place) room.place = defaultPlace(room);
+  }
   return room;
 }
 const insider = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1" || localStorage.getItem("mc-off") === "1"; } catch { return false; } };
@@ -128,9 +132,12 @@ function seeded(str) {
 // 오늘의 상자: 이벤트 중 + 오늘 하루 체크를 함 + 오늘 아직 안 열었음 + 남은 것이 있음(방 8칸 먼저, 다 채우면 옷)
 export function boxToday(dogId, today = todayKey()) {
   const r = getRoom(dogId);
-  if (!eventOn(today) || !checkedOn(dogId, today)) return null;
+  const ev = eventOn(today);
+  if (!(ev || slotsOn()) || !checkedOn(dogId, today)) return null;
   if (r.box?.day === today) return r.box.got ? null : r.box;
-  const left = (isDone(r) ? CLOTHES : ITEMS).map((i) => i.id).filter((id) => !r.own.includes(id));
+  const notOwn = (list) => list.map((i) => i.id).filter((id) => !r.own.includes(id));
+  let left = ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : [];
+  if (!left.length && slotsOn()) left = notOwn(DECOR.filter((d) => d.cat !== "xmas")); // 1월부터(1.0.4): 하루 체크 한 번 = 방 물건 하나
   if (!left.length) return null;
   const rnd = seeded(`${dogId}|${today}`);
   for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
@@ -144,7 +151,8 @@ export function openBox(dogId, today = todayKey(), rnd = Math.random) {
   const r = getRoom(dogId);
   const own = [...new Set([...r.own, got])];
   const done = ITEMS.every((i) => own.includes(i.id));
-  save(dogId, { ...r, own, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
+  const place = decorOf(got) && r.place ? autoPlace(r.place, got) : r.place; // 받은 물건은 맞는 빈자리에 바로 놓기
+  save(dogId, { ...r, own, place, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
   return got;
 }
 // 받은 세트 소품 보이기/숨기기(받은 것만)
@@ -191,6 +199,8 @@ export const DECOR = [
   D("d-fence", "작은 울타리", "dog", ["M"], 0.5, 0.503),
   D("d-toys", "장난감 바구니", "dog", ["F", "M"], 0.48, 0.887),
   D("d-bowls", "밥그릇·물그릇", "dog", ["F"], 0.26, 0.367),
+  D("d-water", "물 급수기", "dog", ["F"], 0.34, 0.781),
+  D("d-tent", "강아지 텐트", "dog", ["B", "M"], 1.0, 1.15),
   D("d-leash", "산책줄 걸이", "dog", ["Ws", "Wb"], 0.3, 0.631),
   D("d-frame", "발도장 액자", "dog", ["Ws"], 0.36, 1.322, { hook: true }),
   D("f-sofa", "패브릭 소파", "furn", ["B"], 0.95, 0.512),
@@ -199,6 +209,8 @@ export const DECOR = [
   D("f-lamp", "스탠드 조명", "furn", ["B", "M"], 1.7, 2.394, { tall: true }),
   D("f-shelf", "벽 선반", "wall", ["Wb"], 0.3, 0.522),
   D("f-clock", "벽시계", "wall", ["Ws"], 0.34, 0.997, { hook: true }),
+  D("f-mirror", "둥근 거울", "wall", ["Ws"], 0.36, 1.139),
+  D("f-arch", "아치 창문", "wall", ["Wb"], 0.55, 1.431),
   D("f-pendant", "펜던트 조명", "deco", ["C"], 0.6, 1.305),
   D("f-bunting", "깃발 가랜드", "deco", ["C"], 0.24, 0.263),
   // 크리스마스(이미 있는 그림)
@@ -209,6 +221,35 @@ export const DECOR = [
   D("gifts", "선물 상자", "xmas", ["F", "M"], 0.45, 1.781, { img: "/room/gifts.webp" }),
 ];
 export const decorOf = (id) => DECOR.find((d) => d.id === id) || null;
+// 12/4 밤 사용자 "추천대로, 내 계정엔 적용": 운영자 폰 먼저 → 1월 1.0.4에 SLOTS_OPEN = true(모두)
+export const SLOTS_OPEN = false;
+export const slotsOn = () => SLOTS_OPEN || operator();
+// 처음 받는 방(추천 확정): 창문·방석·밥그릇 세 개, 나머지는 상자로 모으기
+export const FIRST_PLACE = { W1: "f-arch", M1: "d-cushion", F1: "d-bowls" };
+// 크리스마스 소품은 예전 자리와 비슷한 칸으로
+const XMAS_SPOT = { garland: "C1", window: "W4", wreath: "W3", tree: "B1", gifts: "F2" };
+export function defaultPlace(room) {
+  const place = { ...FIRST_PLACE };
+  for (const [id, sid] of Object.entries(XMAS_SPOT)) if (room.own.includes(id) && !room.hide.includes(id)) place[sid] = id;
+  return place;
+}
+// 받은 물건을 맞는 빈자리에(없으면 그대로 — 꾸미기에서 직접 놓기)
+export function autoPlace(place, id) {
+  const it = decorOf(id);
+  const free = SLOTS.find((sl) => fitsSlot(it, sl) && !place[sl.id] && !blockedSlots(place)[sl.id]);
+  return free ? { ...place, [free.id]: id } : place;
+}
+// 자리에 놓기(id "" = 비우기). 같은 물건이 다른 자리에 있으면 옮김. 받은 것·맞는 자리만. 되돌리기용으로 전 자리를 돌려줌
+export function setPlace(dogId, slotId, id) {
+  const r = getRoom(dogId);
+  const before = { ...(r.place || {}) };
+  const slot = SLOTS.find((x) => x.id === slotId);
+  if (!slot || (id && (!r.own.includes(id) || !fitsSlot(decorOf(id), slot)))) return before;
+  const place = Object.fromEntries(Object.entries(before).filter(([k, v]) => v !== id && k !== slotId));
+  if (id) place[slotId] = id;
+  save(dogId, { ...r, place });
+  return before;
+}
 export const slotRow = (s) => (s.on === "ceil" ? "C" : s.on === "wall" ? (s.size === "big" ? "Wb" : "Ws") : s.row);
 export const fitsSlot = (item, slot) => Boolean(item && item.fits.includes(slotRow(slot)));
 // 키 큰 물건이 뒤 자리에 있으면 같은 쪽 큰 벽 자리는 가려짐

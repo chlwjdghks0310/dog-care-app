@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, decorOf, blockedSlots, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
@@ -44,13 +44,14 @@ export function useRoom(dogId) {
 const DOG_Z = 0.5;
 const depthScale = (z) => (0.82 + 0.36 * z) / (0.82 + 0.36 * DOG_Z); // 뒤일수록 조금 작게
 const clampX = (left, w, W) => (w >= W * 0.98 ? (W - w) / 2 : Math.min(Math.max(left, W * 0.01), W * 0.99 - w));
-export function sceneGeo({ W, H }, stage, rail) {
-  const dogH = stage?.dogH || H * 0.6; // 카드(방 화면이 아닐 때·꾸미기 미리보기): 러그 앞쪽까지 보이게
-  const feet = stage?.feet || H * 0.84;
-  const F = dogH * (stage?.depth || 0.44); // 바닥 깊이 한 칸(벽 앞 0 ~ 맨 앞 1)
+export function sceneGeo({ W, H }, stage, rail, slot) {
+  // 카드(방 화면이 아닐 때·꾸미기 미리보기): 러그 앞쪽까지 보이게. 자리 방식이면 강아지를 작게, 바닥을 깊게(방 화면과 같은 비율)
+  const dogH = stage?.dogH || H * (slot ? 0.4 : 0.6);
+  const feet = stage?.feet || H * (slot ? 0.8 : 0.84);
+  const F = dogH * (stage?.depth || (slot ? 0.85 : 0.44)); // 바닥 깊이 한 칸(벽 앞 0 ~ 맨 앞 1)
   const fl = feet - DOG_Z * F;
   const railY = fl - (rail || 0.27) * W; // 무늬 벽이면 몰딩 높이쯤을 기준으로
-  return { W, H, dogH, feet, F, fl, railY, ceil: stage?.ceil ?? H * 0.03 };
+  return { W, H, dogH, feet, F, fl, railY, ceil: stage?.ceil ?? H * 0.03, avoid: stage?.avoid || null };
 }
 export function placeOf(at, g) {
   if (at.on === "rug") { const w = at.w * g.dogH; return { left: g.W / 2 - w / 2, width: w, top: g.feet + g.dogH * 0.03, translate: "0 -50%", zIndex: 2 }; }
@@ -71,10 +72,21 @@ export function placeSlot(slot, item, g) {
   if (slot.on === "wall") {
     let h = item.h * g.dogH, w = h / item.ar;
     const maxW = g.W * (slot.size === "big" ? 0.3 : 0.17); if (w > maxW) { w = maxW; h = w * item.ar; }
-    const bottomY = g.railY - slot.up * g.dogH;
+    let bottomY = g.railY - slot.up * g.dogH;
     const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { h = Math.max(maxH, 10); w = h / item.ar; }
     const cx = half + slot.side * slot.x * half;
-    return { left: clampX(cx - w / 2, w, g.W), width: w, bottom: g.H - bottomY, zIndex: 2 };
+    let left = clampX(cx - w / 2, w, g.W);
+    // 말풍선이 벽 위를 덮으면: 먼저 바깥쪽으로 비키고 → 안 되면 말풍선 아래로 → 그래도 안 되면 숨김(SE)
+    const a = g.avoid;
+    if (a && left < a.right && left + w > a.left && bottomY - h < a.bottom + 4) {
+      const out = slot.side > 0 ? a.right + 4 : a.left - 4 - w;
+      if (out >= 0 && out + w <= g.W) left = out;
+      else {
+        bottomY = a.bottom + 4 + h;
+        if (bottomY > g.fl - g.dogH * 0.1) return null;
+      }
+    }
+    return { left, width: w, bottom: g.H - bottomY, zIndex: 2 };
   }
   const s = depthScale(slot.z), y = g.fl + slot.z * g.F;
   let h = item.h * g.dogH * s, w = h / item.ar;
@@ -106,10 +118,10 @@ function useBox() {
   return [ref, box];
 }
 
-export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick }) {
+export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick, onPick }) {
   const s = sceneOf(room);
   const [ref, box] = useBox();
-  const g = box && box.W ? sceneGeo(box, stage, s.rail) : null;
+  const g = box && box.W ? sceneGeo(box, stage, s.rail, Boolean(room.place)) : null;
   const px = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && k !== "zIndex" ? `${v}px` : v]));
   const item = (id) => {
     const at = itemOf(id)?.at;
@@ -131,6 +143,7 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
     const item = decorOf(place[slot.id]);
     if (!g || !item || blocked[slot.id]) return null;
     const pl = placeSlot(slot, item, g);
+    if (!pl) return null;
     const onWall = slot.on !== "floor";
     return (
       <div key={slot.id} className={`rm-at rm-slot-${slot.id}${fresh === item.id ? " rm-new" : ""}`} style={px(pl)}>
@@ -140,7 +153,7 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
       </div>
     );
   };
-  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
+  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" && !blocked[slot.id] ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
   // 꾸미기: 자리마다 점선 상자(빈 자리 +, 찬 자리 얇은 테두리, 가려진 자리는 자물쇠 글)
   const ghost = { B: { h: 1.0, ar: 1 }, M: { h: 0.55, ar: 0.7 }, F: { h: 0.4, ar: 0.8 }, Wb: { h: 0.38, ar: 0.9 }, Ws: { h: 0.3, ar: 1 }, C: { h: 0.16, ar: 0.12 } };
   const editEl = (slot) => {
@@ -148,12 +161,12 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
     const row = slot.on === "ceil" ? "C" : slot.on === "wall" ? (slot.size === "big" ? "Wb" : "Ws") : slot.row;
     const item = decorOf(place?.[slot.id]);
     const pl = placeSlot(slot, item || ghost[row], g);
+    if (!pl) return null;
     const top = pl.top ?? g.H - pl.bottom - pl.width * (item || ghost[row]).ar;
     const st = { left: pl.left, width: pl.width, top, height: pl.width * (item || ghost[row]).ar, zIndex: 20 };
     return (
-      <button key={`e-${slot.id}`} type="button" className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
+      <button key={`e-${slot.id}`} type="button" onClick={() => onPick?.(slot.id)} aria-pressed={pick === slot.id} className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
         {blocked[slot.id] ? <small>가려짐</small> : !item && <b>+</b>}
-        {localStorage.getItem("mc-room-label") === "1" && <em className="rm-ed-l">{slot.name}</em>}
       </button>
     );
   };
@@ -180,8 +193,10 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
 // 방 위 작은 띠: 크리스마스 방 n/8(다 채우면 크리스마스 옷장 k/10) · [오늘의 상자] · [꾸미기]
 export function RoomBar({ dogId, room, onBox, onEdit }) {
   const done = isDone(room);
-  const { n, total } = done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
-  const label = done ? "크리스마스 옷장" : "크리스마스 방";
+  const mine = room.place && !eventOn(); // 크리스마스 뒤 자리 방식: 모은 방 물건 수
+  const decor = DECOR.filter((d) => d.cat !== "xmas");
+  const { n, total } = mine ? { n: decor.filter((d) => room.own.includes(d.id)).length, total: decor.length } : done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
+  const label = mine ? "우리 아이 방" : done ? "크리스마스 옷장" : "크리스마스 방";
   const box = boxToday(dogId);
   return (
     <div className="rm-bar">
@@ -227,9 +242,13 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
 
 const TABS = [["wall", "벽"], ["floor", "바닥"], ["deco", "벽 장식"], ["prop", "바닥 소품"], ["outfit", "옷"]];
 // 꾸미기: 위 미리보기 + 칸 탭 + 고르기. 바로 저장(따로 [저장] 없음)
+// 자리 방식(12/4 밤): 자리 탭 = 미리보기에서 자리를 누르면 그 자리에 들어가는 것만, 누르면 바로 놓이고 [되돌리기]
+const SLOT_TABS = [["slot", "자리"], ["wall", "벽"], ["floor", "바닥"], ["rug", "러그"], ["outfit", "옷"]];
 export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const room = useRoom(dog.id);
-  const [tab, setTab] = useState("wall");
+  const slotMode = Boolean(room.place);
+  const [tab, setTab] = useState(slotMode ? "slot" : "wall");
+  const [pick, setPick] = useState("");
   useEffect(() => trackAct("room_edit"), []);
   const done = isDone(room);
   const lockTile = (id, key) => <div key={key || id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={imgOf(id)} alt="" />하루 체크로 받기</div>;
@@ -249,9 +268,11 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
       <div className="es-sheet rm-sheet" role="dialog" aria-label="방 꾸미기">
         <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button><div className="es-title">방 꾸미기</div><span style={{ width: 36 }} /></div>
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
-          <div className="rm-preview"><RoomScene room={room} small><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
-          <div className="rm-tabs" role="tablist">{TABS.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{name}</button>)}</div>
+          <div className={`rm-preview${slotMode ? " big" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} onPick={(id) => { setPick(id); haptic(); }}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
+          <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{name}</button>)}</div>
           <div className="rm-grid">
+            {tab === "slot" && <SlotTray dogId={dog.id} room={room} pick={pick} />}
+            {tab === "rug" && choose(RUGS, "rug", true)}
             {tab === "wall" && choose(WALLS, "wall", true)}
             {tab === "floor" && choose(FLOORS, "floor", true)}
             {tab === "deco" && props("deco")}
@@ -276,6 +297,28 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
     </div>,
     document.body,
   );
+}
+function SlotTray({ dogId, room, pick }) {
+  const slot = SLOTS.find((x) => x.id === pick);
+  const filled = SLOTS.filter((x) => room.place[x.id]).length;
+  if (!slot) return <p className="rm-span rm-hint">위 방에서 <b>+</b> 자리를 눌러 골라요 · {filled}/{SLOTS.length}칸</p>;
+  const by = blockedSlots(room.place)[slot.id];
+  if (by) return <p className="rm-span rm-hint">{slot.name}은 {decorOf(room.place[by])?.name}에 가려진 자리예요. 뒤 자리를 바꾸면 다시 쓸 수 있어요.</p>;
+  const now = room.place[slot.id] || "";
+  const put = (id) => {
+    if (id === now) return;
+    const before = setPlace(dogId, slot.id, id);
+    haptic();
+    toast(id ? `${decorOf(id).name}을 놓았어요` : "자리를 비웠어요", { ico: "house", action: "되돌리기", onAction: () => setRoom(dogId, { place: before }) });
+  };
+  const list = DECOR.filter((d) => fitsSlot(d, slot) && (d.cat !== "xmas" || room.own.includes(d.id)));
+  return <>
+    <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>
+    {list.map((d) => (room.own.includes(d.id)
+      ? <button key={d.id} type="button" className={`rm-tile${now === d.id ? " on" : ""}`} aria-pressed={now === d.id} onClick={() => put(d.id)}><img src={d.img} alt="" />{d.name}</button>
+      : <div key={d.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={d.img} alt="" />{d.name}</div>))}
+    <button type="button" className={`rm-tile${!now ? " on" : ""}`} aria-pressed={!now} onClick={() => put("")}><span className="rm-sw rm-none" />비우기</button>
+  </>;
 }
 const dressedPoster = (room, custom) => { const id = wearing(room); return (id === "santa" ? santaPoster(custom) : id ? itemOf(id).img : "") || custom?.poster || "/avatar/pomeranian/idle.png"; };
 

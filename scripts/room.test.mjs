@@ -14,7 +14,7 @@ assert.equal(R.eventOn("2026-12-03"), true, "스토어 앱은 날짜로 안 가�
 assert.equal(R.eventOn("2027-01-01"), false, "끝나는 날은 스토어 앱도 같음");
 delete globalThis.Capacitor;
 localStorage.setItem("mc-off", "1"); // 운영자 폰(통계에서 빼기)은 소품·옷 전부 열림(12/4)
-assert.equal(R.getRoom("d0").own.length, R.ITEMS.length + R.CLOTHES.length);
+assert.equal(R.getRoom("d0").own.length, new Set([...R.ITEMS, ...R.CLOTHES, ...R.DECOR].map((i) => i.id)).size, "방 물건까지 전부");
 assert.equal(R.isDone(R.getRoom("d0")), true);
 localStorage.removeItem("mc-off");
 const checks = {};
@@ -69,4 +69,30 @@ assert.deepEqual(R.sceneOf({ ...R.getRoom("d9"), own: R.ITEMS.map((i) => i.id) }
 assert.ok(fresh.rail > 0.2 && fresh.tone.startsWith("#"), "벽마다 몰딩 높이·색");
 for (const w of R.WALLS) assert.ok(typeof w.rail === "number" && w.tone, `벽 ${w.id} 몰딩·색`);
 for (const i of R.ITEMS.filter((x) => x.slot === "deco" || x.slot === "prop")) assert.ok(i.at?.on, `소품 ${i.id} 자리 규칙(at)`);
+// 12/4 밤 자리 방식(운영자 폰 먼저): 자리 11칸, 맞는 것만, 같은 물건 한 곳, 키 큰 가구는 같은 쪽 큰 벽을 가림
+assert.equal(R.slotsOn(), false, "모두에겐 아직 꺼짐");
+assert.equal(R.getRoom("s1").place, undefined, "꺼져 있으면 예전 방 그대로");
+localStorage.setItem("dogcare-operator-v1", "1");
+assert.equal(R.slotsOn(), true, "운영자 폰은 켜짐");
+let s1 = R.getRoom("s1");
+assert.deepEqual(Object.keys(s1.place).sort(), ["C1", "B1", "F1", "F2", "M1", "W1", "W3", "W4"].sort(), "처음 방 = 창문·방석·밥그릇 + 크리스마스 소품 자리");
+assert.equal(R.SLOTS.length, 11);
+for (const d of R.DECOR) assert.ok(d.fits.length && d.h > 0 && d.ar > 0 && d.img, `물건 ${d.id}`);
+for (const sl of R.SLOTS) assert.ok(R.DECOR.some((d) => R.fitsSlot(d, sl)), `자리 ${sl.id}에 들어갈 게 있음`);
+assert.equal(new Set(R.DECOR.map((d) => d.id)).size, R.DECOR.length, "물건 id 겹침 없음");
+R.setPlace("s1", "B2", "f-sofa");
+assert.equal(R.getRoom("s1").place.B2, "f-sofa");
+R.setPlace("s1", "F1", "f-sofa");
+assert.equal(R.getRoom("s1").place.F1, "d-bowls", "앞 자리에 소파는 안 들어감");
+R.setPlace("s1", "B1", "f-sofa");
+s1 = R.getRoom("s1");
+assert.equal(s1.place.B1, "f-sofa"); assert.equal(s1.place.B2, undefined, "같은 물건은 한 자리에만(옮김)");
+R.setPlace("s1", "B2", "f-bookshelf");
+assert.deepEqual(R.blockedSlots(R.getRoom("s1").place), { W4: "B2" }, "책장이 오른쪽 큰 벽을 가림");
+const before = R.setPlace("s1", "B2", "");
+assert.equal(R.getRoom("s1").place.B2, undefined, "비우기"); assert.equal(before.B2, "f-bookshelf", "되돌리기용 전 자리");
+// 1월(이벤트 끝)부터: 체크한 날 상자 = 방 물건, 받으면 맞는 빈자리에 바로
+localStorage.removeItem("dogcare-operator-v1");
+assert.deepEqual(R.autoPlace({ B1: "f-sofa" }, "d-house"), { B1: "f-sofa", B2: "d-house" });
+assert.deepEqual(R.autoPlace({ F1: "d-bowls", F2: "gifts" }, "d-water"), { F1: "d-bowls", F2: "gifts" }, "빈자리 없으면 그대로");
 console.log("room ok");

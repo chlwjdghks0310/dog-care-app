@@ -332,6 +332,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
   const checkAsk = scene && !remoteState.remote && Boolean(dailyPending(dog.id) || dcOpen);
   // 홈 화면 앱은 맨 위 시계 줄을 그림으로 못 채운다 → 비서 탭에 방이 보이는 동안 그 줄을 벽 맨 위 색으로(다른 탭·다크 모드는 원래 색)
   const wallTop = scene ? sceneOf(room).top : "";
+  const slotMode = scene && Boolean(room.place);
   useEffect(() => {
     if (!wallTop || !active || document.documentElement.getAttribute("data-theme") === "dark") return;
     const m = document.querySelector('meta[name="theme-color"]');
@@ -346,16 +347,23 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
     const on = () => {
       const a = sc.getBoundingClientRect(), b = sl.getBoundingClientRect(), c = barRef.current?.getBoundingClientRect();
       // 강아지 키 = 자리의 83%, 발은 그 아래 — 남는 17%는 러그 앞쪽·앞 소품이 보이는 바닥(띠에 가리지 않게)
-      const dogH = Math.round(b.height * 0.83 * (Number(localStorage.getItem("mc-room-zoom")) || 1));
-      const LS = (k, d) => Number(localStorage.getItem(k)) || d;
-      const next = { feet: Math.round(b.top - a.top + dogH + LS("mc-room-feet", 0) * (b.height - dogH)), dogH, depth: LS("mc-room-depth", 0.44), ceil: Math.round((c ? c.bottom : a.top + 60) - a.top + 6) };
-      setStage((p) => (p && p.feet === next.feet && p.dogH === next.dogH && p.ceil === next.ceil && p.depth === next.depth ? p : next));
+      // 자리 방식(12/4 밤 사용자 "추천대로"): 강아지 70% + 발을 조금 내리고 바닥을 깊게 → 인형의 집처럼 방 전체가 보이게
+      const dogH = Math.round(b.height * 0.83 * (slotMode ? 0.7 : 1));
+      const bub = slotMode && sc.querySelector(".sbs")?.getBoundingClientRect();
+      const next = {
+        feet: Math.round(b.top - a.top + dogH + (slotMode ? 0.4 * (b.height - dogH) : 0)), dogH, depth: slotMode ? 0.85 : 0.44,
+        ceil: Math.round((c ? c.bottom : a.top + 60) - a.top + 6),
+        avoid: bub && bub.height ? { left: Math.round(bub.left - a.left), right: Math.round(bub.right - a.left), bottom: Math.round(bub.bottom - a.top) } : null, // 말풍선에 가리는 벽 물건은 아래로
+      };
+      setStage((p) => (p && JSON.stringify(p) === JSON.stringify(next) ? p : next));
     };
     on();
     const ro = new ResizeObserver(on);
     ro.observe(sc); ro.observe(sl);
+    const bubEl = sc.querySelector(".sbs");
+    if (bubEl) ro.observe(bubEl);
     return () => ro.disconnect();
-  }, [scene]);
+  }, [scene, slotMode]);
 
   return (
     <div
@@ -397,7 +405,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
       {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9: 말풍선과 자리 바꿈) */}
       {scene && (
         <div className="hr-scene" style={{ "--wall-top": sceneOf(room).top }}>
-          <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop} edit={localStorage.getItem("mc-room-edit") === "1"} pick={localStorage.getItem("mc-room-pick") || ""}>
+          <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop}>
             <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height="100%" breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
           </RoomScene>
         </div>

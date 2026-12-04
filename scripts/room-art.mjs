@@ -96,8 +96,15 @@ const SET5 = [
   ["f-clock", "1:1", `A round simple wall clock with a light wooden rim, cream face, small dots instead of numbers, cute paw-shaped hands, hanging on the wall. ${PROP}`],
   ["fl-mat", "16:9", "A seamless top-down texture of a soft anti-slip pet play mat floor covering the whole floor: large rounded square foam puzzle mat tiles in soft cream and pale warm gray, gently interlocking edges, subtle soft surface texture, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
 ];
+// 12/4 밤 사용자 "추천대로" — 물 급수기·둥근 거울·아치 창문·강아지 텐트
+const SET6 = [
+  ["d-water", "1:1", `A small cute pet water fountain for a tiny dog: a round cream ceramic base with a gentle little stream of clear water flowing into a shallow bowl, soft sage accent ring, ${FLAT}. ${PROP}`],
+  ["f-mirror", "1:1", `A round wall mirror with a soft light wooden rim and a thin rope hanger, the glass shows only a soft pale reflection gradient with no objects, hanging on the wall. ${PROP}`],
+  ["f-arch", "3:4", `A tall arched window with a cream wooden frame and muntins, soft blue sky with a few white clouds outside, a small sage green plant pot on the sill, seen straight from the front as if set into the wall. ${PROP}`],
+  ["d-tent", "1:1", `A cute small teepee tent for a dog in cream canvas with a sage green triangle bunting pattern, wooden poles crossing at the top, a fluffy round cushion visible inside the open door. ${PROP}`],
+];
 const want = (process.argv[2] || "AB").split("");
-const LIST = process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+const LIST = process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));

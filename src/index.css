@@ -2546,4 +2546,7 @@ input[type="time"], select { min-height: 36px; }
 .rm-ed.pick { border: 3px solid #fff; box-shadow: 0 0 0 3px var(--scene-tone), 0 6px 18px #0004; background: #ffffff26; }
 .rm-ed.lock { border-color: #ffffff66; background: #3a25161f; }
 .rm-ed small { font-size: 11px; font-weight: 700; background: #3a2516a6; padding: 2px 6px; border-radius: 6px; }
-.rm-ed-l { position: absolute; left: 50%; top: 100%; translate: -50% 3px; font-style: normal; font-size: 10.5px; font-weight: 800; white-space: nowrap; color: #fff; background: #3a2516cc; padding: 1px 6px; border-radius: 6px; }
+.rm-ed { min-width: 30px; min-height: 30px; }
+.rm-preview.big .rm-small { aspect-ratio: 1 / 1.08; }
+.rm-hint { grid-column: 1 / -1; margin: 2px 2px 0; font-size: 14px; color: var(--soft); }
+.rm-hint b { color: var(--text); }
