@@ -57,10 +57,17 @@
       html[data-theme="dark"] #splash h1 { color: #ececf0; }
       html[data-theme="dark"] #splash p { color: #a9a9b3; }
       html[data-theme="dark"] #splash small { color: #8dbdf6; }
+      /* 12월 크리스마스(12/4 사용자: 12월 동안만) — 아래 스크립트가 12월에만 html.xmas를 붙인다 */
+      html.xmas #splash { background-image: radial-gradient(#fff 2.2px, transparent 2.8px), radial-gradient(#fff 1.4px, transparent 2px); background-size: 46px 46px, 28px 28px; background-position: 0 0, 14px 18px; }
+      html.xmas #splash img { content: url("/icon-xmas-512.png"); box-shadow: 0 6px 18px rgba(196, 61, 52, 0.25); }
+      html.xmas #splash small { font-size: 0; }
+      html.xmas #splash small::after { content: "MERRY CHRISTMAS"; font-size: 12px; color: #c43d34; font-weight: 700; }
+      html.xmas[data-theme="dark"] #splash { background-image: radial-gradient(rgba(255,255,255,.35) 2px, transparent 2.6px); background-size: 46px 46px; }
     </style>
     <script>
       // 처음 온 사람(검색·주소 입력)에게는 소개 홈페이지를 먼저 보여 준다.
       // 홈 화면 앱, 기록이 있는 사람, 주소에 ?·#가 붙은 경우(?app, ?privacy, 로그인 돌아옴, 알림)는 그대로 앱
+      if (new Date().getMonth() === 11) document.documentElement.classList.add("xmas"); // 12월 스플래시
       try {
         var standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches
           || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); // 스토어 앱(Capacitor)은 늘 앱

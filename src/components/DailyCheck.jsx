@@ -1,3 +1,4 @@
+import { xmasDay } from "../services/themeSettings";
 import { restHint, streakOf } from "../services/stamps";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -54,7 +55,7 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide }
       {date && (
         <span className="summary dc-ask">
           <span className="summary-open pop-in" key={ask?.text || date}>
-            <span className="summary-role">하루 체크 · {dog.name}</span>
+            <span className="summary-role">{xmasDay() ? "메리 크리스마스! 🎄" : "하루 체크"} · {dog.name}</span>
             {isYesterday ? "어제는 기록이 없어! 어제 어땠어?" : ask.text}
           </span>
           {ask?.from && (

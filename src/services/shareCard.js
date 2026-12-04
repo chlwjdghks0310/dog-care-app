@@ -117,6 +117,19 @@ const SEAL_RIBBON = "M46 104 34 146l18-10 10 14 8-40zM90 104l12 42-18-10-10 14-8
 const SEAL_BODY = "M68 6l11 8 13-3 6 12 13 4-1 14 10 9-7 12 4 13-12 6-3 13-14 0-9 10-11-7-11 7-9-10-14 0-3-13-12-6 4-13-7-12 10-9-1-14 13-4 6-12 13 3z";
 const INK = "#2b2320";
 
+// 12월 자랑 카드(12/4 사용자): 사탕 지팡이 테두리 + 위 가운데 화환 + 옅은 눈송이. 카드 내용은 그대로 두고 위에 얹는다
+async function xmasDecor(g, W, H, top) {
+  if (new Date().getMonth() !== 11) return;
+  g.save();
+  g.fillStyle = "#cfe0f2";
+  for (let i = 0; i < 24; i++) { const x = i % 2 ? 14 + ((i * 7) % 16) : W - 14 - ((i * 11) % 16), y = top + 30 + ((i * 131) % (H - top - 60)); g.beginPath(); g.arc(x, y, 2 + (i % 3), 0, 7); g.fill(); } // 눈은 양옆 여백에만(내용을 가리지 않게)
+  g.lineWidth = 7;
+  for (const [color, off] of [["#d6463c", 0], ["#3f8a63", 16]]) { g.strokeStyle = color; g.setLineDash([16, 16]); g.lineDashOffset = off; g.strokeRect(6, 6, W - 12, H - 12); }
+  g.setLineDash([]);
+  try { const w = await loadImg("/room/wreath.webp"); const ww = 78, wh = (w.height / w.width) * ww; g.drawImage(w, W / 2 - ww / 2, top + 10, ww, wh); } catch { /* 화환 없이 */ }
+  g.restore();
+}
+
 export async function drawDiaryCard(dog, r, { story = false } = {}) {
   const d = monthCardData(dog, r);
   const K = 2, W = 540, H = story ? 960 : 675; // 좌표는 시안(540폭) 기준, 캔버스는 2배
@@ -206,6 +219,7 @@ export async function drawDiaryCard(dog, r, { story = false } = {}) {
   g.textAlign = "left"; g.fillStyle = "#7a6f63"; g.font = `${story ? 26 : 30}px ${F.say}`; g.fillText(d.title, GX, fy + 4);
   g.textAlign = "right"; g.font = `14px ${F.ui}`; g.fillStyle = "#2f6fbd"; g.fillText("meongcare.kr", W - GX, fy);
   const mw = g.measureText("meongcare.kr").width; g.fillStyle = "#a39683"; g.fillText("멍케어 · ", W - GX - mw, fy);
+  await xmasDecor(g, W, H, top);
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 
@@ -298,6 +312,7 @@ export async function drawStreakCard(dog, { days, cells, today, story = false })
   if (tierImg) { const tw = 30, th = (tierImg.height / tierImg.width) * tw; g.drawImage(tierImg, 40, FY - th + 8, tw, th); }
   g.textAlign = "left"; g.fillStyle = INK; g.font = `17px ${F.ui}`; g.fillText(`${dog.name} · 발도장 길 ${STREAK_TIER[days]?.[1] || ""} 배지`, 78, FY);
   g.textAlign = "right"; g.fillStyle = "#3676c6"; g.font = `17px ${F.ui}`; g.fillText("멍케어", W - 36, FY);
+  await xmasDecor(g, W, H, top);
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 export async function shareStreakCard(dog, opts) {

@@ -54,6 +54,8 @@ export const XMAS_THEMES = [
   { id: "xsnow", label: "눈 오는 날", accent: "#3b78b8", bg: "#f0f6fb", glyph: "flake" },
 ];
 export const xmasOn = (d = new Date()) => d.getMonth() === 11;
+// 크리스마스 이브·당일엔 하루 체크 말풍선 머리말이 "메리 크리스마스"(12/4 사용자: "크리스마스 날과 그 전에만")
+export const xmasDay = (d = new Date()) => d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25);
 const OWN_KEY = "dogcare-xmas-theme-v1";
 // 이 폰에서 크리스마스 테마를 쓸 수 있나 — 12월에 부르면 표시를 남긴다(App이 켤 때 applyColor로 부름)
 export function xmasOwned() {
