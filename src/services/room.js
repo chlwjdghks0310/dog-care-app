@@ -77,6 +77,10 @@ export const FLOORS = [
   { id: "floor", name: "꿀색 마루", img: "/room/floor-honey.webp", xmas: true },
   { id: "light", name: "밝은 오크", img: "/room/floor-light.webp" },
   { id: "herringbone", name: "헤링본", img: "/room/floor-herringbone.webp" },
+  { id: "mat", name: "강아지 매트", img: "/room/x/fl-mat.webp" }, // 12/4 밤 시안: 오늘의집 강아지 매트 판매 1위
+  { id: "checker", name: "체크 타일", img: "/room/x/fl-checker.webp" },
+  { id: "terrazzo", name: "테라조", img: "/room/x/fl-terrazzo.webp" },
+  { id: "carpet", name: "카펫", img: "/room/x/fl-carpet.webp" },
 ];
 export const RUGS = [
   { id: "rug", name: "크리스마스 러그", img: "/room/rug.webp", xmas: true },
@@ -156,4 +160,60 @@ export function sceneOf(room) {
   const rug = room.rug === "none" ? null : pick(RUGS, room.rug, null);
   const show = (id) => room.own.includes(id) && !room.hide.includes(id);
   return { wall: wall.img, rail: wall.rail ?? 0.28, tone: wall.tone || "#b8323a", top: wall.top || "#ded1bc", floor: floor.img, rug: rug?.img || "", props: ITEMS.filter((i) => i.at && i.at.on !== "rug").map((i) => i.id).filter(show) };
+}
+
+// ── 12/4 밤 자리(슬롯) 방식 시안(사용자: 소품·가구·벽지·바닥 더, 강아지 집·배변패드, 어디에 뭐가 놓이는지 알게, 겹치지 않게·앞뒤 자연스럽게 꽉 차게)
+// 근거 ../자료용/자료/2026-12-04-방꾸미기-배치-확장.md: 정해진 자리 + 자리 안에서 고르기(자유 드래그 X). 앞뒤는 자리 줄이 정함(벽 → 천장 → 러그 → 뒤 B → 가운데 M → 강아지 → 앞 F)
+//   x = 가운데에서 화면 끝까지를 1로 본 거리, side −1 왼쪽 · +1 오른쪽, z = 바닥 깊이(0 벽 앞 ~ 1 맨 앞, 강아지 0.5), up = 몰딩 위로(강아지 키 단위)
+//   강아지 기둥(가운데)은 러그만 — 앞줄 F는 그 밖에만. 강아지 머리 위 벽 가운데는 말풍선 자리라 비움
+export const SLOTS = [
+  { id: "C1", on: "ceil", name: "천장" },
+  { id: "W1", on: "wall", side: -1, x: 0.78, up: 0.0, size: "big", name: "왼쪽 벽" },
+  { id: "W2", on: "wall", side: -1, x: 0.6, up: 0.5, size: "small", name: "왼쪽 벽 위" },
+  { id: "W3", on: "wall", side: 1, x: 0.6, up: 0.5, size: "small", name: "오른쪽 벽 위" },
+  { id: "W4", on: "wall", side: 1, x: 0.78, up: 0.0, size: "big", name: "오른쪽 벽" },
+  { id: "B1", on: "floor", row: "B", side: -1, x: 0.62, z: 0.04, name: "왼쪽 뒤" },
+  { id: "B2", on: "floor", row: "B", side: 1, x: 0.62, z: 0.04, name: "오른쪽 뒤" },
+  { id: "M1", on: "floor", row: "M", side: -1, x: 0.8, z: 0.42, name: "왼쪽 가운데" },
+  { id: "M2", on: "floor", row: "M", side: 1, x: 0.8, z: 0.42, name: "오른쪽 가운데" },
+  { id: "F1", on: "floor", row: "F", side: -1, x: 0.6, z: 0.95, name: "왼쪽 앞" },
+  { id: "F2", on: "floor", row: "F", side: 1, x: 0.6, z: 0.95, name: "오른쪽 앞" },
+];
+// 물건: fits = 들어갈 수 있는 자리 줄(C·Wb 큰 벽·Ws 작은 벽·B·M·F), h = 키(강아지 키 1 기준, 게임처럼 큰 가구는 줄이고 작은 건 키움), ar = 그림 세로/가로
+// tall = 같은 쪽 큰 벽 자리를 가림(그 벽 물건은 숨김), hook = 못에 건 것
+const D = (id, name, cat, fits, h, ar, more = {}) => ({ id, name, cat, fits, h, ar, img: `/room/x/${id}.webp`, ...more });
+export const DECOR = [
+  D("d-house", "강아지 집", "dog", ["B"], 1.25, 0.917),
+  D("d-closet", "강아지 옷장", "dog", ["B"], 1.25, 1.03),
+  D("d-stairs", "강아지 계단", "dog", ["M", "B"], 0.85, 0.916),
+  D("d-potty", "화장실 코너", "dog", ["M"], 0.5, 0.502),
+  D("d-cushion", "도넛 방석", "dog", ["M"], 0.45, 0.447),
+  D("d-fence", "작은 울타리", "dog", ["M"], 0.5, 0.503),
+  D("d-toys", "장난감 바구니", "dog", ["F", "M"], 0.48, 0.887),
+  D("d-bowls", "밥그릇·물그릇", "dog", ["F"], 0.26, 0.367),
+  D("d-leash", "산책줄 걸이", "dog", ["Ws", "Wb"], 0.3, 0.631),
+  D("d-frame", "발도장 액자", "dog", ["Ws"], 0.36, 1.322, { hook: true }),
+  D("f-sofa", "패브릭 소파", "furn", ["B"], 0.95, 0.512),
+  D("f-bookshelf", "원목 책장", "furn", ["B"], 2.0, 1.625, { tall: true }),
+  D("f-plant", "몬스테라 화분", "furn", ["B", "M"], 1.05, 1.171),
+  D("f-lamp", "스탠드 조명", "furn", ["B", "M"], 1.7, 2.394, { tall: true }),
+  D("f-shelf", "벽 선반", "wall", ["Wb"], 0.3, 0.522),
+  D("f-clock", "벽시계", "wall", ["Ws"], 0.34, 0.997, { hook: true }),
+  D("f-pendant", "펜던트 조명", "deco", ["C"], 0.6, 1.305),
+  D("f-bunting", "깃발 가랜드", "deco", ["C"], 0.24, 0.263),
+  // 크리스마스(이미 있는 그림)
+  D("garland", "전구 줄", "xmas", ["C"], 0.36, 0.389, { img: "/room/garland.webp" }),
+  D("window", "눈 오는 창문", "xmas", ["Wb"], 0.4, 0.942, { img: "/room/window.webp" }),
+  D("wreath", "리스", "xmas", ["Ws", "Wb"], 0.34, 1.176, { img: "/room/wreath.webp", hook: true }),
+  D("tree", "트리", "xmas", ["B"], 1.0, 1.683, { img: "/room/tree.webp" }),
+  D("gifts", "선물 상자", "xmas", ["F", "M"], 0.45, 1.781, { img: "/room/gifts.webp" }),
+];
+export const decorOf = (id) => DECOR.find((d) => d.id === id) || null;
+export const slotRow = (s) => (s.on === "ceil" ? "C" : s.on === "wall" ? (s.size === "big" ? "Wb" : "Ws") : s.row);
+export const fitsSlot = (item, slot) => Boolean(item && item.fits.includes(slotRow(slot)));
+// 키 큰 물건이 뒤 자리에 있으면 같은 쪽 큰 벽 자리는 가려짐
+export function blockedSlots(place) {
+  const out = {};
+  for (const [sid, side] of [["B1", "W1"], ["B2", "W4"]]) if (decorOf(place?.[sid])?.tall) out[side] = sid;
+  return out;
 }

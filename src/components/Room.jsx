@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
+import { SLOTS, decorOf, blockedSlots, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
@@ -47,7 +47,7 @@ const clampX = (left, w, W) => (w >= W * 0.98 ? (W - w) / 2 : Math.min(Math.max(
 export function sceneGeo({ W, H }, stage, rail) {
   const dogH = stage?.dogH || H * 0.6; // 카드(방 화면이 아닐 때·꾸미기 미리보기): 러그 앞쪽까지 보이게
   const feet = stage?.feet || H * 0.84;
-  const F = dogH * 0.44; // 바닥 깊이 한 칸(벽 앞 0 ~ 맨 앞 1)
+  const F = dogH * (stage?.depth || 0.44); // 바닥 깊이 한 칸(벽 앞 0 ~ 맨 앞 1)
   const fl = feet - DOG_Z * F;
   const railY = fl - (rail || 0.27) * W; // 무늬 벽이면 몰딩 높이쯤을 기준으로
   return { W, H, dogH, feet, F, fl, railY, ceil: stage?.ceil ?? H * 0.03 };
@@ -62,6 +62,31 @@ export function placeOf(at, g) {
   if (at.on === "ceil") return { left, width: w, top: g.ceil, zIndex: 2 };
   return { left, width: w, bottom: g.H - (g.railY - (at.up || 0) * g.dogH), zIndex: 2 }; // wall
 }
+// 자리(슬롯) 방식(12/4 밤 시안): 자리 + 물건 → 화면 위치. 크기는 강아지 키 단위·깊이별, 강아지 기둥을 침범하지 않게 바깥으로 밀고, 벽 높이를 넘지 않게 줄임
+const INNER = { B: 0.12, M: 0.2, F: 0.3 };
+const MAXW = { B: 0.4, M: 0.32, F: 0.22 }; // 자리 줄마다 최대 폭(화면 폭 비율, 자료 4-2의 B30·M24·F16%보다 조금 크게 — 우리 방은 강아지가 커서) // 가운데에서 이만큼(화면 폭 비율)은 비움 — 뒤일수록 강아지 뒤에 살짝 숨어도 됨
+export function placeSlot(slot, item, g) {
+  const half = g.W / 2;
+  if (slot.on === "ceil") { const w = Math.min(item.h / item.ar * g.dogH, g.W * 0.94); return { left: half - w / 2, width: w, top: g.ceil, zIndex: 2 }; }
+  if (slot.on === "wall") {
+    let h = item.h * g.dogH, w = h / item.ar;
+    const maxW = g.W * (slot.size === "big" ? 0.3 : 0.17); if (w > maxW) { w = maxW; h = w * item.ar; }
+    const bottomY = g.railY - slot.up * g.dogH;
+    const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { h = Math.max(maxH, 10); w = h / item.ar; }
+    const cx = half + slot.side * slot.x * half;
+    return { left: clampX(cx - w / 2, w, g.W), width: w, bottom: g.H - bottomY, zIndex: 2 };
+  }
+  const s = depthScale(slot.z), y = g.fl + slot.z * g.F;
+  let h = item.h * g.dogH * s, w = h / item.ar;
+  const maxW = MAXW[slot.row] * g.W; if (w > maxW) { w = maxW; h = w * item.ar; } // 넓적한 물건(밥그릇·방석·소파)은 폭으로 막음 — 옆 자리·강아지와 안 겹치게
+  const maxH = y - g.ceil - g.dogH * 0.05; if (h > maxH) { h = maxH; w = h / item.ar; }
+  let left = half + slot.side * slot.x * half - w / 2;
+  const inner = INNER[slot.row] * g.W;
+  if (slot.side < 0) left = Math.max(Math.min(left, half - inner - w), -0.3 * w); // 바깥은 30%까지 화면 밖으로(방이 이어지는 느낌)
+  else left = Math.min(Math.max(left, half + inner), g.W - 0.7 * w);
+  return { left, width: w, bottom: g.H - y, zIndex: slot.row === "F" ? 7 : slot.row === "M" ? 4 : 3 };
+}
+
 // 바닥에 닿은 그림자(소품 밑면 가운데에 납작한 타원)
 const floorShadow = (pl) => ({ left: pl.left + pl.width * 0.08, width: pl.width * 0.84, height: Math.max(6, pl.width * 0.13), bottom: pl.bottom - pl.width * 0.05, zIndex: pl.zIndex - 1 });
 const HOOKS = { wreath: [[0.5, 0.02]], garland: [[0.02, 0.1], [0.98, 0.1]] }; // 못·고리(소품 상자 안 비율)
@@ -81,7 +106,7 @@ function useBox() {
   return [ref, box];
 }
 
-export function RoomScene({ room, fresh, children, small, full, stage, hop }) {
+export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick }) {
   const s = sceneOf(room);
   const [ref, box] = useBox();
   const g = box && box.W ? sceneGeo(box, stage, s.rail) : null;
@@ -99,6 +124,39 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop }) {
       </div>
     );
   };
+  // 자리 방식: room.place = { 자리: 물건 } (있을 때만, 시안)
+  const place = room.place;
+  const blocked = place ? blockedSlots(place) : {};
+  const slotEl = (slot) => {
+    const item = decorOf(place[slot.id]);
+    if (!g || !item || blocked[slot.id]) return null;
+    const pl = placeSlot(slot, item, g);
+    const onWall = slot.on !== "floor";
+    return (
+      <div key={slot.id} className={`rm-at rm-slot-${slot.id}${fresh === item.id ? " rm-new" : ""}`} style={px(pl)}>
+        {onWall && <img className="rm-sh" src={item.img} alt="" aria-hidden="true" />}
+        <img className="rm-img" src={item.img} alt="" />
+        {item.hook && <i className="rm-hook" style={{ left: "50%", top: "2%" }} />}
+      </div>
+    );
+  };
+  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
+  // 꾸미기: 자리마다 점선 상자(빈 자리 +, 찬 자리 얇은 테두리, 가려진 자리는 자물쇠 글)
+  const ghost = { B: { h: 1.0, ar: 1 }, M: { h: 0.55, ar: 0.7 }, F: { h: 0.4, ar: 0.8 }, Wb: { h: 0.38, ar: 0.9 }, Ws: { h: 0.3, ar: 1 }, C: { h: 0.16, ar: 0.12 } };
+  const editEl = (slot) => {
+    if (!g) return null;
+    const row = slot.on === "ceil" ? "C" : slot.on === "wall" ? (slot.size === "big" ? "Wb" : "Ws") : slot.row;
+    const item = decorOf(place?.[slot.id]);
+    const pl = placeSlot(slot, item || ghost[row], g);
+    const top = pl.top ?? g.H - pl.bottom - pl.width * (item || ghost[row]).ar;
+    const st = { left: pl.left, width: pl.width, top, height: pl.width * (item || ghost[row]).ar, zIndex: 20 };
+    return (
+      <button key={`e-${slot.id}`} type="button" className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
+        {blocked[slot.id] ? <small>가려짐</small> : !item && <b>+</b>}
+        {localStorage.getItem("mc-room-label") === "1" && <em className="rm-ed-l">{slot.name}</em>}
+      </button>
+    );
+  };
   const shadow = (id) => { const at = itemOf(id)?.at; return g && at?.on === "floor" ? <div key={`${id}-cs`} className="rm-cs" style={px(floorShadow(placeOf(at, g)))} /> : null; };
   return (
     <div ref={ref} className={`rm${small ? " rm-small" : ""}${full ? " rm-full" : ""}${hop ? " hop" : ""}`} style={{ "--scene-tone": s.tone }}>
@@ -107,9 +165,10 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop }) {
           <div className="rm-wall" style={{ backgroundImage: `url(${s.wall})`, height: `${g.fl}px` }} />
           <div className="rm-floor" style={{ backgroundImage: `url(${s.floor})`, top: `${g.fl}px`, "--persp": `${Math.round(g.F * 5)}px` }} />
           <div className="rm-base" style={{ top: `${g.fl - Math.max(5, g.W * 0.018)}px`, height: `${Math.max(5, g.W * 0.018)}px` }} />
-          {s.props.map(item)}
+          {place ? SLOTS.map(slotEl) : s.props.map(item)}
           {s.rug && <img className={`rm-at rm-rug${fresh === "rug" ? " rm-new" : ""}`} src={s.rug} alt="" style={px(placeOf(itemOf("rug").at, g))} />}
-          {s.props.map(shadow)}
+          {place ? SLOTS.map(slotShadow) : s.props.map(shadow)}
+          {edit && SLOTS.map(editEl)}
           <div className="rm-cs" style={px({ left: g.W / 2 - g.dogH * 0.27, width: g.dogH * 0.54, height: g.dogH * 0.09, top: g.feet - g.dogH * 0.075, zIndex: 4 })} />
           <div className="rm-dog" style={px({ top: g.feet - g.dogH, height: g.dogH, width: g.dogH * 1.25, zIndex: 5 })}>{children}</div>
         </>

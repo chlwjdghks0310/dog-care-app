@@ -64,17 +64,50 @@ const SET3 = [
   ["p-garland", "21:9", `A long horizontal string of warm glowing Christmas fairy lights with small round bulbs in warm white, red, green and gold, gently draped in two shallow swags, the ends slightly hooked. ${PROP}`],
   ["p-rug", "16:9", `A round chunky knitted rug in cream with a red and sage green border stripe, lying flat on the floor, seen from the front at a low angle so it looks like a wide flat oval. ${PROP}`],
 ];
+// 12/4 밤 4차(사용자: 소품·가구·벽지·바닥 더, 강아지 집·배변패드 같은 강아지 물건, 자리 정해서 겹치지 않게): 자리별 기본 세트 — 크기는 작은 강아지(앉은 키 25cm쯤) 옆에 있을 때 실제 비율
+const FLAT = "seen from the front at a low angle (about 20 degrees above the floor) so its top looks like a wide flat shape lying on the floor";
+const SET4 = [
+  ["d-house", "1:1", `A cute small wooden dog house for a tiny indoor dog, cream painted walls with a soft sage green pitched roof, a round arched doorway showing a fluffy cushion inside, a tiny bone-shaped sign without letters above the door. ${PROP}`],
+  ["d-cushion", "16:9", `A round fluffy donut dog bed cushion in warm cream with a soft raised rim, ${FLAT}, wide oval shape. ${PROP}`],
+  ["d-pad", "16:9", `A dog pee pad training tray: a clean white quilted absorbent pad with a soft light-blue center lying in a shallow light gray plastic tray with rounded corners, neat and tidy, ${FLAT}. ${PROP}`],
+  ["d-bowls", "16:9", `A small low wooden stand holding two round ceramic dog bowls side by side, one with brown kibble and one with water, ${FLAT}. ${PROP}`],
+  ["d-toys", "1:1", `A small round woven basket full of dog toys: a knotted rope toy, a tennis ball, a plush bone and a yellow rubber duck peeking out. ${PROP}`],
+  ["d-leash", "4:3", `A small wooden wall rack with three round pegs, a red dog leash and a tiny red harness hanging from it, hanging on the wall. ${PROP}`],
+  ["d-frame", "1:1", `A small wooden picture frame hanging on the wall from a short cord, the picture inside is a simple cute paw print stamp on cream paper, no letters. ${PROP}`],
+  ["d-fence", "16:9", `A low white wooden indoor pet fence panel with rounded picket tops, short and wide, standing on the floor, front view. ${PROP}`],
+  ["f-plant", "3:4", `A lush monstera plant in a round matte terracotta pot standing on the floor. ${PROP}`],
+  ["f-lamp", "9:16", `A tall slim floor lamp with a warm glowing round linen shade and a thin brass stand. ${PROP}`],
+  ["f-shelf", "16:9", `A floating wooden wall shelf holding a few small books, a tiny potted succulent and a small ceramic dog figurine, hanging on the wall. ${PROP}`],
+  ["f-pendant", "1:1", `A hanging pendant ceiling lamp with a warm glowing dome shade in soft cream, on a short cord coming from the top edge. ${PROP}`],
+  ["f-bunting", "21:9", `A long horizontal string of small triangle fabric pennant flags in soft pastel colors (cream, sage, dusty pink, butter yellow), gently draped in one shallow swag. ${PROP}`],
+  ["fl-checker", "16:9", "A seamless top-down texture of a floor of large square ceramic tiles in a soft checkerboard of warm cream (#EFE6D6) and muted sage green (#A9B9A1), thin light grout lines, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+  ["fl-terrazzo", "16:9", "A seamless top-down texture of a warm light terrazzo floor, off-white with small soft chips of terracotta, sage and gray, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+  ["fl-carpet", "16:9", "A seamless top-down texture of a soft plush wall-to-wall carpet in warm light gray beige, fine fuzzy texture, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+  ["w-paw", "3:2", "An empty interior room wall seen perfectly straight on, flat front view, fills the whole image edge to edge, no floor, no furniture, no objects, no text. Cute wallpaper: warm cream (#F3EBDD) background with small scattered soft brown paw prints and tiny bones, evenly spaced, muted low saturation. Premium 3D animated feature-film set, soft even daylight."],
+];
+// 12/4 밤 5차(자료용 2026-12-04-방꾸미기-배치-확장.md: 오늘의집 강아지 검색어 집·밥그릇·계단·매트·방석·울타리·옷장 / 배변패드는 '화장실 코너'로, 민트색·깨끗하게)
+// REFS=d-house,d-bowls,f-plant 처럼 이미 만든 그림을 참고로 같이 넣어 한 세트처럼(시점·빛·재질)
+const SET5 = [
+  ["d-stairs", "1:1", `A small three-step pet stairs for a tiny dog, soft cream fabric-covered steps with a light wooden frame, side view slightly from the front so the steps go up to the right. ${PROP}`],
+  ["d-potty", "16:9", `A tidy dog potty corner: a short low white wooden picket fence curving around a clean soft mint-green pee pad with a tiny faint paw print pattern, a small round potted plant beside it, ${FLAT}. Clean and cute, nothing dirty. ${PROP}`],
+  ["d-closet", "3:4", `A small cute wooden dog wardrobe cabinet for tiny dog clothes, cream with sage green doors slightly open showing tiny hangers with little dog sweaters, small round knobs. ${PROP}`],
+  ["f-sofa", "16:9", `A cozy compact two-seat sofa in soft oatmeal boucle fabric with rounded arms, two small cushions (sage and dusty pink), short wooden legs. ${PROP}`],
+  ["f-bookshelf", "3:4", `A small tall light oak bookshelf with three shelves holding colorful books, a small plant, a framed photo of a cute dog and a few small boxes. ${PROP}`],
+  ["f-clock", "1:1", `A round simple wall clock with a light wooden rim, cream face, small dots instead of numbers, cute paw-shaped hands, hanging on the wall. ${PROP}`],
+  ["fl-mat", "16:9", "A seamless top-down texture of a soft anti-slip pet play mat floor covering the whole floor: large rounded square foam puzzle mat tiles in soft cream and pale warm gray, gently interlocking edges, subtle soft surface texture, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+];
 const want = (process.argv[2] || "AB").split("");
-const LIST = process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+const LIST = process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
+const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));
 fs.mkdirSync(path.join(OUT, "raw"), { recursive: true });
 await Promise.all(want.flatMap((s) => LIST.map(async ([name, ratio, desc]) => {
   const file = path.join(OUT, "raw", `${s}-${name}.png`);
   if (fs.existsSync(file)) return console.log("있음", s, name);
   const prompt = `${desc} Style: ${STYLE[s]}.`;
   try {
-    const res = await ai.models.generateContent({ model: MODEL, contents: [{ role: "user", parts: [{ text: prompt }] }], config: { responseModalities: ["IMAGE", "TEXT"], imageConfig: { aspectRatio: ratio, imageSize: "1K" } } });
+    const res = await ai.models.generateContent({ model: MODEL, contents: [{ role: "user", parts: [...REF_PARTS, { text: (REF_PARTS.length ? "Match the exact same 3D style, camera angle, lighting and material quality as the reference images (they are other props from the same set). " : "") + prompt }] }], config: { responseModalities: ["IMAGE", "TEXT"], imageConfig: { aspectRatio: ratio, imageSize: "1K" } } });
     const img = (res.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData);
     if (!img) return console.log("실패", s, name, res.candidates?.[0]?.finishReason || "");
     fs.writeFileSync(file, Buffer.from(img.inlineData.data, "base64")); spent += PRICE; console.log("저장", s, name);

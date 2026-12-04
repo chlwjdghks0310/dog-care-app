@@ -346,9 +346,10 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
     const on = () => {
       const a = sc.getBoundingClientRect(), b = sl.getBoundingClientRect(), c = barRef.current?.getBoundingClientRect();
       // 강아지 키 = 자리의 83%, 발은 그 아래 — 남는 17%는 러그 앞쪽·앞 소품이 보이는 바닥(띠에 가리지 않게)
-      const dogH = Math.round(b.height * 0.83);
-      const next = { feet: Math.round(b.top - a.top + dogH), dogH, ceil: Math.round((c ? c.bottom : a.top + 60) - a.top + 6) };
-      setStage((p) => (p && p.feet === next.feet && p.dogH === next.dogH && p.ceil === next.ceil ? p : next));
+      const dogH = Math.round(b.height * 0.83 * (Number(localStorage.getItem("mc-room-zoom")) || 1));
+      const LS = (k, d) => Number(localStorage.getItem(k)) || d;
+      const next = { feet: Math.round(b.top - a.top + dogH + LS("mc-room-feet", 0) * (b.height - dogH)), dogH, depth: LS("mc-room-depth", 0.44), ceil: Math.round((c ? c.bottom : a.top + 60) - a.top + 6) };
+      setStage((p) => (p && p.feet === next.feet && p.dogH === next.dogH && p.ceil === next.ceil && p.depth === next.depth ? p : next));
     };
     on();
     const ro = new ResizeObserver(on);
@@ -396,7 +397,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
       {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9: 말풍선과 자리 바꿈) */}
       {scene && (
         <div className="hr-scene" style={{ "--wall-top": sceneOf(room).top }}>
-          <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop}>
+          <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop} edit={localStorage.getItem("mc-room-edit") === "1"} pick={localStorage.getItem("mc-room-pick") || ""}>
             <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height="100%" breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
           </RoomScene>
         </div>
