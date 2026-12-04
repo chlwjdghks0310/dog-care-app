@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { calculateAge, formatAge } from "../utils/age";
 import { formatKoreanDate, toDateKey, todayKey, addDays } from "../utils/date";
 import { addWeightRecord, getLatestWeightRecord } from "../services/weightLog";
-import { isDark, setDark, COLOR_THEMES, XMAS_THEMES, xmasOn, getColorTheme, setColorTheme, themeLabel } from "../services/themeSettings";
+import { isDark, setDark, COLOR_THEMES, XMAS_THEMES, xmasOn, xmasOwned, getColorTheme, setColorTheme, themeLabel } from "../services/themeSettings";
 import { getPermission, isNotificationSupported, requestPermission, syncPushAlarms } from "../services/notifications";
 import { getDogs, saveDog } from "../services/dogRepository";
 import { backupJson, recordsCsv, shareFile } from "../services/exportData";
@@ -713,8 +713,9 @@ function ThemeCard({ dark, defaultOpen = false }) {
     if (dark) setOpen(false); // 다크 모드를 켜면 접는다 — 끄고 나서 다시 눌러 연다
   }, [dark]);
   const pick = (id) => (setColorTheme(id), setCur(id));
+  const owned = xmasOwned();
   const expanded = open && !dark;
-  const curColor = XMAS_THEMES.find((t) => t.id === cur && xmasOn()) || COLOR_THEMES.find((t) => t.id === (cur.split("-")[0] === "softblue" ? "" : cur.split("-")[0])) || COLOR_THEMES[0];
+  const curColor = XMAS_THEMES.find((t) => t.id === cur && owned) || COLOR_THEMES.find((t) => t.id === (cur.split("-")[0] === "softblue" ? "" : cur.split("-")[0])) || COLOR_THEMES[0];
   const swatch = (t, paw) => {
     const id = paw ? `${t.id || "softblue"}-paw` : t.id;
     const on = cur === id;
@@ -741,17 +742,13 @@ function ThemeCard({ dark, defaultOpen = false }) {
           <div className="theme-grid">{COLOR_THEMES.map((t) => swatch(t, false))}</div>
           <div className="faint" style={{ margin: "12px 0 6px" }}>발바닥</div>
           <div className="theme-grid">{COLOR_THEMES.map((t) => swatch(t, true))}</div>
-          {xmasOn() && (
-            <>
-              <div className="faint" style={{ margin: "12px 0 6px" }}>크리스마스 한정 · 12월 31일까지</div>
-              <div className="theme-grid">{XMAS_THEMES.map((t) => (
-                <button key={t.id} type="button" className={`theme-sw${cur === t.id ? " on" : ""}`} aria-pressed={cur === t.id} onClick={() => pick(t.id)} style={{ "--sw-bg": t.bg, "--sw-ac": t.accent }}>
-                  <span className="theme-dot" aria-hidden="true">{XMAS_GLYPH[t.glyph]}</span>
-                  <span className="theme-name">{t.label}</span>
-                </button>
-              ))}</div>
-            </>
-          )}
+          <div className="faint" style={{ margin: "12px 0 6px" }}>{xmasOn() ? "크리스마스 한정 · 12월에 열면 계속 써요" : owned ? "크리스마스 한정 · 받아 둔 테마" : "크리스마스 한정 · 12월에만 받을 수 있어요"}</div>
+          <div className="theme-grid">{XMAS_THEMES.map((t) => (
+            <button key={t.id} type="button" className={`theme-sw${cur === t.id && owned ? " on" : ""}${owned ? "" : " locked"}`} aria-pressed={cur === t.id && owned} disabled={!owned} onClick={() => pick(t.id)} style={{ "--sw-bg": t.bg, "--sw-ac": t.accent }}>
+              <span className="theme-dot" aria-hidden="true">{owned ? XMAS_GLYPH[t.glyph] : <Ico name="lock" size={14} sticker={false} />}</span>
+              <span className="theme-name">{t.label}</span>
+            </button>
+          ))}</div>
         </div>
       )}
     </div>
