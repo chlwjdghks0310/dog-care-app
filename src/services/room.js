@@ -80,8 +80,12 @@ const all = () => readJSON(KEY, {});
 const blank = () => ({ own: [...START], wall: "wall", floor: "floor", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
 export function getRoom(dogId) {
   const r = all()[dogId];
-  return r ? { ...blank(), ...r } : blank();
+  const room = r ? { ...blank(), ...r } : blank();
+  // 12/4 사용자: 운영자 폰(운영자 계정 로그인 또는 "통계에서 빼기"를 켠 기기)은 소품·옷을 전부 연 채로
+  if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id)])];
+  return room;
 }
+const insider = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1" || localStorage.getItem("mc-off") === "1"; } catch { return false; } };
 function save(dogId, room) {
   const data = all();
   data[dogId] = room;

@@ -13,7 +13,10 @@ globalThis.Capacitor = { isNativePlatform: () => true };
 assert.equal(R.eventOn("2026-12-03"), true, "스토어 앱은 날짜로 안 가림(출시 날로 맞춤)");
 assert.equal(R.eventOn("2027-01-01"), false, "끝나는 날은 스토어 앱도 같음");
 delete globalThis.Capacitor;
-localStorage.setItem("dogcare-operator-v1", "1"); // 운영자 폰은 먼저 보임
+localStorage.setItem("mc-off", "1"); // 운영자 폰(통계에서 빼기)은 소품·옷 전부 열림(12/4)
+assert.equal(R.getRoom("d0").own.length, R.ITEMS.length + R.CLOTHES.length);
+assert.equal(R.isDone(R.getRoom("d0")), true);
+localStorage.removeItem("mc-off");
 const checks = {};
 const check = (d) => { checks[d] = { status: "usual" }; localStorage.setItem("dogcare-daily-check-v1", JSON.stringify({ d1: checks })); };
 
