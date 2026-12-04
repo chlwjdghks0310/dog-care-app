@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { calculateAge, formatAge } from "../utils/age";
 import { formatKoreanDate, toDateKey, todayKey, addDays } from "../utils/date";
 import { addWeightRecord, getLatestWeightRecord } from "../services/weightLog";
-import { isDark, setDark, COLOR_THEMES, getColorTheme, setColorTheme, themeLabel } from "../services/themeSettings";
+import { isDark, setDark, COLOR_THEMES, XMAS_THEMES, xmasOn, getColorTheme, setColorTheme, themeLabel } from "../services/themeSettings";
 import { getPermission, isNotificationSupported, requestPermission, syncPushAlarms } from "../services/notifications";
 import { getDogs, saveDog } from "../services/dogRepository";
 import { backupJson, recordsCsv, shareFile } from "../services/exportData";
@@ -699,6 +699,13 @@ function HealthServices({ dog, onOpenMeds, onOpenVet, onOpenReport, onOpenMonth,
 
 // 배경 테마: 색 조합 11개(기본 소프트 블루 포함) + 같은 색 발바닥. 눌러서 펼치고, 고르면 바로 바뀌고 저장된다.
 // 다크 모드일 때는 흐리게 잠가 둔다(다크 색이 우선이라 골라도 안 보이므로) — 다크 모드를 끄면 다시 열 수 있다
+// 크리스마스 한정 테마 동그라미 안 그림(흰 선)
+const XMAS_GLYPH = {
+  star: <svg viewBox="-9 -9 18 18"><path d="M0-8L2.2-2.6 8-2.4 3.4 1.2 5 7 0 3.6-5 7-3.4 1.2-8-2.4-2.2-2.6Z" fill="#fff" /></svg>,
+  tree: <svg viewBox="-9 -11 18 20"><path d="M0-10L6-2H3L8 5H-8L-3-2H-6Z" fill="#fff" /><rect x="-1.5" y="5" width="3" height="3" fill="#fff" /></svg>,
+  flake: <svg viewBox="-9 -9 18 18"><path d="M0-8V8M-7-4L7 4M-7 4L7-4M-2.5-6L0-3.5 2.5-6M-2.5 6L0 3.5 2.5 6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" fill="none" /></svg>,
+};
+
 function ThemeCard({ dark, defaultOpen = false }) {
   const [cur, setCur] = useState(getColorTheme);
   const [open, setOpen] = useState(defaultOpen);
@@ -707,7 +714,7 @@ function ThemeCard({ dark, defaultOpen = false }) {
   }, [dark]);
   const pick = (id) => (setColorTheme(id), setCur(id));
   const expanded = open && !dark;
-  const curColor = COLOR_THEMES.find((t) => t.id === (cur.split("-")[0] === "softblue" ? "" : cur.split("-")[0])) || COLOR_THEMES[0];
+  const curColor = XMAS_THEMES.find((t) => t.id === cur && xmasOn()) || COLOR_THEMES.find((t) => t.id === (cur.split("-")[0] === "softblue" ? "" : cur.split("-")[0])) || COLOR_THEMES[0];
   const swatch = (t, paw) => {
     const id = paw ? `${t.id || "softblue"}-paw` : t.id;
     const on = cur === id;
@@ -734,6 +741,17 @@ function ThemeCard({ dark, defaultOpen = false }) {
           <div className="theme-grid">{COLOR_THEMES.map((t) => swatch(t, false))}</div>
           <div className="faint" style={{ margin: "12px 0 6px" }}>발바닥</div>
           <div className="theme-grid">{COLOR_THEMES.map((t) => swatch(t, true))}</div>
+          {xmasOn() && (
+            <>
+              <div className="faint" style={{ margin: "12px 0 6px" }}>크리스마스 한정 · 12월 31일까지</div>
+              <div className="theme-grid">{XMAS_THEMES.map((t) => (
+                <button key={t.id} type="button" className={`theme-sw${cur === t.id ? " on" : ""}`} aria-pressed={cur === t.id} onClick={() => pick(t.id)} style={{ "--sw-bg": t.bg, "--sw-ac": t.accent }}>
+                  <span className="theme-dot" aria-hidden="true">{XMAS_GLYPH[t.glyph]}</span>
+                  <span className="theme-name">{t.label}</span>
+                </button>
+              ))}</div>
+            </>
+          )}
         </div>
       )}
     </div>

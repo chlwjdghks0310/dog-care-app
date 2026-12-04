@@ -24,7 +24,7 @@ export function setDark(on) {
 export function applyTheme(dark = isDark()) {
   if (dark) document.documentElement.setAttribute("data-theme", "dark");
   else document.documentElement.removeAttribute("data-theme");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? BAR.dark : COLOR_THEMES.find((t) => t.id === getColorTheme().split("-")[0])?.bg || BAR.light);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? BAR.dark : [...COLOR_THEMES, ...(xmasOn() ? XMAS_THEMES : [])].find((t) => t.id === getColorTheme().split("-")[0])?.bg || BAR.light);
 }
 
 
@@ -45,9 +45,20 @@ export const COLOR_THEMES = [
   { id: "cherry", label: "체리", accent: "#d14b5a", bg: "#fff5f5" },
   { id: "gray", label: "그레이", accent: "#6b7280", bg: "#f4f5f7" },
 ];
+// 크리스마스 한정(12/4 사용자 "배경 테마도 한정으로 3개만"): 12월에만 고를 수 있고 12월에만 입혀진다 — 1월이 되면 저절로 기본 색.
+// 무늬(눈송이·트리·별)는 색과 한 벌. id에 "-"를 쓰지 않는다(발바닥 표시와 겹침). index.html 첫 그리기도 같은 규칙
+export const XMAS_THEMES = [
+  { id: "xred", label: "산타 레드", accent: "#c43d34", bg: "#fff7f3", glyph: "star" },
+  { id: "xgreen", label: "트리 그린", accent: "#2d7a52", bg: "#f1f8f3", glyph: "tree" },
+  { id: "xsnow", label: "눈 오는 날", accent: "#3b78b8", bg: "#f0f6fb", glyph: "flake" },
+];
+export const xmasOn = (d = new Date()) => d.getMonth() === 11;
+const isXmas = (id) => XMAS_THEMES.some((t) => t.id === id);
 // 테마 id → 화면에 보일 이름("민트 포레스트 발바닥")
 export const themeLabel = (id) => {
   const [color, paw] = (id || "").split("-");
+  const x = XMAS_THEMES.find((t) => t.id === color);
+  if (x) return xmasOn() ? x.label : COLOR_THEMES[0].label;
   const t = COLOR_THEMES.find((x) => x.id === (color === "softblue" ? "" : color)) || COLOR_THEMES[0];
   return paw ? `${t.label} 발바닥` : t.label;
 };
@@ -71,11 +82,12 @@ export function setColorTheme(id) {
 }
 
 export function applyColor(id = getColorTheme()) {
+  if (isXmas(id) && !xmasOn()) id = ""; // 크리스마스 한정은 12월에만
   const [color, paw] = id.split("-");
   const root = document.documentElement;
   if (color) root.setAttribute("data-color", color);
   else root.removeAttribute("data-color");
   if (paw) root.setAttribute("data-paw", "");
   else root.removeAttribute("data-paw");
-  if (!isDark()) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COLOR_THEMES.find((t) => t.id === color)?.bg || BAR.light);
+  if (!isDark()) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", [...COLOR_THEMES, ...XMAS_THEMES].find((t) => t.id === color)?.bg || BAR.light);
 }

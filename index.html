@@ -79,6 +79,7 @@
         }
         // 배경 테마(색 조합·발바닥) — src/services/themeSettings.js applyColor와 같은 규칙
         var c = (localStorage.getItem("dogcare-color-v1") || "").split("-");
+        if (/^x(red|green|snow)$/.test(c[0]) && new Date().getMonth() !== 11) c = [""]; // 크리스마스 한정 테마는 12월에만
         if (c[0]) document.documentElement.setAttribute("data-color", c[0]);
         if (c[1]) document.documentElement.setAttribute("data-paw", "");
       } catch (e) {}
