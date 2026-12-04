@@ -67,7 +67,13 @@
     <script>
       // 처음 온 사람(검색·주소 입력)에게는 소개 홈페이지를 먼저 보여 준다.
       // 홈 화면 앱, 기록이 있는 사람, 주소에 ?·#가 붙은 경우(?app, ?privacy, 로그인 돌아옴, 알림)는 그대로 앱
-      if (new Date().getMonth() === 11) document.documentElement.classList.add("xmas"); // 12월 스플래시
+      if (new Date().getMonth() === 11) {
+        document.documentElement.classList.add("xmas"); // 12월 스플래시
+        // 12월엔 아이콘도 크리스마스(스토어 앱 1.0.3과 같게) — 이번 달에 홈 화면에 새로 추가하는 사람·안드로이드 설치 앱(매니페스트)·탭 아이콘. 1월 1일엔 저절로 원래 아이콘
+        document.querySelectorAll('link[rel="apple-touch-icon"]').forEach((l) => (l.href = "/icon-xmas-180.png"));
+        document.querySelectorAll('link[rel="icon"][type="image/png"]').forEach((l) => (l.href = "/icon-xmas-" + (l.sizes.value.split("x")[0] || "192") + ".png"));
+        document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/manifest-xmas.json");
+      }
       try {
         var standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches
           || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); // 스토어 앱(Capacitor)은 늘 앱

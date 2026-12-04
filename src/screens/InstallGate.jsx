@@ -87,7 +87,10 @@ export default function InstallGate() {
   }
   // 앱 안 브라우저: 휴대폰에 맞는 브라우저 열기 버튼들(지금 앱은 빼고). 1.5초 뒤에도 그대로면 주소 복사 안내
   const here = app === "네이버" ? "naver" : app === "구글 앱" ? "google" : "";
-  const targets = app ? browserTargets(location.origin, ua()).filter((t) => t.id !== here) : [];
+  // 인스타·스레드·페이스북(메타 앱)은 아이폰에서 사파리 여는 주소(x-safari-https)를 아무 말 없이 막는다(12/4 리틀리 → 인스타 안 브라우저에서 "사파리로 열기 안 됨").
+  // → 그 앱들은 앱 자체 메뉴(⋯ → 외부 브라우저에서 열기)를 첫 안내로, 주소 복사를 첫 단추로. 사파리 단추는 빼고 크롬만 남김
+  const meta = app === "인스타그램" || app === "스레드" || app === "페이스북";
+  const targets = app ? browserTargets(location.origin, ua()).filter((t) => t.id !== here && !(meta && os === "ios" && t.id === "safari")) : [];
   const [openFailed, setOpenFailed] = useState(false);
   const watchOpen = () => setTimeout(() => !document.hidden && setOpenFailed(true), 1500);
 
@@ -121,18 +124,31 @@ export default function InstallGate() {
         ) : app ? (
           <div className="onb-mock ig-card">
             <p style={{ margin: "0 0 10px", lineHeight: 1.6 }}>
-              <b>{app}</b> 안에서는 설치할 수 없어요. 아래 브라우저로 열어 주세요. 설치는 {os === "ios" ? "사파리" : "크롬·삼성 인터넷"}에서 가장 확실해요.
-              {(app === "인스타그램" || app === "페이스북" || app === "스레드") && " 오른쪽 위 ⋯ → '외부 브라우저에서 열기'가 가장 확실해요."}
+              <b>{app}</b> 안에서는 설치할 수 없어요. {meta ? "이렇게 열어 주세요." : <>아래 브라우저로 열어 주세요. 설치는 {os === "ios" ? "사파리" : "크롬·삼성 인터넷"}에서 가장 확실해요.</>}
             </p>
+            {meta && (
+              <ol className="ig-steps" style={{ margin: "0 0 12px", padding: 0 }}>
+                <li><span className="ig-num">1</span><span>화면 오른쪽 위 <b>⋯</b> <DotsGlyph /> 누르기 <span className="faint">(아래쪽에 있을 때도 있어요)</span></span></li>
+                <li><span className="ig-num">2</span><span><b>외부 브라우저에서 열기</b> 누르기 <span className="faint">(“{os === "ios" ? "Safari" : "Chrome"}에서 열기”로 보일 수도 있어요)</span></span></li>
+                <li><span className="ig-num">3</span><span>열린 {os === "ios" ? "사파리" : "브라우저"}에서 이어서 하기</span></li>
+              </ol>
+            )}
+            {meta && (
+              <button type="button" className="btn-primary" style={{ width: "100%", marginBottom: 8 }} onClick={copyLink}>
+                {copied ? `주소를 복사했어요 ✓ ${os === "ios" ? "사파리" : "크롬"} 주소창에 붙여 넣어 주세요` : "안 보이면 주소 복사하기"}
+              </button>
+            )}
             {targets.map((t, i) => (
-              <a key={t.id} href={t.href} onClick={watchOpen} className={i ? "btn-ghost" : "btn-primary"} style={{ display: "block", textAlign: "center", marginBottom: 8, textDecoration: "none" }}>
+              <a key={t.id} href={t.href} onClick={watchOpen} className={i || meta ? "btn-ghost" : "btn-primary"} style={{ display: "block", textAlign: "center", marginBottom: 8, textDecoration: "none" }}>
                 {openLabel(t.label)}
               </a>
             ))}
             {openFailed && <p className="subtle" style={{ margin: "0 0 8px" }}>안 열리면 아래 [주소 복사하기]를 누르고 {os === "ios" ? "사파리" : "크롬"} 주소창에 붙여 넣어 주세요.</p>}
-            <button type="button" className="btn-ghost" style={{ width: "100%" }} onClick={copyLink}>
-              {copied ? "주소를 복사했어요 ✓ 브라우저에 붙여 넣어 주세요" : "주소 복사하기"}
-            </button>
+            {!meta && (
+              <button type="button" className="btn-ghost" style={{ width: "100%" }} onClick={copyLink}>
+                {copied ? "주소를 복사했어요 ✓ 브라우저에 붙여 넣어 주세요" : "주소 복사하기"}
+              </button>
+            )}
           </div>
         ) : (
           <>
