@@ -63,5 +63,10 @@ R.toggleItem("d1", "tree");
 assert.ok(!R.sceneOf(R.getRoom("d1")).props.includes("tree"), "숨긴 트리는 안 보임");
 const fresh = R.sceneOf({ ...R.getRoom("d9"), wall: "wall", rug: "rug" });
 assert.equal(fresh.rug, "", "안 받은 크리스마스 러그는 안 깔림");
-assert.equal(fresh.wall, "/room/wall-cranberry.webp", "크랜베리 벽은 처음부터");
+assert.equal(fresh.wall, "/room/wall-cranberry.webp?v=2", "크랜베리 벽은 처음부터");
+// 12/4 방 화면: 소품은 at 규칙이 있는 것만, 몰딩 높이·단추 색도 같이
+assert.deepEqual(R.sceneOf({ ...R.getRoom("d9"), own: R.ITEMS.map((i) => i.id) }).props.sort(), ["garland", "gifts", "tree", "window", "wreath"]);
+assert.ok(fresh.rail > 0.2 && fresh.tone.startsWith("#"), "벽마다 몰딩 높이·색");
+for (const w of R.WALLS) assert.ok(typeof w.rail === "number" && w.tone, `벽 ${w.id} 몰딩·색`);
+for (const i of R.ITEMS.filter((x) => x.slot === "deco" || x.slot === "prop")) assert.ok(i.at?.on, `소품 ${i.id} 자리 규칙(at)`);
 console.log("room ok");

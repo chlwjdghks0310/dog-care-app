@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
@@ -19,9 +19,9 @@ import { isEmergency, findInfo, looksLikeQuestion } from "../services/infoSearch
 import { EMERGENCY } from "../data/emergency";
 import DogAvatarVideo from "../components/DogAvatarVideo";
 import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed } from "../components/Room";
-import { roomVisible, isDone, getRoom as getRoomNow } from "../services/room";
+import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn } from "../services/room";
 import ThinkingBubble from "../components/ThinkingBubble";
-import SpeechBubble from "../components/SpeechBubble";
+import SpeechBubble, { SceneBubble } from "../components/SpeechBubble";
 import { rememberChat, recentTalk } from "../services/chatMemory";
 import PuppyCard from "../components/PuppyCard";
 import DogReaction from "../components/DogReaction";
@@ -65,6 +65,9 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   const [mode, setMode] = useState("idle"); // 'idle' | 'chat'
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false); // 입력창에 포커스 — 예시 문장을 이때만 펼친다(11/9)
+  const screenRef = useRef(null), slotRef = useRef(null), barRef = useRef(null);
+  const [stage, setStage] = useState(null); // 방 화면: 강아지 자리(발 위치·키)와 위 띠 아래 끝 — RoomScene이 이걸로 바닥·소품 자리를 잡는다
+  const [bandEl, setBandEl] = useState(null);
   const [hop, setHop] = useState(false); // 하루 체크를 끝내면 강아지가 폴짝(모션 6곳 중 하나, 11/9)
   const hopNow = () => (setHop(true), setTimeout(() => setHop(false), 1100));
   const [stampMoment, setStampMoment] = useState(false);
@@ -323,12 +326,33 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   const [usualOpen, setUsualOpen] = useState(false); // 첫 걸음 "평소 모습 적어 두기" 창
   const [dcOpen, setDcOpen] = useState(false); // 하루 체크 고르기 창이 열려 있는 동안(다시 그려져도 창 유지)
   const isChat = mode === "chat";
+  // 12/4 말풍선 1안(사용자 확정): 방이 있으면 방을 화면 전체에 깔고, 말풍선은 방 속 강아지 머리 위, 하루 체크 단추는 아래 띠로(대답하는 동안 입력창 대신)
+  const scene = !isChat && roomVisible(dog.id) && sceneOn();
+  const checkAsk = scene && !remoteState.remote && Boolean(dailyPending(dog.id) || dcOpen);
+  // 강아지 자리를 재서 방에 알려 준다(말풍선 길이·폰 크기에 따라 강아지 키가 바뀌면 바닥·소품도 같이)
+  useLayoutEffect(() => {
+    const sc = screenRef.current, sl = slotRef.current;
+    if (!scene || !sc || !sl) return;
+    const on = () => {
+      const a = sc.getBoundingClientRect(), b = sl.getBoundingClientRect(), c = barRef.current?.getBoundingClientRect();
+      // 강아지 키 = 자리의 83%, 발은 그 아래 — 남는 17%는 러그 앞쪽·앞 소품이 보이는 바닥(띠에 가리지 않게)
+      const dogH = Math.round(b.height * 0.83);
+      const next = { feet: Math.round(b.top - a.top + dogH), dogH, ceil: Math.round((c ? c.bottom : a.top + 60) - a.top + 6) };
+      setStage((p) => (p && p.feet === next.feet && p.dogH === next.dogH && p.ceil === next.ceil ? p : next));
+    };
+    on();
+    const ro = new ResizeObserver(on);
+    ro.observe(sc); ro.observe(sl);
+    return () => ro.disconnect();
+  }, [scene]);
 
   return (
     <div
-      className="screen"
+      ref={screenRef}
+      className={`screen${scene ? " home-room" : ""}`}
       data-chat={isChat ? "1" : undefined} // 채팅 중엔 당겨서 새로고침을 끈다(App PullToRefresh isBlocked) — 평소 홈에선 된다(11/18)
       style={{
+        ...(scene ? { "--scene-tone": sceneOf(room).tone } : {}), // 방 벽에 어울리는 단추 색(말풍선 이름·고르기 단추)
         position: "relative",
         display: "flex",
         flexDirection: "column",
@@ -339,7 +363,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         transition: "padding-bottom 0.28s ease",
         padding: isChat
           ? `calc(${CORNER_TOP} + ${CORNER_SIZE + 8}px) 16px ${reading ? "calc(12px + env(safe-area-inset-bottom, 0px))" : "12px"}` // 탭을 숨기면 아이폰 홈 막대만큼 띄움
-          : "calc(56px + env(safe-area-inset-top, 0px)) 16px 20px",
+          : `calc(56px + env(safe-area-inset-top, 0px)) 16px ${scene ? 46 : 20}px`, // 방 화면은 아래 탭이 방 위로 살짝 겹친다(index.css .home-room)
       }}
     >
       {usualOpen &&
@@ -360,9 +384,23 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           document.body
         )}
       {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9: 말풍선과 자리 바꿈) */}
+      {scene && (
+        <div className="hr-scene">
+          <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop}>
+            <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height="100%" breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
+          </RoomScene>
+        </div>
+      )}
       {!isChat && <PuppyCard dog={dog} onOpen={onOpenPuppy} />}
+      {scene && (
+        <div ref={barRef} className="hr-bar">
+          <RoomBar dogId={dog.id} room={room} onBox={() => setRoomSheet("box")} onEdit={() => setRoomSheet("edit")} />
+        </div>
+      )}
+      {scene && <div style={{ flex: 1, minHeight: 6 }} />}
       {!isChat && (
-        <div style={{ marginBottom: 16 }}>
+        <SceneBubble.Provider value={scene}>
+        <div style={{ marginBottom: scene ? 0 : 16 }}>
           {/* 처음 쓰는 사람도 하루 체크부터(첫 기록까지 1분) → 첫 체크 뒤 한 번 알림 묻기 → 첫 걸음 → 오늘 요약 */}
           {remoteState.remote && !remoteState.connected ? (
             <SpeechBubble key="remote">
@@ -370,8 +408,8 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
             </SpeechBubble>
           ) : !remoteState.remote && (dailyPending(dog.id) || dcOpen) ? (
             <SpeechBubble key="check">
-              <DailyCheck dog={dog} onOpenGuide={onOpenGuide} onChange={() => (refresh((n) => n + 1), !dailyPending(dog.id) && (hopNow(), setStampMoment(true)))} onSheetChange={setDcOpen} />
-              <HomeRow dog={dog} onOpen={onOpenGuide} outing={!getFirstSteps(dog.id).show && <OutingChip dog={dog} onChecked={() => refresh((n) => n + 1)} />} />
+              <DailyCheck dog={dog} band={scene ? bandEl : undefined} onOpenGuide={onOpenGuide} onChange={() => (refresh((n) => n + 1), !dailyPending(dog.id) && (hopNow(), setStampMoment(true)))} onSheetChange={setDcOpen} />
+              {!scene && <HomeRow dog={dog} onOpen={onOpenGuide} outing={!getFirstSteps(dog.id).show && <OutingChip dog={dog} onChecked={() => refresh((n) => n + 1)} />} />}
             </SpeechBubble>
           ) : notifyAskPending(dog.id) ? (
             <SpeechBubble key="notify">
@@ -401,9 +439,19 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
             </SpeechBubble>
           )}
         </div>
+        </SceneBubble.Provider>
       )}
 
-
+      {scene ? (
+        <div ref={slotRef} className="hr-slot">
+          {isWorking(charJob) && (
+            <button type="button" className="char-making" onClick={openCharacter} aria-label="캐릭터 만드는 중, 자세히 보기">
+              <PawProgress progress={charJob.progress} size={40} stroke={4} percent="none" />
+              <span>캐릭터 만드는 중<br /><b><Pct progress={charJob.progress} /></b></span>
+            </button>
+          )}
+        </div>
+      ) : (
       <div
         className={`home-dog${hop ? " hop" : ""}`}
         onClick={() => isChat && goHome()}
@@ -443,6 +491,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           </button>
         )}
       </div>
+      )}
 
       {roomSheet === "box" && <BoxSheet dog={dog} onClose={() => setRoomSheet("")} onPlaced={placed} />}
       {roomSheet === "edit" && <DecorateSheet dog={dog} custom={customAvatar} onClose={() => setRoomSheet("")} onDone={() => setRoomSheet("done")} />}
@@ -549,8 +598,16 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         </div>
       )}
 
-      <div style={{ flex: isChat ? "0 0 auto" : 1 }} />
+      {!scene && <div style={{ flex: isChat ? "0 0 auto" : 1 }} />}
 
+      {/* 하루 체크를 묻는 동안 방 화면에선 입력창 대신 고르기 띠(체크하면 입력창이 돌아온다) */}
+      {checkAsk && (
+        <div className="hr-band rise-in">
+          <div ref={setBandEl} className="hr-band-btns" />
+          <HomeRow dog={dog} onOpen={onOpenGuide} outing={!getFirstSteps(dog.id).show && <OutingChip dog={dog} onChecked={() => refresh((n) => n + 1)} />} />
+        </div>
+      )}
+      {!checkAsk && (<>
       {/* 예시 문장은 입력창을 누를 때만(11/9) — 채팅 중엔 읽는 동안만 접힘 */}
       <div className={`collapse-y${(isChat ? reading : !(typing || input)) ? " collapsed" : ""}`}><div>
         <div className="chat-suggest" style={{ marginTop: 12 }} aria-label="이렇게 말해 보세요">
@@ -600,6 +657,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           <Ico name="paw" size={22} />
         </button>
       </form>
+      </>)}
     </div>
   );
 }

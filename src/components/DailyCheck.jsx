@@ -21,7 +21,8 @@ import { josa } from "../utils/text";
 // 물어볼 게 없으면(오늘 끝) 아무것도 그리지 않고, 열려 있는 고르기 창만 유지한다 — 오늘 요약은 Main 말풍선이 보여 준다.
 export const dailyPending = (dogId, today = todayKey()) => missedYesterday(dogId, today) || (!getDay(dogId, today) && today);
 
-export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide }) {
+// band = 방 화면(12/4 말풍선 1안)에서 고르기 단추를 놓을 아래 띠 — 있으면 말풍선엔 질문만, 단추·한 줄 안내는 띠로
+export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide, band }) {
   const today = todayKey();
   const [sheet, setSheetState] = useState(null); // 고르는 창 { date, initial, noRec, saved }
   const setSheet = (v) => (setSheetState(v), onSheetChange?.(Boolean(v)));
@@ -50,22 +51,8 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide }
     if (sig.red.length || sig.warn.length) return (mark(date), setSheet({ date, initial: picks, saved: true }));
     changed(date);
   }
-  return (
+  const choices = date ? (
     <>
-      {date && (
-        <span className="summary dc-ask">
-          <span className="summary-open pop-in" key={ask?.text || date}>
-            <span className="summary-role">{xmasDay() ? "메리 크리스마스! 🎄" : "하루 체크"} · {dog.name}</span>
-            {isYesterday ? "어제는 기록이 없어! 어제 어땠어?" : ask.text}
-          </span>
-          {ask?.from && (
-            <span className="dc-from">
-              {ask.from.slice(0, 3).map((f) => {
-                const item = ITEMS.find((i) => i.id === f.itemId);
-                return <span key={f.id + f.itemId} className="dc-from-row"><Ico name={item.ico} size={18} /> {item.label} {f.label} · {timeLabel(f.time)}</span>;
-              })}
-            </span>
-          )}
           <span className="dc-btns">
             {isYesterday ? (
               <button type="button" className="dc-usual" onClick={() => (saveUsual(dog.id, date), changed(date))}><Ico name="check" size={18} /> 평소였어요</button>
@@ -89,6 +76,25 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide }
             // 처음 며칠은 "왜 매일 누르는지"를 말해 준다(11/8 첫 화면 한 문장) — 5번 넘게 한 뒤엔 짧게
             <span className="summary-more">{restHint(dog.id) || (daysInRange(dog.id, "0000", "9999") < 5 ? "매일 남기면 병원 갈 때 한 장으로 정리돼" : "평소와 같으면 한 번만 누르면 끝이야")}</span>
           ) : null}
+    </>
+  ) : null;
+  return (
+    <>
+      {date && (
+        <span className="summary dc-ask">
+          <span className="summary-open pop-in" key={ask?.text || date}>
+            <span className="summary-role">{xmasDay() ? "메리 크리스마스! 🎄" : "하루 체크"} · {dog.name}</span>
+            {isYesterday ? "어제는 기록이 없어! 어제 어땠어?" : ask.text}
+          </span>
+          {ask?.from && (
+            <span className="dc-from">
+              {ask.from.slice(0, 3).map((f) => {
+                const item = ITEMS.find((i) => i.id === f.itemId);
+                return <span key={f.id + f.itemId} className="dc-from-row"><Ico name={item.ico} size={18} /> {item.label} {f.label} · {timeLabel(f.time)}</span>;
+              })}
+            </span>
+          )}
+          {band ? createPortal(<>{choices}</>, band) : choices}
         </span>
       )}
       {sheet && <DiffSheet dog={dog} date={sheet.date} initial={sheet.saved ? sheet.initial : getDay(dog.id, sheet.date)?.picks || sheet.initial} noRec={sheet.noRec} startSaved={sheet.saved} onClose={() => (setSheet(null), onChange?.())} onSaved={() => mark(sheet.date)} />}

@@ -13,15 +13,21 @@ export const EVENT_START = "2026-12-04"; // 12/4 사용자: 1.0.2 승인 → 앱
 export const EVENT_END = "2026-12-31";
 
 // 크리스마스 세트 8칸(slot = 꾸미기 탭)
+// at = 방 안 자리(12/4 사용자: "소품을 계속 추가할 거니까 모두 자연스럽게"). 새 소품은 여기 한 줄만 넣으면 같은 규칙으로 놓인다(components/Room.jsx placeOf).
+//   길이 단위는 강아지 키(dogH) — 화면 크기가 달라도 강아지와 소품 비율이 같다. x = 가운데(강아지)에서 옆으로(−왼쪽·+오른쪽)
+//   on "wall"  : 벽에 건 것. up = 몰딩(무늬 벽이면 바닥에서 몰딩 높이쯤) 위로 얼마나 띄울지
+//   on "ceil"  : 천장 쪽에 매단 것(위 띠 바로 아래)
+//   on "floor" : 바닥에 놓인 것. z = 깊이(0 벽 앞 ~ 1 맨 앞, 강아지는 0.5) — 뒤일수록 작고 높게, 앞일수록 위 층
+//   on "rug"   : 강아지 밑에 까는 것(강아지 발이 늘 러그 가운데에 오게)
 export const ITEMS = [
-  { id: "wall", name: "크랜베리 벽", slot: "wall", img: "/room/wall-cranberry.webp" },
+  { id: "wall", name: "크랜베리 벽", slot: "wall", img: "/room/wall-cranberry.webp?v=2" },
   { id: "floor", name: "꿀색 마루", slot: "floor", img: "/room/floor-honey.webp" },
-  { id: "garland", name: "전구 줄", slot: "deco", img: "/room/garland.webp" },
-  { id: "window", name: "눈 오는 창문", slot: "deco", img: "/room/window.webp" },
-  { id: "wreath", name: "리스", slot: "deco", img: "/room/wreath.webp" },
-  { id: "tree", name: "트리", slot: "prop", img: "/room/tree.webp" },
-  { id: "gifts", name: "선물 상자", slot: "prop", img: "/room/gifts.webp" },
-  { id: "rug", name: "크리스마스 러그", slot: "prop", img: "/room/rug.webp" },
+  { id: "garland", name: "전구 줄", slot: "deco", img: "/room/garland.webp", at: { on: "ceil", x: 0, w: 0.92 } },
+  { id: "window", name: "눈 오는 창문", slot: "deco", img: "/room/window.webp", at: { on: "wall", x: -0.74, w: 0.4, up: 0.07 } },
+  { id: "wreath", name: "리스", slot: "deco", img: "/room/wreath.webp", at: { on: "wall", x: 0.78, w: 0.27, up: 0.12 } },
+  { id: "tree", name: "트리", slot: "prop", img: "/room/tree.webp", at: { on: "floor", x: -0.62, z: 0.1, w: 0.36 } },
+  { id: "gifts", name: "선물 상자", slot: "prop", img: "/room/gifts.webp", at: { on: "floor", x: 0.6, z: 0.78, w: 0.25 } },
+  { id: "rug", name: "크리스마스 러그", slot: "prop", img: "/room/rug.webp", at: { on: "rug", w: 1.08 } },
 ];
 const START = ["wall", "floor"];
 // 크리스마스 옷장(12/3 사용자: "기본 캐릭터 모자·목도리 여러 개, 웃기고 귀엽게"): 방을 다 채우면 산타 옷, 그다음 체크한 날마다 상자에서 한 벌씩
@@ -53,17 +59,19 @@ export function wearing(room) {
 // 옷장: 받은 옷 수 / 전체(산타 포함)
 export const closetOf = (room) => ({ n: (isDone(room) ? 1 : 0) + CLOTHES.filter((c) => room.own.includes(c.id)).length, total: CLOTHES.length + 1 });
 // 처음부터 고를 수 있는 기본 벽·바닥·러그(세트 칸이 아님)
+// rail = 몰딩 높이(벽 폭 대비, 바닥에서 몰딩 윗선까지 — 그림이 폭에 맞춰 늘어나므로) · 무늬 벽은 0
+// tone = 이 벽에 어울리는 단추 색(말풍선 아래 고르기 단추) · 그림은 위로 늘린 것(점검/도구/room-wall-extend.py, v=2)
 export const WALLS = [
-  { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp", xmas: true },
-  { id: "sage", name: "세이지", img: "/room/wall-sage.webp" },
-  { id: "forest", name: "포레스트", img: "/room/wall-forest.webp" },
-  { id: "navy", name: "네이비", img: "/room/wall-navy.webp" },
-  { id: "oak", name: "오크 판넬", img: "/room/wall-oak.webp" },
-  { id: "rose", name: "로즈", img: "/room/wall-rose.webp" },
-  { id: "frost", name: "서리 블루", img: "/room/wall-frost.webp" },
-  { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp" },
-  { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp" },
-  { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp" },
+  { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp?v=2", xmas: true, rail: 0.277, tone: "#b8323a" },
+  { id: "sage", name: "세이지", img: "/room/wall-sage.webp?v=2", rail: 0.25, tone: "#5c7a52" },
+  { id: "forest", name: "포레스트", img: "/room/wall-forest.webp?v=2", rail: 0.272, tone: "#3c6a48" },
+  { id: "navy", name: "네이비", img: "/room/wall-navy.webp?v=2", rail: 0.291, tone: "#34507a" },
+  { id: "oak", name: "오크 판넬", img: "/room/wall-oak.webp?v=2", rail: 0.328, tone: "#94643a" },
+  { id: "rose", name: "로즈", img: "/room/wall-rose.webp?v=2", rail: 0.314, tone: "#b05a63" },
+  { id: "frost", name: "서리 블루", img: "/room/wall-frost.webp?v=2", rail: 0.318, tone: "#4a72a3" },
+  { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp?v=2", rail: 0, tone: "#9a2e2e" },
+  { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp?v=2", rail: 0, tone: "#a0505a" },
+  { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp?v=2", rail: 0, tone: "#4a72a3" },
 ];
 export const FLOORS = [
   { id: "floor", name: "꿀색 마루", img: "/room/floor-honey.webp", xmas: true },
@@ -95,6 +103,9 @@ function save(dogId, room) {
 }
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
 
+// 방 화면(12/4 말풍선 1안): 운영자 폰에 먼저, 사용자 확인 뒤 true로 바꿔 모두에게
+export const SCENE_OPEN = false;
+export const sceneOn = () => SCENE_OPEN || operator();
 const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
 // 스토어 앱은 날짜로 가리지 않는다(꺼 둔 채 심사받고 나중에 켜는 건 애플 규칙 위반) — 1.0.2를 12/5에 [출시]해서 맞춘다. 웹만 날짜로 연다
 const native = () => Boolean(globalThis.Capacitor?.isNativePlatform?.());
@@ -144,5 +155,5 @@ export function sceneOf(room) {
   const wall = pick(WALLS, room.wall, WALLS[1]), floor = pick(FLOORS, room.floor, FLOORS[1]);
   const rug = room.rug === "none" ? null : pick(RUGS, room.rug, null);
   const show = (id) => room.own.includes(id) && !room.hide.includes(id);
-  return { wall: wall.img, floor: floor.img, rug: rug?.img || "", props: ["window", "wreath", "garland", "tree", "gifts"].filter(show) };
+  return { wall: wall.img, rail: wall.rail ?? 0.28, tone: wall.tone || "#b8323a", floor: floor.img, rug: rug?.img || "", props: ITEMS.filter((i) => i.at && i.at.on !== "rug").map((i) => i.id).filter(show) };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
@@ -37,27 +37,83 @@ export function useRoom(dogId) {
 }
 
 // 방 그림(강아지는 children). fresh = 방금 받은 소품(톡 떨어지는 움직임)
-export function RoomScene({ room, fresh, children, small }) {
+// 12/4 말풍선 1안(사용자: "바닥·벽지가 잘린 느낌 없이, 소품은 자연스럽게 이어지게, 러그가 있으면 강아지가 러그 위에"):
+//   모든 자리는 강아지 키(dogH)와 발 위치(feet)에서 계산한다 → 화면이 크든 작든, 카드든 화면 전체든 같은 장면.
+//   stage = { feet, dogH, ceil } 화면 전체일 때 Main이 잰 값(없으면 카드 크기에서 정함)
+//   바닥선(벽과 바닥이 만나는 줄)은 강아지 발보다 DOG_Z만큼 뒤, 소품은 room.js ITEMS의 at 규칙대로(placeOf)
+const DOG_Z = 0.5;
+const depthScale = (z) => (0.82 + 0.36 * z) / (0.82 + 0.36 * DOG_Z); // 뒤일수록 조금 작게
+const clampX = (left, w, W) => (w >= W * 0.98 ? (W - w) / 2 : Math.min(Math.max(left, W * 0.01), W * 0.99 - w));
+export function sceneGeo({ W, H }, stage, rail) {
+  const dogH = stage?.dogH || H * 0.6; // 카드(방 화면이 아닐 때·꾸미기 미리보기): 러그 앞쪽까지 보이게
+  const feet = stage?.feet || H * 0.84;
+  const F = dogH * 0.44; // 바닥 깊이 한 칸(벽 앞 0 ~ 맨 앞 1)
+  const fl = feet - DOG_Z * F;
+  const railY = fl - (rail || 0.27) * W; // 무늬 벽이면 몰딩 높이쯤을 기준으로
+  return { W, H, dogH, feet, F, fl, railY, ceil: stage?.ceil ?? H * 0.03 };
+}
+export function placeOf(at, g) {
+  if (at.on === "rug") { const w = at.w * g.dogH; return { left: g.W / 2 - w / 2, width: w, top: g.feet + g.dogH * 0.03, translate: "0 -50%", zIndex: 2 }; }
+  if (at.on === "floor") {
+    const s = depthScale(at.z), w = at.w * g.dogH * s, y = g.fl + at.z * g.F;
+    return { left: clampX(g.W / 2 + at.x * g.dogH * s - w / 2, w, g.W), width: w, bottom: g.H - y, zIndex: at.z < DOG_Z ? 3 : 6 + Math.round(at.z * 10) };
+  }
+  const w = at.w * g.dogH, left = clampX(g.W / 2 + (at.x || 0) * g.dogH - w / 2, w, g.W);
+  if (at.on === "ceil") return { left, width: w, top: g.ceil, zIndex: 2 };
+  return { left, width: w, bottom: g.H - (g.railY - (at.up || 0) * g.dogH), zIndex: 2 }; // wall
+}
+// 바닥에 닿은 그림자(소품 밑면 가운데에 납작한 타원)
+const floorShadow = (pl) => ({ left: pl.left + pl.width * 0.08, width: pl.width * 0.84, height: Math.max(6, pl.width * 0.13), bottom: pl.bottom - pl.width * 0.05, zIndex: pl.zIndex - 1 });
+const HOOKS = { wreath: [[0.5, 0.02]], garland: [[0.02, 0.1], [0.98, 0.1]] }; // 못·고리(소품 상자 안 비율)
+
+function useBox() {
+  const [box, setBox] = useState(null);
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const on = () => { const r = el.getBoundingClientRect(); setBox((b) => (b && b.W === r.width && b.H === r.height ? b : { W: r.width, H: r.height })); };
+    on();
+    const ro = new ResizeObserver(on);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, box];
+}
+
+export function RoomScene({ room, fresh, children, small, full, stage, hop }) {
   const s = sceneOf(room);
-  const has = (id) => s.props.includes(id);
-  const it = (id) => has(id) && <img key={id} className={`rm-i rm-${id}${fresh === id ? " rm-new" : ""}`} src={imgOf(id)} alt="" />;
-  const wallSh = (id) => has(id) && <img key={`${id}-sh`} className={`rm-i rm-${id} rm-sh`} src={imgOf(id)} alt="" aria-hidden="true" />;
+  const [ref, box] = useBox();
+  const g = box && box.W ? sceneGeo(box, stage, s.rail) : null;
+  const px = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && k !== "zIndex" ? `${v}px` : v]));
+  const item = (id) => {
+    const at = itemOf(id)?.at;
+    if (!g || !at) return null;
+    const pl = placeOf(at, g);
+    const isWall = at.on === "wall" || at.on === "ceil";
+    return (
+      <div key={id} className={`rm-at rm-${id}${fresh === id ? " rm-new" : ""}`} style={px(pl)}>
+        {isWall && <img className="rm-sh" src={imgOf(id)} alt="" aria-hidden="true" />}
+        <img className="rm-img" src={imgOf(id)} alt="" />
+        {(HOOKS[id] || []).map(([x, y], i) => <i key={i} className="rm-hook" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />)}
+      </div>
+    );
+  };
+  const shadow = (id) => { const at = itemOf(id)?.at; return g && at?.on === "floor" ? <div key={`${id}-cs`} className="rm-cs" style={px(floorShadow(placeOf(at, g)))} /> : null; };
   return (
-    <div className={`rm${small ? " rm-small" : ""}`}>
-      <div className="rm-wall" style={{ backgroundImage: `url(${s.wall})` }} />
-      <div className="rm-floor" style={{ backgroundImage: `url(${s.floor})` }} />
-      <div className="rm-base" />
-      {wallSh("window")}{wallSh("wreath")}{wallSh("garland")}
-      {it("window")}{it("wreath")}{it("garland")}
-      {has("garland") && <><i className="rm-hook" style={{ top: "4.6%", left: "37.6%" }} /><i className="rm-hook" style={{ top: "4.6%", right: "25.6%" }} /></>}
-      {has("wreath") && <i className="rm-hook" style={{ top: "11.4%", right: "14.6%" }} />}
-      {has("tree") && <div className="rm-cs" style={{ left: "2.5%", bottom: "28.5%", width: "21%", height: "4.5%" }} />}
-      {it("tree")}
-      {s.rug && <img className={`rm-i rm-rug${fresh === "rug" ? " rm-new" : ""}`} src={s.rug} alt="" />}
-      <div className="rm-cs" style={{ left: "31%", bottom: "5.5%", width: "38%", height: "6%", zIndex: 2 }} />
-      <div className="rm-dog">{children}</div>
-      {has("gifts") && <div className="rm-cs" style={{ right: "3.5%", bottom: "7.5%", width: "20%", height: "4.5%", zIndex: 3 }} />}
-      {it("gifts")}
+    <div ref={ref} className={`rm${small ? " rm-small" : ""}${full ? " rm-full" : ""}${hop ? " hop" : ""}`} style={{ "--scene-tone": s.tone }}>
+      {g && (
+        <>
+          <div className="rm-wall" style={{ backgroundImage: `url(${s.wall})`, height: `${g.fl}px` }} />
+          <div className="rm-floor" style={{ backgroundImage: `url(${s.floor})`, top: `${g.fl}px`, "--persp": `${Math.round(g.F * 5)}px` }} />
+          <div className="rm-base" style={{ top: `${g.fl - Math.max(5, g.W * 0.018)}px`, height: `${Math.max(5, g.W * 0.018)}px` }} />
+          {s.props.map(item)}
+          {s.rug && <img className={`rm-at rm-rug${fresh === "rug" ? " rm-new" : ""}`} src={s.rug} alt="" style={px(placeOf(itemOf("rug").at, g))} />}
+          {s.props.map(shadow)}
+          <div className="rm-cs" style={px({ left: g.W / 2 - g.dogH * 0.27, width: g.dogH * 0.54, height: g.dogH * 0.09, top: g.feet - g.dogH * 0.075, zIndex: 4 })} />
+          <div className="rm-dog" style={px({ top: g.feet - g.dogH, height: g.dogH, width: g.dogH * 1.25, zIndex: 5 })}>{children}</div>
+        </>
+      )}
     </div>
   );
 }
