@@ -8,7 +8,7 @@ create table if not exists public.ai_usage (
   day date not null,
   feature text not null,          -- ask(비서 빠른 답) ask_detail(자세히) chat(말로 기록) photo stool food food_label vet_doc voice video other
   model text not null,
-  visitor text, pet text,         -- 기기 해시 / 강아지 id(비서만). 이름·이메일 없음
+  visitor text, pet text,         -- 기기 해시 / 강아지 id(비서만). 이름·이메일 없음 · 사람 수는 visitor만 센다(12/4 — 기기 번호 없는 개발 시험 질문이 강아지 id로 사람처럼 세져 '비서 55대'로 부풀었음)
   plus boolean not null default false,
   in_tok int not null default 0, out_tok int not null default 0, cache_read int not null default 0, cache_write int not null default 0,
   usd numeric(10,6)
@@ -33,7 +33,7 @@ begin
       select day, coalesce(sum(usd), 0) usd, count(*) calls from ai_usage where day >= p_from group by day) r),
     -- 기능별: 어디로 빠지나
     'features', (select coalesce(json_agg(r order by r.usd desc nulls last), '[]') from (
-      select feature, count(*) calls, count(distinct coalesce(visitor, pet)) people, coalesce(sum(usd), 0) usd,
+      select feature, count(*) calls, count(distinct visitor) people, coalesce(sum(usd), 0) usd,
              count(*) filter (where usd is null) unpriced, count(*) filter (where plus) plus_calls
       from ai_usage where day >= p_from group by feature) r),
     -- 많이 쓰는 기기(해시) 15
@@ -42,7 +42,7 @@ begin
              count(*) filter (where feature = 'ask_detail') detail_calls
       from ai_usage where day >= p_from group by 1 order by sum(usd) desc nulls last limit 15) r),
     'month', (select json_build_object('usd', coalesce(sum(usd), 0), 'calls', count(*)) from ai_usage where day >= m_from),
-    'period', (select json_build_object('usd', coalesce(sum(usd), 0), 'calls', count(*), 'people', count(distinct coalesce(visitor, pet))) from ai_usage where day >= p_from),
+    'period', (select json_build_object('usd', coalesce(sum(usd), 0), 'calls', count(*), 'people', count(distinct visitor)) from ai_usage where day >= p_from),
     -- 캐릭터(그림·영상)
     'character', json_build_object(
       'period_usd', coalesce((select sum(cost) from character_jobs where status <> 'ledger' and (created_at at time zone 'Asia/Seoul')::date >= p_from), 0),

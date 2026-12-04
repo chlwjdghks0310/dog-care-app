@@ -267,6 +267,7 @@ export default function StatsDashboard({ onClose }) {
               ) : <p className="subtle" style={{ margin: 0 }}>아직 기록이 없어요.</p>}
               <Note>칸 = 기기 수(비율). 아직 안 지난 기간은 비어 있어요.</Note>
             </Card>
+            <Funnel />
           </Section>
 
           {/* ④ 뭘 쓰나 */}
@@ -364,6 +365,52 @@ export default function StatsDashboard({ onClose }) {
 }
 
 // 통계 전용 주소 meongcare.kr/?stats (main.jsx) — 컴퓨터 브라우저에서 즐겨찾기해 두고 본다.
+// 첫날 흐름 + 방 전·후 비교(12/4, supabase/funnel.sql). 처음 연 날이 같은 기기끼리 단계마다 몇 대 갔나.
+// 방 꾸미기가 모두에게 열린 날(ROOM_DAY) 전·후를 같은 길이로 잘라 비교 — 기간이 안 지난 칸(다음 날·7일)은 기준에서 뺀다.
+const ROOM_DAY = "2026-12-04";
+const STEPS = [["users", "앱 처음 열기"], ["setup", "이름 적기 화면", "12/5부터"], ["dog", "강아지 등록"], ["ai0", "첫날 AI 써 봄"], ["check0", "첫날 하루 체크"], ["d1", "다음 날 다시", "", 1], ["check7", "첫 7일 하루 체크", "", 7], ["d7", "7일 안에 다시", "", 8]];
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const addDays = (d, k) => new Date(Date.parse(d) + k * 86400e3).toISOString().slice(0, 10);
+export function funnelOf(rows, today = kstToday()) {
+  const out = {};
+  for (const [k, , , wait = 0] of STEPS) {
+    const ok = rows.filter((r) => String(r.d0).slice(0, 10) <= addDays(today, -wait)); // 기간이 다 지난 날만
+    out[k] = { v: sum(ok, k), base: sum(ok, "users") };
+  }
+  return out;
+}
+function Funnel() {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    supabase.rpc("analytics_funnel", { p_days: 60 }).then(({ data, error }) => setRows(error ? { error: error.message } : data || []));
+  }, []);
+  if (!rows) return null;
+  if (rows.error) return <Card title="첫날 흐름"><p className="subtle" style={{ margin: 0 }}>Supabase에서 supabase/funnel.sql을 실행해 주세요. ({rows.error})</p></Card>;
+  const today = kstToday();
+  const span = Math.max(14, Math.round((Date.parse(today) - Date.parse(ROOM_DAY)) / 86400e3) + 1);
+  const d = (r) => String(r.d0).slice(0, 10);
+  const after = rows.filter((r) => d(r) >= ROOM_DAY);
+  const before = rows.filter((r) => d(r) < ROOM_DAY && d(r) >= addDays(ROOM_DAY, -span));
+  const A = funnelOf(after, today), B = funnelOf(before, today), all = funnelOf(rows.filter((r) => d(r) >= addDays(today, -29)), today);
+  const p = (x) => (x.base ? Math.round((x.v / x.base) * 100) : null);
+  const cell = (x) => (x.base ? `${p(x)}%` : "—");
+  return (
+    <>
+      <Card title="첫날 어디서 떠나나 (최근 30일 처음 연 기기)">
+        <HBars rows={STEPS.map(([k, label, note]) => ({ label, v: all[k].v, text: `${all[k].v}대`, sub: `${cell(all[k])}${note ? ` · ${note}` : ""}` }))} max={all.users.v || undefined} />
+        <Note>막대 = 처음 연 기기 중 그 단계까지 간 기기. 다음 날·7일 칸은 기간이 다 지난 날만 세요. 강아지 등록은 12/5 전엔 "첫날·다음 날 앱을 열 때 강아지가 있었나"로 셌어요(첫날 등록하고 다시 안 연 사람은 빠져 실제보다 적게 보임).</Note>
+      </Card>
+      <Card title={`방이 생기기 전·후 (${ROOM_DAY.slice(5).replace("-", "/")} 기준, 앞뒤 ${span}일)`}>
+        <Table cols={[["단계", (r) => r[1]], [`전 (${B.users.v}대)`, (r) => cell(B[r[0]])], [`후 (${A.users.v}대)`, (r) => cell(A[r[0]])], ["차이", (r) => (p(A[r[0]]) == null || p(B[r[0]]) == null ? "—" : `${p(A[r[0]]) - p(B[r[0]]) > 0 ? "+" : ""}${p(A[r[0]]) - p(B[r[0]])}`)]]} rows={STEPS.slice(1)} />
+        <Note>기기가 각각 100대는 넘어야 10%p 넘는 차이를 믿을 만해요. 그 전엔 방향만 보세요. 출시(12/2)·홍보 날짜가 겹쳐 들어온 사람 자체가 달라질 수 있어요.</Note>
+      </Card>
+      <Card title="처음 연 날별 흐름">
+        <Table cols={[["처음 연 날", (r) => md(r.d0)], ["기기", (r) => n(r.users)], ["이름 화면", (r) => n(r.setup) || ""], ["등록", (r) => pct(r.dog, r.users)], ["AI", (r) => n(r.ai0) || ""], ["체크", (r) => n(r.check0) || ""], ["방(7일)", (r) => n(r.room7) || ""], ["다음 날", (r) => n(r.d1) || ""], ["7일 안", (r) => n(r.d7) || ""]]} rows={rows.slice(0, 30)} />
+      </Card>
+    </>
+  );
+}
+
 export function StatsPage() {
   const [session, setSession] = useState(undefined);
   useEffect(() => {

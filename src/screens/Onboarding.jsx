@@ -17,6 +17,7 @@ import { acceptInvite } from "../services/sync/family";
 import { signOut } from "../services/sync";
 
 import Ico from "../components/Ico";
+import { trackAct } from "../services/analytics";
 // 첫 실행 온보딩: ① 로그인(또는 로그인 없이) → ② 앱 소개 2장(옆으로 넘김) → ③ 강아지 정보를 한 화면에 하나씩(이름 아래 가족 초대 코드) → ④ 인사. 알림 허락은 첫 하루 체크 뒤(NotifyAsk).
 // 로그인해서 서버에 강아지가 있으면 App이 바로 앱 화면으로 넘긴다(dogcare-synced). 게스트도 나중에 설정에서 로그인할 수 있다.
 // 도중에 앱을 꺼도 이어서 하도록 진행 상태를 저장하고(PROGRESS_KEY), 강아지가 저장되면 지운다.
@@ -186,6 +187,7 @@ function Setup({ onRegistered, restore }) {
   const [breedQuery, setBreedQuery] = useState("");
   const [invite, setInvite] = useState("");
   const [inviteError, setInviteError] = useState("");
+  useEffect(() => trackAct("setup"), []); // 첫날 흐름: 소개를 넘기고 이름 적기 화면까지 왔나
   const [dog, setDog] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -237,6 +239,7 @@ function Setup({ onRegistered, restore }) {
       // 필수 정보가 다 모였으니 여기서 저장
       const created = createDog(form);
       saveDog(created);
+      trackAct("dog"); // 첫날 흐름 통계(12/4): 등록을 끝낸 순간 — 예전엔 다음에 앱을 열 때만 "강아지 있음"으로 셌음
       if (created.weight) addWeightRecord(created.id, { weightKg: created.weight, measuredAt: `${localNow()}:00`, note: "처음 등록" });
       setDog(created);
       if (restore) clearProgress();

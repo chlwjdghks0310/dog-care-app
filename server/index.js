@@ -133,7 +133,7 @@ const tooMany = (req) => (hits.set(req.ip, (hits.get(req.ip) || 0) + 1), hits.ge
 
 // 앱·홈페이지가 sendBeacon(text/plain)으로 보낸다: { e: 사건, s: 어디서 왔나, v: 기기 번호, p: 페이지, l: 로그인, i: 홈 화면 앱, d: 강아지 등록 }
 // 기능별 사용 기기 수(통계 "뭘 쓰나"): check 하루 체크 · task 100일 과제 · record 기록 저장 · 나머지는 화면 열기(App 탭 이름)
-const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit"]);
+const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog"]); // setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝
 app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
   res.status(204).end();
   if (isBot(req) || tooMany(req)) return;
