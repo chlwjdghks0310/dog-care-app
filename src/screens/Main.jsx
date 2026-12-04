@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
@@ -58,7 +58,7 @@ const CORNER_SIZE = 76;
 // 기록 중 왼쪽 위 강아지: 노치/상태바(safe-area-inset-top) 바로 아래까지 올려 기록 칸을 넓게
 const CORNER_TOP = "calc(8px + env(safe-area-inset-top, 0px))";
 
-export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, onOpenPuppy, onOpenFeeding, onOpenWeight, onOpenVet, onOpenBackup, onOpenFamily, onOpenAwards }) {
+export default function Main({ dog, active = true, resetSignal, onReadingChange, onOpenGuide, onOpenPuppy, onOpenFeeding, onOpenWeight, onOpenVet, onOpenBackup, onOpenFamily, onOpenAwards }) {
   const remoteState = useRemoteState(dog); // 비동거 보호자(가족 집 강아지)면 하루 체크 대신 가족 초대
   const [, refresh] = useState(0); // 첫 걸음 "다음에 할게" 뒤 다시 그리기
   const [messages, setMessages] = useState([]);
@@ -68,6 +68,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   const screenRef = useRef(null), slotRef = useRef(null), barRef = useRef(null);
   const [stage, setStage] = useState(null); // 방 화면: 강아지 자리(발 위치·키)와 위 띠 아래 끝 — RoomScene이 이걸로 바닥·소품 자리를 잡는다
   const [bandEl, setBandEl] = useState(null);
+  const [chipsEl, setChipsEl] = useState(null); // 방 화면: 말풍선 아래 줄 단추(가이드·다른 것도 적기·나갔다 올게)는 입력창 위 칩 줄로(12/4 사용자: 말풍선은 글만)
   const [hop, setHop] = useState(false); // 하루 체크를 끝내면 강아지가 폴짝(모션 6곳 중 하나, 11/9)
   const hopNow = () => (setHop(true), setTimeout(() => setHop(false), 1100));
   const [stampMoment, setStampMoment] = useState(false);
@@ -329,6 +330,15 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
   // 12/4 말풍선 1안(사용자 확정): 방이 있으면 방을 화면 전체에 깔고, 말풍선은 방 속 강아지 머리 위, 하루 체크 단추는 아래 띠로(대답하는 동안 입력창 대신)
   const scene = !isChat && roomVisible(dog.id) && sceneOn();
   const checkAsk = scene && !remoteState.remote && Boolean(dailyPending(dog.id) || dcOpen);
+  // 홈 화면 앱은 맨 위 시계 줄을 그림으로 못 채운다 → 비서 탭에 방이 보이는 동안 그 줄을 벽 맨 위 색으로(다른 탭·다크 모드는 원래 색)
+  const wallTop = scene ? sceneOf(room).top : "";
+  useEffect(() => {
+    if (!wallTop || !active || document.documentElement.getAttribute("data-theme") === "dark") return;
+    const m = document.querySelector('meta[name="theme-color"]');
+    const before = m?.getAttribute("content");
+    m?.setAttribute("content", wallTop);
+    return () => { if (m && m.getAttribute("content") === wallTop) m.setAttribute("content", before); };
+  }, [wallTop, active]);
   // 강아지 자리를 재서 방에 알려 준다(말풍선 길이·폰 크기에 따라 강아지 키가 바뀌면 바닥·소품도 같이)
   useLayoutEffect(() => {
     const sc = screenRef.current, sl = slotRef.current;
@@ -385,7 +395,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         )}
       {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9: 말풍선과 자리 바꿈) */}
       {scene && (
-        <div className="hr-scene">
+        <div className="hr-scene" style={{ "--wall-top": sceneOf(room).top }}>
           <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop}>
             <DogAvatarVideo state={avatarState === "idle" ? idleState : avatarState} height="100%" breed="pomeranian" custom={dressed(dog.id, customAvatar)} />
           </RoomScene>
@@ -399,7 +409,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
       )}
       {scene && <div style={{ flex: 1, minHeight: 6 }} />}
       {!isChat && (
-        <SceneBubble.Provider value={scene}>
+        <SceneBubble.Provider value={scene && { chips: chipsEl }}>
         <div style={{ marginBottom: scene ? 0 : 16 }}>
           {/* 처음 쓰는 사람도 하루 체크부터(첫 기록까지 1분) → 첫 체크 뒤 한 번 알림 묻기 → 첫 걸음 → 오늘 요약 */}
           {remoteState.remote && !remoteState.connected ? (
@@ -608,6 +618,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
         </div>
       )}
       {!checkAsk && (<>
+      {scene && <div ref={setChipsEl} className="hr-chips" />}
       {/* 예시 문장은 입력창을 누를 때만(11/9) — 채팅 중엔 읽는 동안만 접힘 */}
       <div className={`collapse-y${(isChat ? reading : !(typing || input)) ? " collapsed" : ""}`}><div>
         <div className="chat-suggest" style={{ marginTop: 12 }} aria-label="이렇게 말해 보세요">
@@ -643,7 +654,7 @@ export default function Main({ dog, resetSignal, onReadingChange, onOpenGuide, o
           aria-label="기록할 내용"
           onFocus={() => setTyping(true)}
           onBlur={() => setTimeout(() => setTyping(false), 150)}
-          placeholder="기록하거나 물어보세요 (예: 산책 30분)"
+          placeholder={scene ? "기록하거나 물어보세요" : "기록하거나 물어보세요 (예: 산책 30분)"}
           className="rec-input"
         />
         <VoiceButton getText={() => inputRef.current} onText={(t) => sendRef.current(t)} onError={setVoiceError} disabled={pending} hints={[dog.name, dog.breed].filter(Boolean)} />
@@ -715,9 +726,10 @@ function InfoCard({ card }) {
 // 첫 화면 말풍선: 우리 강아지가 오늘 요약을 말해 준다(남은 할 일·다음 약·7일 안 일정). 기록된 것만, 판단 없이
 // 말풍선 아래 줄(11/11): [지금 시기 가이드 ›](11/15, 전엔 오늘 할 일 n개) + [다녀올게] — 강아지 밑에 있던 칩 두 개를 말풍선 안으로 옮기고 강아지를 키움(사용자 결정)
 function HomeRow({ dog, onOpen, outing, before }) {
+  const sc = useContext(SceneBubble); // 방 화면 말풍선 안이면 단추 줄은 입력창 위 칩 줄로 옮겨 그린다(말풍선은 글만)
   // 11/15 사용자: 오늘 할 일 목록은 뺐다. 그 자리에 지금 시기 가이드 — 보호자가 찾아가지 않아도 "지금 챙길 것"이 먼저 보이게
   const st = getStage(dog);
-  return (
+  const row = (
     <span className="sb-row">
       {before}
       <button type="button" className="summary-go" onClick={onOpen}>
@@ -726,6 +738,8 @@ function HomeRow({ dog, onOpen, outing, before }) {
       {outing}
     </span>
   );
+  if (sc) return sc.chips ? createPortal(row, sc.chips) : null;
+  return row;
 }
 
 function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {

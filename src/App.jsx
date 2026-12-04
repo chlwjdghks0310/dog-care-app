@@ -623,7 +623,7 @@ export default function App() {
         {/* 세부 화면(오늘 할 일 등)은 오늘 화면 위에 겹쳐 그려서, 밀어서 뒤로 갈 때 아래에 오늘 화면이 보인다 */}
         <div style={{ display: "contents" }}>
           <Suspense fallback={<div className="screen subtle">불러오는 중…</div>}>
-            <Main dog={dog} resetSignal={mainResetSignal} onReadingChange={setChatReading} onOpenGuide={() => setTab("guide")} onOpenPuppy={() => setTab("puppy")} onOpenVet={() => openVet("main")} onOpenFeeding={() => setTab("feeding")} onOpenWeight={() => setTab("weight")} onOpenBackup={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "account" } })), 350))} onOpenFamily={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "family" } })), 350))} onOpenAwards={() => setTab("awards")} />
+            <Main dog={dog} active={tab === "main"} resetSignal={mainResetSignal} onReadingChange={setChatReading} onOpenGuide={() => setTab("guide")} onOpenPuppy={() => setTab("puppy")} onOpenVet={() => openVet("main")} onOpenFeeding={() => setTab("feeding")} onOpenWeight={() => setTab("weight")} onOpenBackup={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "account" } })), 350))} onOpenFamily={() => (setTab("profile"), setTimeout(() => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "family" } })), 350))} onOpenAwards={() => setTab("awards")} />
           </Suspense>
         </div>
       </>

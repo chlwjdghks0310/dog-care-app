@@ -60,18 +60,18 @@ export function wearing(room) {
 export const closetOf = (room) => ({ n: (isDone(room) ? 1 : 0) + CLOTHES.filter((c) => room.own.includes(c.id)).length, total: CLOTHES.length + 1 });
 // 처음부터 고를 수 있는 기본 벽·바닥·러그(세트 칸이 아님)
 // rail = 몰딩 높이(벽 폭 대비, 바닥에서 몰딩 윗선까지 — 그림이 폭에 맞춰 늘어나므로) · 무늬 벽은 0
-// tone = 이 벽에 어울리는 단추 색(말풍선 아래 고르기 단추) · 그림은 위로 늘린 것(점검/도구/room-wall-extend.py, v=2)
+// top = 그림 맨 위 줄 색(홈 화면 앱 시계 줄을 이 색으로 칠해 방과 이어지게) · tone = 이 벽에 어울리는 단추 색(말풍선 아래 고르기 단추) · 그림은 위로 늘린 것(점검/도구/room-wall-extend.py, v=2)
 export const WALLS = [
-  { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp?v=2", xmas: true, rail: 0.277, tone: "#b8323a" },
-  { id: "sage", name: "세이지", img: "/room/wall-sage.webp?v=2", rail: 0.25, tone: "#5c7a52" },
-  { id: "forest", name: "포레스트", img: "/room/wall-forest.webp?v=2", rail: 0.272, tone: "#3c6a48" },
-  { id: "navy", name: "네이비", img: "/room/wall-navy.webp?v=2", rail: 0.291, tone: "#34507a" },
-  { id: "oak", name: "오크 판넬", img: "/room/wall-oak.webp?v=2", rail: 0.328, tone: "#94643a" },
-  { id: "rose", name: "로즈", img: "/room/wall-rose.webp?v=2", rail: 0.314, tone: "#b05a63" },
-  { id: "frost", name: "서리 블루", img: "/room/wall-frost.webp?v=2", rail: 0.318, tone: "#4a72a3" },
-  { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp?v=2", rail: 0, tone: "#9a2e2e" },
-  { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp?v=2", rail: 0, tone: "#a0505a" },
-  { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp?v=2", rail: 0, tone: "#4a72a3" },
+  { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp?v=2", xmas: true, rail: 0.277, tone: "#b8323a", top: "#ded1bc" },
+  { id: "sage", name: "세이지", img: "/room/wall-sage.webp?v=2", rail: 0.25, tone: "#5c7a52", top: "#e6dbc6" },
+  { id: "forest", name: "포레스트", img: "/room/wall-forest.webp?v=2", rail: 0.272, tone: "#3c6a48", top: "#decfb7" },
+  { id: "navy", name: "네이비", img: "/room/wall-navy.webp?v=2", rail: 0.291, tone: "#34507a", top: "#dad1c1" },
+  { id: "oak", name: "오크 판넬", img: "/room/wall-oak.webp?v=2", rail: 0.328, tone: "#94643a", top: "#a3ad96" },
+  { id: "rose", name: "로즈", img: "/room/wall-rose.webp?v=2", rail: 0.314, tone: "#b05a63", top: "#b89d8a" },
+  { id: "frost", name: "서리 블루", img: "/room/wall-frost.webp?v=2", rail: 0.318, tone: "#4a72a3", top: "#cfcdcc" },
+  { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp?v=2", rail: 0, tone: "#9a2e2e", top: "#b8a794" },
+  { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp?v=2", rail: 0, tone: "#a0505a", top: "#afa997" },
+  { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp?v=2", rail: 0, tone: "#4a72a3", top: "#bdcbd0" },
 ];
 export const FLOORS = [
   { id: "floor", name: "꿀색 마루", img: "/room/floor-honey.webp", xmas: true },
@@ -155,5 +155,5 @@ export function sceneOf(room) {
   const wall = pick(WALLS, room.wall, WALLS[1]), floor = pick(FLOORS, room.floor, FLOORS[1]);
   const rug = room.rug === "none" ? null : pick(RUGS, room.rug, null);
   const show = (id) => room.own.includes(id) && !room.hide.includes(id);
-  return { wall: wall.img, rail: wall.rail ?? 0.28, tone: wall.tone || "#b8323a", floor: floor.img, rug: rug?.img || "", props: ITEMS.filter((i) => i.at && i.at.on !== "rug").map((i) => i.id).filter(show) };
+  return { wall: wall.img, rail: wall.rail ?? 0.28, tone: wall.tone || "#b8323a", top: wall.top || "#ded1bc", floor: floor.img, rug: rug?.img || "", props: ITEMS.filter((i) => i.at && i.at.on !== "rug").map((i) => i.id).filter(show) };
 }

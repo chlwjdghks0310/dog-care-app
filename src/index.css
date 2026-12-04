@@ -2504,11 +2504,11 @@ input[type="time"], select { min-height: 36px; }
 
 /* 방 속 말풍선: 거의 불투명한 흰색(움직이는 영상 위에서도 글자 대비가 흔들리지 않게) + 방과 같은 빛의 그림자, 꼬리는 강아지 머리로.
    방은 밝은 장면이라 다크 모드에서도 밝은 말풍선 그대로(안의 색을 밝은 테마 값으로 고정) */
-.sbs { position: relative; align-self: center; width: min(320px, 100%); margin: 0 auto -6px; padding: 12px 16px 14px; border-radius: 22px; background: #fffffff2; color: #3a2516; box-shadow: 0 12px 26px -8px #4a1d0e4d, 0 2px 5px #4a1d0e1f; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.45; word-break: keep-all;
+.sbs { position: relative; align-self: center; width: fit-content; max-width: min(250px, 100%); margin: 0 auto -10px; padding: 9px 15px 11px; border-radius: 22px; background: #fffffff2; color: #3a2516; box-shadow: 0 12px 26px -8px #4a1d0e4d, 0 2px 5px #4a1d0e1f; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.45; word-break: keep-all;
   color-scheme: light; --text: #3a2516; --text-soft: #6b5544; --text-faint: #8c7764; --surface: #fffaf3; --bg: #fdf7ef; --border: #eaded0; --accent-strong: color-mix(in srgb, var(--scene-tone, #b8323a) 85%, #000); --accent-soft: #f6ece0; --accent: var(--scene-tone, #b8323a); --accent-btn: var(--scene-tone, #b8323a); }
 .sbs::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 18px; height: 18px; background: #fffffff2; transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px 0; box-shadow: 5px 5px 8px -5px #4a1d0e40; }
-.sbs .summary-open { font-family: inherit; font-weight: 800; font-size: 17px; line-height: 1.38; letter-spacing: -0.3px; text-wrap: balance; margin: 0; }
-.sbs .summary-role { font-size: 12.5px; color: var(--scene-tone, #b8323a); margin-bottom: 3px; }
+.sbs .summary-open { font-family: inherit; font-weight: 800; font-size: 15.5px; line-height: 1.38; letter-spacing: -0.3px; text-wrap: balance; margin: 0; }
+.sbs .summary-role { font-size: 11.5px; color: var(--scene-tone, #b8323a); margin-bottom: 3px; }
 .sbs .summary { gap: 6px; }
 .sbs .dc-from-row { background: var(--accent-soft); border: 0; }
 
@@ -2526,3 +2526,16 @@ input[type="time"], select { min-height: 36px; }
 .hr-band .summary-go { margin: 0; min-height: 36px; padding: 4px 10px; background: none; border: 0; box-shadow: none; font-size: 13px; color: var(--text-soft) !important; }
 .hr-band .home-chip { min-height: 36px; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .hr-band .dc-usual:active, .hr-band .dc-diff:active { transform: none; } }
+
+/* 12/4 밤 사용자 확정(375pt 시안 가운데): 말풍선은 글만 작게(벽 장식이 보이게) → 단추 줄은 입력창 위 반투명 칩, 입력창도 반투명 유리 */
+.sbs .summary-line { font-size: 13.5px; text-align: left; }
+.hr-chips:empty { display: none; }
+.hr-chips { margin-top: 8px; }
+.hr-chips .sb-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; }
+.hr-chips .summary-go, .hr-chips .home-chip { flex: 0 1 auto; min-height: 34px; margin: 0; padding: 4px 11px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 13px; color: #3a2516 !important; background: #fffaf38c; border: 1px solid #ffffffa6; box-shadow: 0 3px 10px #3a1f0f24; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); display: inline-flex; align-items: center; gap: 4px; }
+:root:not([data-theme="dark"]) .home-room form .rec-input { background: #fffaf380; border: 1px solid #ffffffa6; box-shadow: 0 4px 16px #3a1f0f24; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
+:root:not([data-theme="dark"]) .home-room form .rec-input::placeholder { color: #5f4a3a; }
+:root:not([data-theme="dark"]) .home-room form .voice-btn { background: #fffaf380; border: 1px solid #ffffffa6; color: #3a2516; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
+.home-room form .btn-primary { background: color-mix(in srgb, var(--scene-tone) 85%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* 맨 위: 홈 화면 앱 시계 줄(벽 맨 위 색으로 칠함 — Main)과 방이 이어지게 위쪽을 같은 색에서 흐리게 */
+.hr-scene::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 44px; background: linear-gradient(var(--wall-top), transparent); z-index: 1; pointer-events: none; }
