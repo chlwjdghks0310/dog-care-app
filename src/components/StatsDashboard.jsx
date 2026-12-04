@@ -12,7 +12,7 @@ import { CATALOG } from "../services/billingCatalog";
 // 11/20 개편(사용자: "돈이 어디로 빠지고 수익이 나고, 뭘 얼마나 쓰고, 어디서 들어오고 얼마나 쓰고 나가는지 보기 쉽게"): 여섯 묶음 — 한눈에 · 돈 · 사용자 · 뭘 쓰나 · 캐릭터 · 의견
 const n = (v) => Number(v) || 0;
 const sum = (rows, k) => rows.reduce((a, r) => a + n(r[k]), 0);
-const SOURCE_NAME = { "": "바로 들어옴", "바로 들어옴": "바로 들어옴", blog: "블로그", naver: "네이버", threads: "스레드", instagram: "인스타그램", insta: "인스타그램", qr: "QR", google: "구글", kakao: "카카오", daum: "다음", littly: "프로필 링크", beta: "베타 안내", install: "설치 안내" };
+const SOURCE_NAME = { "": "바로 들어옴", "바로 들어옴": "바로 들어옴", blog: "블로그", naver: "네이버", threads: "스레드", instagram: "인스타그램", insta: "인스타그램", qr: "QR", google: "구글", kakao: "카카오", daum: "다음", littly: "프로필 링크", appstore: "앱스토어", playstore: "플레이스토어", beta: "베타 안내", install: "설치 안내" };
 const FEATURE = { ask: "비서 빠른 답", ask_detail: "비서 자세히", chat: "말로 기록", photo: "변 사진 AI", stool: "변 빠른 체크", food: "사료 정보 찾기", food_label: "사료 라벨 읽기", vet_doc: "진료 정리", voice: "받아쓰기", video: "행동 영상", other: "기타" };
 const ACT = { check: "하루 체크", task: "100일 과제", record: "기록 저장", vet: "병원용 기록", month: "한 달 리포트", report: "이번 주 리포트", week: "이번 주", guide: "월령별 가이드", puppy: "퍼피 100일", feeding: "사료 계산기", budget: "가계부", health: "건강 체크", weight: "체중", gallery: "갤러리", plus: "플러스 화면", character: "캐릭터 화면", room: "방 상자 열기", room_edit: "방 꾸미기 창", room_done: "크리스마스 방 완성", outfit: "우리 아이 산타 옷 요청" };
 const md = (d) => String(d).slice(5, 10).replace("-", "/");
@@ -121,7 +121,7 @@ function Table({ cols, rows }) {
   );
 }
 
-const SECTIONS = [["glance", "한눈에"], ["money", "돈"], ["people", "사용자"], ["use", "뭘 쓰나"], ["char", "캐릭터"], ["inbox", "의견·오류"]];
+const SECTIONS = [["glance", "한눈에"], ["people", "사용자"], ["use", "뭘 쓰나"], ["money", "돈"], ["char", "캐릭터"], ["inbox", "의견·오류"]];
 const Section = ({ id, title, sub, children }) => (
   <section id={`st-${id}`} style={{ scrollMarginTop: 96, marginTop: 18 }}>
     <div className="h2" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>{title}{sub && <span className="faint" style={{ fontWeight: 400, fontSize: 12.5 }}>{sub}</span>}</div>
@@ -161,10 +161,11 @@ export default function StatsDashboard({ onClose }) {
   const bySource = {};
   for (const s of srcRows) {
     const name = SOURCE_NAME[s["어디서"]] || s["어디서"];
-    const row = (bySource[name] ||= { name, web: 0, open: 0, inst: 0 });
+    const row = (bySource[name] ||= { name, web: 0, open: 0, inst: 0, store: 0 });
     if (s["무엇"] === "홈페이지 방문") row.web += n(s["횟수"]);
     if (s["무엇"] === "앱 처음 열기") row.open += n(s["횟수"]);
     if (s["무엇"] === "홈 화면 앱 처음 열기") (row.open += n(s["횟수"]), (row.inst += n(s["횟수"])));
+    if (s["무엇"] === "스토어 앱 처음 열기") (row.open += n(s["횟수"]), (row.store += n(s["횟수"])));
   }
   const sources = Object.values(bySource).sort((a, b) => b.open + b.web - (a.open + a.web));
   const ret = retentionSummary(data?.retention || []);
@@ -189,6 +190,12 @@ export default function StatsDashboard({ onClose }) {
   const appPeople = n(m?.app_people);
   const acts = (m?.acts || []).map((a) => ({ ...a, kind: a.kind.replace(/^act_/, "") })).filter((a) => ACT[a.kind]);
   const P = m?.people || {};
+  // 어디서 쓰나(12/4~): 서버가 스토어 앱을 보내는 곳으로 가려 센다. 그 전 날은 아이폰 앱도 "브라우저"에 들어가 있어 칸이 비어 있다
+  const webToday = n(today["홈 화면 웹앱 사용자(명)"]) + n(today["브라우저 사용자(명)"]);
+  const storeNew = (r) => n(r["그중 아이폰 앱"]) + n(r["그중 안드로이드 앱"]);
+  const WHERE = [["아이폰 앱", "아이폰 앱 사용자(명)"], ["안드로이드 앱", "안드로이드 앱 사용자(명)"], ["홈 화면 웹앱", "홈 화면 웹앱 사용자(명)"], ["브라우저", "브라우저 사용자(명)"]];
+  const whereRows = WHERE.map(([label, k]) => ({ label, v: sum(rows, k), today: n(today[k]) }));
+  const whereTotal = whereRows.reduce((a, r) => a + r.v, 0);
 
   return createPortal(
     <div className="settings-sheet" role="dialog" aria-label="이용 통계" style={{ zIndex: 130 }} {...(onClose && swipeClose)}>
@@ -217,12 +224,65 @@ export default function StatsDashboard({ onClose }) {
           {/* ① 한눈에 */}
           <Section id="glance" title="한눈에" sub="오늘 · 이번 달">
             <Grid>
-              <Tile label="오늘 앱 연 기기" value={n(today["앱 사용자(명)"])} sub={`어제 ${n(yesterday?.["앱 사용자(명)"])}${delta(n(today["앱 사용자(명)"]), yesterday ? n(yesterday["앱 사용자(명)"]) : null)} · 홈 화면 앱 ${n(today["홈 화면 앱 사용자(명)"])}`} />
-              <Tile label="오늘 처음 연 기기" value={n(today["앱 처음 연 횟수"])} sub={`홈페이지 방문 ${n(today["홈페이지 방문자(명)"])} · 앱 버튼 ${n(today["앱 버튼 누름(회)"])}회`} />
+              <Tile label="오늘 앱 쓴 기기" value={n(today["앱 사용자(명)"])} sub={`아이폰 앱 ${n(today["아이폰 앱 사용자(명)"])} · 웹 ${webToday} · 어제 ${n(yesterday?.["앱 사용자(명)"])}${delta(n(today["앱 사용자(명)"]), yesterday ? n(yesterday["앱 사용자(명)"]) : null)}`} />
+              <Tile label="오늘 새로 온 기기" value={n(today["앱 처음 연 횟수"])} sub={`앱스토어 ${storeNew(today)} · 웹 ${n(today["앱 처음 연 횟수"]) - storeNew(today)} · 홈페이지 ${n(today["홈페이지 방문자(명)"])}명`} />
               <Tile label="이번 달 지출" value={m ? krw((n(m.month.usd) + n(m.character.month_usd)) * rate) : "—"} sub={m ? `AI ${usd(m.month.usd)} + 캐릭터 ${usd(m.character.month_usd)}` : "money.sql 필요"} tone="plain" />
               <Tile label="이번 달 수입" value="₩0" sub={`결제 전 · 플러스 ${plusUsers}명(열리면 ${krw(plusUsers * PLUS_PRICE.month)}/월)`} tone="plain" />
             </Grid>
             <Note>기기 = 브라우저 저장소 하나(사람이 아님). 지출은 서버가 AI 응답마다 적은 토큰 × 단가, 캐릭터는 작업마다 적은 생성비. 환율·고정비는 아래 "돈"에서 바꿔요.</Note>
+          </Section>
+
+          {/* ③ 사용자 */}
+          <Section id="people" title="사용자" sub="들어오고 · 남고 · 나가고">
+            {m && (
+              <Grid cols={3}>
+                <Tile label="전체 기기" value={n(P.total)} sub={`${days}일 새로 ${n(P.new_period)}`} />
+                <Tile label="7일 안에 썼음" value={n(P.active7)} sub={`30일 안에 ${n(P.active30)}`} />
+                <Tile label="떠남(14일↑ 안 옴)" value={n(P.gone14)} sub={`그중 2일 이상 썼던 ${n(P.gone14_used)} · 하루만 ${n(P.one_day)}`} tone="warn" />
+              </Grid>
+            )}
+            <Grid>
+              <Goal label="7일째에도 쓰나 (2~7일 안 재방문)" r={ret.d7} goal={50} />
+              <Goal label="30일째에도 쓰나 (28~35일 재방문)" r={ret.d30} goal={30} />
+              <Goal label="첫 주에 하루 체크 한 번이라도" r={ret.check7} goal={70} note="핵심 행동" />
+              <Tile label={`${days}일 새로 들어온 기기`} value={sum(rows, "앱 처음 연 횟수")} sub={`앱스토어 ${sum(rows, "그중 아이폰 앱") + sum(rows, "그중 안드로이드 앱")} · 홈 화면 웹앱 ${sum(rows, "그중 홈 화면 앱")}`} />
+            </Grid>
+            <Card title={`어디서 쓰나 (${days}일 · 기기×날)`}>
+              {whereTotal ? <HBars rows={whereRows.map((r) => ({ label: r.label, v: r.v, text: `${r.v}`, sub: `오늘 ${r.today}대 · ${ratio(r.v, whereTotal)}` }))} max={whereTotal} /> : <p className="subtle" style={{ margin: 0 }}>12/4부터 쌓여요.</p>}
+              <Note>아이폰 앱 = 앱스토어에서 받은 앱, 홈 화면 웹앱 = 사파리·크롬에서 홈 화면에 추가한 것, 브라우저 = 주소로 연 것. 12/4 전에는 아이폰 앱도 "브라우저"로 셌어요. 앱스토어 다운로드·페이지 방문 수는 애플 자료라 <a href="https://appstoreconnect.apple.com/analytics/app/d30/6839963072/overview" target="_blank" rel="noopener">App Store Connect 분석</a>에서 봐요.</Note>
+            </Card>
+            <Card>
+              <Bars rows={[...rows].reverse().map((r) => ({ day: r["날짜"], v: n(r["앱 사용자(명)"]) }))} label="날짜별 앱을 연 기기" />
+              <Bars rows={[...rows].reverse().map((r) => ({ day: r["날짜"], v: n(r["앱 처음 연 횟수"]) }))} label="날짜별 처음 연 기기" />
+            </Card>
+            <Card title={`어디서 왔나 → 설치했나 (${days}일)`}>
+              {sources.length ? (
+                <Table cols={[["경로", (r) => r.name], ["홈페이지 열람", (r) => r.web], ["앱 처음 연 기기", (r) => r.open], ["앱스토어 앱", (r) => r.store || ""], ["홈 화면 웹앱", (r) => r.inst || ""]]} rows={sources} />
+              ) : <p className="subtle" style={{ margin: 0 }}>아직 기록이 없어요.</p>}
+              <Note>경로 = 링크의 ?from= 꼬리표(threads·insta·kakao·beta…) 또는 넘어온 사이트. "바로 들어옴"은 주소를 직접 친 경우, "앱스토어"는 앱스토어에서 바로 받은 경우예요.</Note>
+            </Card>
+            <Card title="처음 연 날 기준 — 다시 왔나">
+              {data.retention?.length ? (
+                <Table cols={[["처음 연 날", (r) => md(r["처음 쓴 날"])], ["기기", (r) => n(r["사용자(명)"])], ["스토어 앱", (r) => (r["스토어 앱(명)"] == null ? "—" : n(r["스토어 앱(명)"]) || "")], ["가족 집", (r) => (r["가족 집 강아지(명)"] == null ? "—" : n(r["가족 집 강아지(명)"]))], ["다음 날", (r) => pct(r["다음 날 다시(명)"], r["사용자(명)"])], ["2~7일", (r) => pct(r["2~7일 안에 다시(명)"], r["사용자(명)"])], ["8~30일", (r) => pct(r["8~30일 안에 다시(명)"], r["사용자(명)"])], ["28~35일", (r) => pct(r["28~35일 다시(명)"], r["사용자(명)"])], ["첫주 체크", (r) => pct(r["첫 7일 하루 체크(명)"], r["사용자(명)"])]]} rows={data.retention.filter((r) => r["처음 쓴 날"] >= since)} />
+              ) : <p className="subtle" style={{ margin: 0 }}>아직 기록이 없어요.</p>}
+              <Note>칸 = 기기 수(비율). 아직 안 지난 기간은 비어 있어요.</Note>
+            </Card>
+          </Section>
+
+          {/* ④ 뭘 쓰나 */}
+          <Section id="use" title="뭘 쓰나" sub={`최근 ${days}일 · 쓴 기기 수`}>
+            <Card title={`기능별 (앱 연 기기 ${appPeople}대 중)`}>
+              {m && (acts.length || features.length) ? (
+                <HBars rows={[
+                  ...acts.map((a) => ({ label: ACT[a.kind], v: n(a.people), text: `${n(a.people)}대`, sub: `${ratio(a.people, appPeople)} · ${n(a.days)}일` })),
+                  ...features.map((f) => ({ label: f.label, v: n(f.people), text: `${n(f.people)}대`, sub: `${ratio(f.people, appPeople)} · AI ${n(f.calls)}번` })),
+                ].sort((a, b) => b.v - a.v)} max={appPeople || undefined} />
+              ) : <p className="subtle" style={{ margin: 0 }}>{m ? "아직 기록이 없어요(화면별 사용은 11/20부터 쌓여요)." : "money.sql이 필요해요."}</p>}
+              <Note>화면 열기·기록 저장은 기기마다 하루 한 번만 세요. "n일"은 그 기능을 쓴 기기-날 수. AI 칸은 호출 횟수도.</Note>
+            </Card>
+            <Card title="날짜별">
+              <Table cols={[["날짜", (r) => md(r["날짜"])], ["앱 연 기기", (r) => n(r["앱 사용자(명)"])], ["아이폰 앱", (r) => n(r["아이폰 앱 사용자(명)"]) || ""], ["웹", (r) => n(r["홈 화면 웹앱 사용자(명)"]) + n(r["브라우저 사용자(명)"]) || ""], ["처음 연", (r) => n(r["앱 처음 연 횟수"])], ["로그인", (r) => n(r["로그인 사용자(명)"])], ["말로 기록", (r) => n(r["AI 채팅(회)"])], ["AI 기타", (r) => n(r["AI 사진·음성 등(회)"])], ["AI 오류", (r) => n(r["AI 오류(회)"]) || ""], ["새 계정", (r) => n(r["새 가입(명)"])]]} rows={rows} />
+            </Card>
           </Section>
 
           {/* ② 돈 */}
@@ -267,55 +327,6 @@ export default function StatsDashboard({ onClose }) {
             )}
           </Section>
 
-          {/* ③ 사용자 */}
-          <Section id="people" title="사용자" sub="들어오고 · 남고 · 나가고">
-            {m && (
-              <Grid cols={3}>
-                <Tile label="전체 기기" value={n(P.total)} sub={`${days}일 새로 ${n(P.new_period)}`} />
-                <Tile label="7일 안에 썼음" value={n(P.active7)} sub={`30일 안에 ${n(P.active30)}`} />
-                <Tile label="떠남(14일↑ 안 옴)" value={n(P.gone14)} sub={`그중 2일 이상 썼던 ${n(P.gone14_used)} · 하루만 ${n(P.one_day)}`} tone="warn" />
-              </Grid>
-            )}
-            <Grid>
-              <Goal label="7일째에도 쓰나 (2~7일 안 재방문)" r={ret.d7} goal={50} />
-              <Goal label="30일째에도 쓰나 (28~35일 재방문)" r={ret.d30} goal={30} />
-              <Goal label="첫 주에 하루 체크 한 번이라도" r={ret.check7} goal={70} note="핵심 행동" />
-              <Tile label={`${days}일 새로 들어온 기기`} value={sum(rows, "앱 처음 연 횟수")} sub={`홈 화면 설치 ${sum(rows, "그중 홈 화면 앱")} · 설치율 ${ratio(sum(rows, "그중 홈 화면 앱"), sum(rows, "앱 처음 연 횟수"))}`} />
-            </Grid>
-            <Card>
-              <Bars rows={[...rows].reverse().map((r) => ({ day: r["날짜"], v: n(r["앱 사용자(명)"]) }))} label="날짜별 앱을 연 기기" />
-              <Bars rows={[...rows].reverse().map((r) => ({ day: r["날짜"], v: n(r["앱 처음 연 횟수"]) }))} label="날짜별 처음 연 기기" />
-            </Card>
-            <Card title={`어디서 왔나 → 설치했나 (${days}일)`}>
-              {sources.length ? (
-                <Table cols={[["경로", (r) => r.name], ["홈페이지 열람", (r) => r.web], ["앱 처음 연 기기", (r) => r.open], ["홈 화면 설치", (r) => r.inst], ["설치율", (r) => ratio(r.inst, r.open)]]} rows={sources} />
-              ) : <p className="subtle" style={{ margin: 0 }}>아직 기록이 없어요.</p>}
-              <Note>경로 = 링크의 ?from= 꼬리표(threads·insta·kakao·beta…) 또는 넘어온 사이트. "바로 들어옴"은 주소를 직접 친 경우예요.</Note>
-            </Card>
-            <Card title="처음 연 날 기준 — 다시 왔나">
-              {data.retention?.length ? (
-                <Table cols={[["처음 연 날", (r) => md(r["처음 쓴 날"])], ["기기", (r) => n(r["사용자(명)"])], ["가족 집", (r) => (r["가족 집 강아지(명)"] == null ? "—" : n(r["가족 집 강아지(명)"]))], ["다음 날", (r) => pct(r["다음 날 다시(명)"], r["사용자(명)"])], ["2~7일", (r) => pct(r["2~7일 안에 다시(명)"], r["사용자(명)"])], ["8~30일", (r) => pct(r["8~30일 안에 다시(명)"], r["사용자(명)"])], ["28~35일", (r) => pct(r["28~35일 다시(명)"], r["사용자(명)"])], ["첫주 체크", (r) => pct(r["첫 7일 하루 체크(명)"], r["사용자(명)"])]]} rows={data.retention.filter((r) => r["처음 쓴 날"] >= since)} />
-              ) : <p className="subtle" style={{ margin: 0 }}>아직 기록이 없어요.</p>}
-              <Note>칸 = 기기 수(비율). 아직 안 지난 기간은 비어 있어요.</Note>
-            </Card>
-          </Section>
-
-          {/* ④ 뭘 쓰나 */}
-          <Section id="use" title="뭘 쓰나" sub={`최근 ${days}일 · 쓴 기기 수`}>
-            <Card title={`기능별 (앱 연 기기 ${appPeople}대 중)`}>
-              {m && (acts.length || features.length) ? (
-                <HBars rows={[
-                  ...acts.map((a) => ({ label: ACT[a.kind], v: n(a.people), text: `${n(a.people)}대`, sub: `${ratio(a.people, appPeople)} · ${n(a.days)}일` })),
-                  ...features.map((f) => ({ label: f.label, v: n(f.people), text: `${n(f.people)}대`, sub: `${ratio(f.people, appPeople)} · AI ${n(f.calls)}번` })),
-                ].sort((a, b) => b.v - a.v)} max={appPeople || undefined} />
-              ) : <p className="subtle" style={{ margin: 0 }}>{m ? "아직 기록이 없어요(화면별 사용은 11/20부터 쌓여요)." : "money.sql이 필요해요."}</p>}
-              <Note>화면 열기·기록 저장은 기기마다 하루 한 번만 세요. "n일"은 그 기능을 쓴 기기-날 수. AI 칸은 호출 횟수도.</Note>
-            </Card>
-            <Card title="날짜별">
-              <Table cols={[["날짜", (r) => md(r["날짜"])], ["앱 연 기기", (r) => n(r["앱 사용자(명)"])], ["홈 화면 앱", (r) => n(r["홈 화면 앱 사용자(명)"])], ["처음 연", (r) => n(r["앱 처음 연 횟수"])], ["로그인", (r) => n(r["로그인 사용자(명)"])], ["말로 기록", (r) => n(r["AI 채팅(회)"])], ["AI 기타", (r) => n(r["AI 사진·음성 등(회)"])], ["AI 오류", (r) => n(r["AI 오류(회)"]) || ""], ["새 계정", (r) => n(r["새 가입(명)"])]]} rows={rows} />
-            </Card>
-          </Section>
-
           {/* ⑤ 캐릭터 */}
           <Section id="char" title="우리 아이 캐릭터" sub="생성비 · 작업">
             {m && (
@@ -335,7 +346,7 @@ export default function StatsDashboard({ onClose }) {
 
           <Card title="읽는 법" style={{ fontSize: 12.5 }}>
             <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
-              <li><b>기기</b> = 사람이 아니라 브라우저 저장소 하나. 같은 사람의 아이폰 앱·사파리·맥은 각각 1기기. 하루에 몇 번 열어도 1.</li>
+              <li><b>기기</b> = 사람이 아니라 브라우저 저장소 하나. 같은 사람의 아이폰 앱·사파리·맥은 각각 1기기(웹에서 앱스토어 앱으로 옮기면 새 기기로 한 번 더 세요). 하루에 몇 번 열어도 1.</li>
               <li><b>돈</b>은 서버가 AI 응답마다 적은 토큰 × 단가(server/prices.js, 11/26 공식 가격표 기준)와 캐릭터 작업의 생성비. Anthropic·Google·Runway 청구서와 몇 % 차이는 날 수 있어요.</li>
               <li><b>정식이었다면</b> = 플러스 코드 쓴 강아지 수 × 3,900원 − 나간 돈. 결제 전이라 실제 수입은 0원.</li>
               <li><b>떠남</b> = 마지막으로 앱을 연 지 14일 넘은 기기. "하루만"은 첫날만 열고 7일 넘게 안 온 기기.</li>

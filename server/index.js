@@ -144,13 +144,17 @@ app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
     return;
   }
   const v = visitorHash(b.v);
-  const s = clean(b.s);
+  // 어디서 쓰나(12/4): 스토어 앱은 화면 파일이 앱 안이라 보내는 곳(Origin)이 capacitor://localhost(아이폰)·https://localhost(안드로이드) — 앱을 새로 내지 않아도 나뉜다
+  const origin = req.get("origin") || "";
+  const store = origin === "capacitor://localhost" ? "ios" : origin === "https://localhost" ? "android" : "";
+  const where = store || (b.i ? "pwa" : "web");
+  const s = clean(b.s) || (b.e === "first_open" && store ? (store === "ios" ? "appstore" : "playstore") : "");
   if (b.e === "page") track(`page:${["guide", "resources"].includes(b.p) ? b.p : "intro"}`, s, v, ["web"]);
   else if (b.e === "cta") track("cta_app", s, v, ["web"]);
   else if (b.e === "download") track("guide_download", s, v, ["web"]);
-  else if (b.e === "first_open") track(b.i ? "app_first_open_installed" : "app_first_open", s, null, null);
+  else if (b.e === "first_open") track(store ? `app_first_open_${store}` : b.i ? "app_first_open_installed" : "app_first_open", s, null, null);
   else if (b.e === "act" && ACTS.has(b.a)) track(`act:${b.a}`, "", v, [`act_${b.a}`]); // 핵심 행동(하루에 기기마다 한 번)
-  else if (b.e === "open") track("app_open", "", v, ["app", b.l ? "app_login" : "app_anon", ...(b.i ? ["app_installed"] : []), ...(b.d ? ["app_dog"] : []), ...(b.r ? ["app_remote"] : [])]); // app_remote: 가족 집 강아지(비동거 보호자)
+  else if (b.e === "open") track("app_open", "", v, ["app", `app_${where}`, b.l ? "app_login" : "app_anon", ...(b.i ? ["app_installed"] : []), ...(b.d ? ["app_dog"] : []), ...(b.r ? ["app_remote"] : [])]); // app_remote: 가족 집 강아지(비동거 보호자) · app_ios|android|pwa|web: 어디서 쓰나
 });
 
 // 베타 준비(11/10, supabase/beta.sql): 앱 오류 자동 보고(sendBeacon text/plain)와 [의견 보내기]. 기록 내용·이름은 앱이 애초에 안 보낸다.

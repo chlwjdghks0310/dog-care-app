@@ -14,7 +14,7 @@ create table if not exists public.analytics_daily (
 );
 
 -- 날짜별 "누가 한 번이라도 했나" — 사람 수를 세는 용도(같은 날 여러 번 와도 1명)
--- kind: web(홈페이지) app(앱) app_login app_anon app_installed(홈 화면 앱) app_dog(강아지 등록함) app_remote(가족 집 강아지=비동거, 11/12) ai ai_login ai_anon act_check(하루 체크 끝냄) act_task(100일 과제)
+-- kind: web(홈페이지) app(앱) app_ios·app_android(스토어 앱, 12/4)·app_pwa(홈 화면 웹앱)·app_web(브라우저) app_login app_anon app_installed(홈 화면 앱) app_dog(강아지 등록함) app_remote(가족 집 강아지=비동거, 11/12) ai ai_login ai_anon act_check(하루 체크 끝냄) act_task(100일 과제)
 create table if not exists public.analytics_seen (
   day date not null,
   kind text not null,
@@ -53,7 +53,9 @@ c as (
     sum(count) filter (where metric like 'page:%') as page_views,
     sum(count) filter (where metric = 'cta_app') as cta,
     sum(count) filter (where metric = 'guide_download') as downloads,
-    sum(count) filter (where metric = 'app_first_open') as first_open,
+    sum(count) filter (where metric like 'app_first_open%') as first_open, -- 12/4: 홈 화면·스토어 앱 처음 연 것도 합계에 (예전엔 브라우저만 셌음)
+    sum(count) filter (where metric = 'app_first_open_ios') as first_open_ios,
+    sum(count) filter (where metric = 'app_first_open_android') as first_open_android,
     sum(count) filter (where metric = 'app_first_open_installed') as first_open_installed,
     sum(count) filter (where metric = 'app_open') as app_open,
     sum(count) filter (where metric like 'ai_chat:%') as ai_chat,
@@ -69,6 +71,10 @@ u as (
     count(*) filter (where kind = 'app_login') as login_people,
     count(*) filter (where kind = 'app_anon') as anon_people,
     count(*) filter (where kind = 'app_installed') as installed_people,
+    count(*) filter (where kind = 'app_ios') as ios_people,
+    count(*) filter (where kind = 'app_android') as android_people,
+    count(*) filter (where kind = 'app_pwa') as pwa_people,
+    count(*) filter (where kind = 'app_web') as browser_people,
     count(*) filter (where kind = 'app_dog') as dog_people,
     count(*) filter (where kind = 'app_remote') as remote_people,
     count(*) filter (where kind = 'ai') as ai_people,
@@ -87,11 +93,17 @@ select
   coalesce(c.downloads, 0) as "가이드북 받기(회)",
   coalesce(c.first_open, 0) as "앱 처음 연 횟수",
   coalesce(c.first_open_installed, 0) as "그중 홈 화면 앱",
+  coalesce(c.first_open_ios, 0) as "그중 아이폰 앱",
+  coalesce(c.first_open_android, 0) as "그중 안드로이드 앱",
   coalesce(c.app_open, 0) as "앱 실행(회)",
   coalesce(u.app_people, 0) as "앱 사용자(명)",
   coalesce(u.login_people, 0) as "로그인 사용자(명)",
   coalesce(u.anon_people, 0) as "로그인 안 한 사용자(명)",
   coalesce(u.installed_people, 0) as "홈 화면 앱 사용자(명)",
+  coalesce(u.ios_people, 0) as "아이폰 앱 사용자(명)",
+  coalesce(u.android_people, 0) as "안드로이드 앱 사용자(명)",
+  coalesce(u.pwa_people, 0) as "홈 화면 웹앱 사용자(명)",
+  coalesce(u.browser_people, 0) as "브라우저 사용자(명)",
   coalesce(u.dog_people, 0) as "강아지 등록한 사용자(명)",
   coalesce(u.remote_people, 0) as "가족 집 강아지 기기(명)",
   coalesce(s.signups, 0) as "새 가입(명)",
@@ -115,11 +127,12 @@ select
     when metric = 'cta_app' then '앱 버튼 누름'
     when metric = 'app_first_open' then '앱 처음 열기'
     when metric = 'app_first_open_installed' then '홈 화면 앱 처음 열기'
+    when metric in ('app_first_open_ios', 'app_first_open_android') then '스토어 앱 처음 열기'
   end as "무엇",
   coalesce(nullif(source, ''), '바로 들어옴') as "어디서",
   sum(count) as "횟수"
 from analytics_daily
-where metric like 'page:%' or metric in ('cta_app', 'app_first_open', 'app_first_open_installed')
+where metric like 'page:%' or metric in ('cta_app', 'app_first_open', 'app_first_open_installed', 'app_first_open_ios', 'app_first_open_android')
 group by 1, 2, 3
 order by 1 desc, 2, 4 desc;
 
@@ -130,6 +143,7 @@ with f as (select visitor, min(day) as d0 from analytics_seen where kind = 'app'
 select
   f.d0 as "처음 쓴 날",
   count(*) as "사용자(명)",
+  count(*) filter (where exists (select 1 from analytics_seen s where s.kind in ('app_ios', 'app_android') and s.visitor = f.visitor and s.day = f.d0)) as "스토어 앱(명)",
   count(*) filter (where exists (select 1 from analytics_seen s where s.kind = 'app_remote' and s.visitor = f.visitor)) as "가족 집 강아지(명)",
   count(*) filter (where exists (select 1 from analytics_seen s where s.kind = 'app' and s.visitor = f.visitor and s.day = f.d0 + 1)) as "다음 날 다시(명)",
   count(*) filter (where exists (select 1 from analytics_seen s where s.kind = 'app' and s.visitor = f.visitor and s.day between f.d0 + 2 and f.d0 + 7)) as "2~7일 안에 다시(명)",
