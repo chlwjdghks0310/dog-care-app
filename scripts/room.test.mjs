@@ -6,11 +6,11 @@ globalThis.window = globalThis;
 globalThis.CustomEvent ||= class { constructor(t) { this.type = t; } };
 globalThis.dispatchEvent ||= () => true;
 const R = await import("../src/services/room.js");
-assert.equal(R.eventOn("2026-12-04"), false, "열기 전엔 아무에게도 안 보임");
-assert.equal(R.roomVisible("d1", "2026-12-04"), false);
-assert.equal(R.eventOn("2026-12-05"), true, "12/5부터 모두");
+assert.equal(R.eventOn("2026-12-03"), false, "열기 전엔 아무에게도 안 보임");
+assert.equal(R.roomVisible("d1", "2026-12-03"), false);
+assert.equal(R.eventOn("2026-12-04"), true, "12/4부터 모두");
 globalThis.Capacitor = { isNativePlatform: () => true };
-assert.equal(R.eventOn("2026-12-04"), true, "스토어 앱은 날짜로 안 가림(출시 날로 맞춤)");
+assert.equal(R.eventOn("2026-12-03"), true, "스토어 앱은 날짜로 안 가림(출시 날로 맞춤)");
 assert.equal(R.eventOn("2027-01-01"), false, "끝나는 날은 스토어 앱도 같음");
 delete globalThis.Capacitor;
 localStorage.setItem("dogcare-operator-v1", "1"); // 운영자 폰은 먼저 보임

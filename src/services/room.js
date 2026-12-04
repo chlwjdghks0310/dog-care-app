@@ -9,7 +9,7 @@ import { todayKey } from "../utils/date";
 const KEY = "dogcare-room-v1";
 // 출시 기념 크리스마스 시즌(12/3 사용자): EVENT_START부터 12/31까지 상자가 와요(끝나는 날은 화면에 보임).
 // EVENT_START부터 모두(사용자 12/3: "5,6일쯤 바로 내도"). 그 전엔 운영자 계정 폰에서만 보임(operator.js가 적어 둠)
-export const EVENT_START = "2026-12-05";
+export const EVENT_START = "2026-12-04"; // 12/4 사용자: 1.0.2 승인 → 앱·웹 같이 오늘 열기
 export const EVENT_END = "2026-12-31";
 
 // 크리스마스 세트 8칸(slot = 꾸미기 탭)
