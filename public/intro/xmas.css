@@ -1,0 +1,72 @@
+/* 12월 크리스마스 테마(12/4 사용자: "구성은 그대로, 디자인만 크리스마스"). html.xmas 일 때만 — season.js가 12월에 붙인다.
+   크림 종이 + 크랜베리·소나무 초록(시안 A, 사용자 선택 https://claude.ai/artifact/JdiByovZzzYVbLaVbwy43h). 장식 그림은 앱 방 꾸미기 그림(/room/*.webp) 그대로. */
+html.xmas {
+  --paper: #fffaf4; --paper-2: #f8efe6; --surface: #fffefb;
+  --line: #ecdccf; --line-strong: #dcc3b0;
+  --apricot: #ec8f86; --apricot-bg: #fdecea; --apricot-text: #a3271f;
+  --sky: #86b79d; --sky-bg: #e9f4ee; --sky-text: #2b6a4b;
+  --btn: #c43d34; --btn-shade: #8e241d;
+  --pine: #2d5c45; --gold: #f2c75c; --snow: #fff;
+}
+/* 맨 위 띠: 소나무 초록 + 금색 링크 */
+html.xmas .appbar { background: var(--pine); color: #fff; }
+html.xmas .appbar a { color: var(--gold); }
+/* 머리: 아래에 꼬마전구 줄 */
+html.xmas .top { border-bottom: 0; }
+html.xmas .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 12px; pointer-events: none;
+  background-image: radial-gradient(circle at 7px 7px, #e0473c 4px, transparent 4.6px), radial-gradient(circle at 21px 7px, #f2c75c 4px, transparent 4.6px), radial-gradient(circle at 35px 7px, #3f8a63 4px, transparent 4.6px), radial-gradient(circle at 49px 7px, #6fa3d6 4px, transparent 4.6px), linear-gradient(#5a4a3e, #5a4a3e);
+  background-size: 56px 12px, 56px 12px, 56px 12px, 56px 12px, 100% 1.5px; background-repeat: repeat-x; background-position: 0 0, 0 0, 0 0, 0 0, 0 2px; animation: xm-twinkle 2.4s steps(2) infinite; }
+@keyframes xm-twinkle { 50% { filter: brightness(1.25) saturate(1.2); } }
+html.xmas .brand img { content: url("/intro/img/icon-xmas-192.png"); }
+
+/* 히어로: 눈 내림 + 화환·트리·산타 포메 */
+html.xmas .hero {
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 10% 16%, rgba(236, 143, 134, 0.32), transparent 32%), radial-gradient(circle at 90% 72%, rgba(134, 183, 157, 0.32), transparent 36%), radial-gradient(var(--line-strong) 1.1px, transparent 1.4px);
+}
+html.xmas .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(3px 3px at 20px 30px, #c9dbe8 60%, transparent), radial-gradient(4px 4px at 120px 90px, #d7e5ef 60%, transparent), radial-gradient(2.5px 2.5px at 60px 150px, #c9dbe8 60%, transparent), radial-gradient(3.5px 3.5px at 170px 180px, #d7e5ef 60%, transparent), radial-gradient(2px 2px at 90px 60px, #bcd2e3 60%, transparent);
+  background-size: 200px 200px; animation: xm-snow 16s linear infinite; opacity: .9; }
+@keyframes xm-snow { to { background-position: 30px 200px; } }
+html.xmas .hero-in { z-index: 1; }
+html.xmas .hero-text::before { content: ""; position: absolute; top: -6px; right: 0; width: 74px; height: 87px; background: url("/room/wreath.webp") center / contain no-repeat; transform: rotate(6deg); pointer-events: none; }
+html.xmas .hero-text { position: relative; }
+html.xmas .demo { position: relative; }
+html.xmas .demo::before { content: ""; position: absolute; z-index: 2; left: calc(50% - min(150px, 38vw) - 34px); top: -26px; width: 84px; height: 118px; background: url("/room/pom-santa.webp") center / contain no-repeat; pointer-events: none; }
+html.xmas .demo::after { content: ""; position: absolute; z-index: 2; right: calc(50% - min(150px, 38vw) - 34px); top: -36px; width: 76px; height: 128px; background: url("/room/tree.webp") center / contain no-repeat; pointer-events: none; }
+html.xmas .demo > .phone { z-index: 1; }
+html.xmas .eyebrow { background: #fff; color: var(--apricot-text); border-color: var(--btn); }
+html.xmas .h1-b em, html.xmas h1 em { color: var(--btn); }
+/* 말풍선에 산타 모자 */
+html.xmas .ask::before { content: ""; position: absolute; left: -14px; top: -20px; width: 40px; height: 34px; transform: rotate(-22deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 21'%3E%3Cpath d='M3 16 L8.5 4 C11 0.5 17 1 20 6.5 L21.5 11 L17 8.5 L17.5 16 Z' fill='%23d6413b' stroke='%2347392e' stroke-width='1' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='11.5' r='2.7' fill='%23fff' stroke='%2347392e' stroke-width='.9'/%3E%3Crect x='1.2' y='14.8' width='18' height='5' rx='2.5' fill='%23fff' stroke='%2347392e' stroke-width='.9'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* 제목 강조: 빨강·초록 번갈아 */
+html.xmas section:nth-of-type(odd) .sec-title em { color: var(--btn); }
+html.xmas section:nth-of-type(even) .sec-title em { color: var(--pine); }
+/* 마스킹테이프 → 사탕 지팡이 줄무늬 */
+html.xmas .trust-card::before, html.xmas .story-card::before { background-color: transparent; background-image: repeating-linear-gradient(45deg, rgba(212, 64, 54, .85) 0 7px, rgba(255, 255, 255, .9) 7px 14px); background-size: auto; }
+html.xmas .trust-card:nth-child(even)::before { background-color: transparent; background-image: repeating-linear-gradient(-45deg, rgba(45, 92, 69, .8) 0 7px, rgba(255, 255, 255, .9) 7px 14px); }
+/* 번호 동그라미 → 트리 장식 공 */
+html.xmas .loop-steps li::before, html.xmas .step-num { background: radial-gradient(circle at 35% 30%, #ff9a90 0 18%, #d6463c 55%, #a92c24); color: #fff; box-shadow: 0 -7px 0 -3px var(--gold); }
+html.xmas .loop-steps li:nth-child(even)::before, html.xmas .steps > li:nth-child(even) .step-num { background: radial-gradient(circle at 35% 30%, #8fd1ad 0 18%, #3f8a63 55%, #2d5c45); }
+/* 점 모눈 → 눈송이 */
+html.xmas .trust { background-color: #eef5f9; background-image: radial-gradient(#fff 2px, transparent 2.6px), radial-gradient(#fff 1.4px, transparent 2px); background-size: 34px 34px, 22px 22px; background-position: 0 0, 11px 13px; }
+/* 마지막: 소나무 숲 + 눈 */
+html.xmas .final { background-color: var(--pine); color: #fff; border-top: 0;
+  background-image: radial-gradient(rgba(255,255,255,.85) 1.6px, transparent 2.2px), radial-gradient(rgba(255,255,255,.55) 1.1px, transparent 1.6px); background-size: 40px 40px, 24px 24px; background-position: 0 0, 12px 16px; }
+html.xmas .final h2 em { color: var(--gold); }
+html.xmas .final .note, html.xmas .final p { color: #e6efe9; }
+html.xmas .final a:not(.btn):not(.store-badge) { color: var(--gold); }
+html.xmas .final .btn-ghost { background: #fff; }
+/* 바닥: 눈 덮인 둔덕 */
+html.xmas .foot { position: relative; border-top: 0; }
+html.xmas .foot::before { content: ""; position: absolute; left: 0; right: 0; top: -15px; height: 16px; pointer-events: none;
+  background: radial-gradient(circle at 18px 16px, var(--surface) 15px, transparent 15.5px) 0 0 / 36px 16px repeat-x; }
+
+@media (prefers-reduced-motion: reduce) { html.xmas .hero::after, html.xmas .top::after { animation: none; } }
+@media (max-width: 719px) {
+  html.xmas .hero-text::before { width: 54px; height: 64px; top: -2px; }
+  html.xmas .demo::before { width: 62px; height: 87px; left: calc(50% - 38vw - 12px); top: -14px; }
+  html.xmas .demo::after { width: 56px; height: 95px; right: calc(50% - 38vw - 12px); top: -22px; }
+}
