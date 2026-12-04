@@ -112,7 +112,7 @@ function save(dogId, room) {
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
 
 // 방 화면(12/4 말풍선 1안): 운영자 폰에 먼저, 사용자 확인 뒤 true로 바꿔 모두에게
-export const SCENE_OPEN = false;
+export const SCENE_OPEN = true; // 12/4 밤 사용자: "지금이 원하는 느낌" → 1.0.3(빌드 18)·웹 모두에게
 export const sceneOn = () => SCENE_OPEN || operator();
 const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
 // 스토어 앱은 날짜로 가리지 않는다(꺼 둔 채 심사받고 나중에 켜는 건 애플 규칙 위반) — 1.0.2를 12/5에 [출시]해서 맞춘다. 웹만 날짜로 연다
@@ -123,36 +123,38 @@ const checkedOn = (dogId, d) => { const v = getDay(dogId, d); return Boolean(v &
 // 방을 보여 줄지: 이벤트 기간이거나, 이미 받은 게 있으면(끝나도 내 방은 남는다). 보호자가 숨기면 안 보임
 export const roomVisible = (dogId, today = todayKey()) => { const r = getRoom(dogId); return !r.hidden && (eventOn(today) || r.own.length > START.length); };
 
-// 날짜+강아지로 정해지는 섞기(같은 날 다시 열어도 같은 셋)
-function seeded(str) {
-  let h = 2166136261;
-  for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
-}
-// 오늘의 상자: 이벤트 중 + 오늘 하루 체크를 함 + 오늘 아직 안 열었음 + 남은 것이 있음(방 8칸 먼저, 다 채우면 옷)
+// 오늘의 상자(12/4 밤 사용자: "원하는 거 세 개 골라서 세 개 랜덤 뽑기"): 하루 체크를 한 날, 받을 수 있는 것(pool) 중 원하는 셋을 고르면
+// 그 셋을 섞어 하나가 나온다. 고른 셋은 그날 고정(닫았다 열어도 다시 못 고름). 남은 게 셋 이하면 고르기 없이 바로 섞기
+//   pool = 이벤트 중 크리스마스 소품(방을 다 채운 뒤엔 크리스마스 옷) + 자리 방식이면 방 물건
 export function boxToday(dogId, today = todayKey()) {
   const r = getRoom(dogId);
   const ev = eventOn(today);
   if (!(ev || slotsOn()) || !checkedOn(dogId, today)) return null;
-  if (r.box?.day === today) return r.box.got ? null : r.box;
+  if (r.box?.day === today && r.box.cands?.length) return r.box.got ? null : r.box;
   const notOwn = (list) => list.map((i) => i.id).filter((id) => !r.own.includes(id));
-  let left = ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : [];
-  if (!left.length && slotsOn()) left = notOwn(DECOR.filter((d) => d.cat !== "xmas")); // 1월부터(1.0.4): 하루 체크 한 번 = 방 물건 하나
-  if (!left.length) return null;
-  const rnd = seeded(`${dogId}|${today}`);
-  for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
-  return { day: today, cands: left.slice(0, 3), got: "" };
+  const pool = [...(ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : []), ...(slotsOn() ? notOwn(DECOR.filter((d) => d.cat !== "xmas")) : [])];
+  if (!pool.length) return null;
+  return { day: today, pool, cands: pool.length <= 3 ? pool : [], got: "" };
 }
-// 상자 하나 열기 → 셋 중 하나(각각 같은 확률). 같은 날 두 번 열 수 없다
+// 고른 셋 저장(받을 수 있는 것 중 서로 다른 셋, 남은 게 적으면 전부)
+export function chooseBox(dogId, ids, today = todayKey()) {
+  const b = boxToday(dogId, today);
+  if (!b || b.cands.length) return b;
+  const pick = [...new Set(ids)].filter((id) => b.pool.includes(id));
+  if (pick.length !== Math.min(3, b.pool.length)) return null;
+  setRoom(dogId, { box: { day: today, cands: pick, got: "" } });
+  return getRoom(dogId).box;
+}
+// 상자 하나 열기 → 고른 셋 중 하나(각각 같은 확률). 같은 날 두 번 열 수 없다
 export function openBox(dogId, today = todayKey(), rnd = Math.random) {
   const b = boxToday(dogId, today);
-  if (!b) return null;
+  if (!b?.cands.length) return null;
   const got = b.cands[Math.floor(rnd() * b.cands.length)];
   const r = getRoom(dogId);
   const own = [...new Set([...r.own, got])];
   const done = ITEMS.every((i) => own.includes(i.id));
   const place = decorOf(got) && r.place ? autoPlace(r.place, got) : r.place; // 받은 물건은 맞는 빈자리에 바로 놓기
-  save(dogId, { ...r, own, place, box: { ...b, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
+  save(dogId, { ...r, own, place, box: { day: today, cands: b.cands, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
   return got;
 }
 // 받은 세트 소품 보이기/숨기기(받은 것만)
@@ -222,7 +224,7 @@ export const DECOR = [
 ];
 export const decorOf = (id) => DECOR.find((d) => d.id === id) || null;
 // 12/4 밤 사용자 "추천대로, 내 계정엔 적용": 운영자 폰 먼저 → 1월 1.0.4에 SLOTS_OPEN = true(모두)
-export const SLOTS_OPEN = false;
+export const SLOTS_OPEN = true; // 12/4 밤 사용자: 1.0.3에 같이(1월 1.0.4 계획을 당김)
 export const slotsOn = () => SLOTS_OPEN || operator();
 // 처음 받는 방(추천 확정): 창문·방석·밥그릇 세 개, 나머지는 상자로 모으기
 export const FIRST_PLACE = { W1: "f-arch", M1: "d-cushion", F1: "d-bowls" };

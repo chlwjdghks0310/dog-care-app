@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
@@ -8,8 +8,8 @@ import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../servic
 
 // 방 꾸미기(12/3) — 비서 탭 강아지 뒤에 깔리는 방 + 오늘의 상자 + 꾸미기 + 완성 선물.
 // 자연스러움(사용자 12/3): 바닥 물건은 바닥에 닿은 그림자, 벽 물건은 벽 그림자·못, 벽·바닥 사이 걸레받이, 바닥 원근. iOS는 drop-shadow를 잘라서 그림자는 따로 그린다.
-const nameOf = (id) => itemOf(id)?.name || "";
-const imgOf = (id) => itemOf(id)?.img || "";
+const nameOf = (id) => (itemOf(id) || decorOf(id))?.name || "";
+const imgOf = (id) => (itemOf(id) || decorOf(id))?.img || "";
 const md = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 
 // 옷을 입었으면 그 영상으로. 산타 = 우리 아이 캐릭터는 산타 옷 영상이 있을 때만(없으면 평소 모습), 크리스마스 옷 9벌 = 기본 캐릭터가 입음
@@ -209,24 +209,39 @@ export function RoomBar({ dogId, room, onBox, onEdit }) {
 }
 
 // 오늘의 상자: 앞면 셋 → 섞기 → 하나 열기 → 방에 놓기
+const roomThing = (id) => decorOf(id)?.cat !== undefined && decorOf(id).cat !== "xmas";
+// 오늘의 상자(12/4 밤 사용자: "원하는 거 세 개 골라서 세 개 랜덤 뽑기"): 고르기 → 섞기 → 하나 열기. 고른 셋은 그날 고정
 export function BoxSheet({ dog, onClose, onPlaced }) {
-  const [box] = useState(() => boxToday(dog.id));
-  const [phase, setPhase] = useState("front");
+  const [box, setBox] = useState(() => boxToday(dog.id));
+  const [sel, setSel] = useState([]);
+  const [phase, setPhase] = useState(() => (box?.cands.length ? "ready" : "choose"));
   const [got, setGot] = useState("");
   if (!box) return null;
+  const need = Math.min(3, box.pool?.length || 3);
+  const toggle = (id) => { haptic(); setSel((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length < need ? [...v, id] : v)); };
+  const lock = () => { const b = chooseBox(dog.id, sel); if (!b) return; setBox(b); setPhase("shuffled"); haptic(); };
   const open = () => { const g = openBox(dog.id); if (!g) return onClose(); setGot(g); setPhase("got"); hapticSuccess(); trackAct("room"); };
+  const groups = phase === "choose" ? [["크리스마스", box.pool.filter((id) => !roomThing(id))], ["방 물건", box.pool.filter(roomThing)]].filter(([, l]) => l.length) : [];
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && phase !== "got" && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="오늘의 상자">
         <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={() => (phase === "got" ? onPlaced(got) : onClose())}>✕</button><div className="es-title">🎁 오늘의 상자</div><span style={{ width: 36 }} /></div>
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
-          {phase === "front" && <>
-            <p className="subtle rm-p">이 중 하나가 들어 있어요. 섞은 뒤 하나를 골라요. 꽝은 없어요(셋 다 같은 확률).</p>
+          {phase === "choose" && <>
+            <p className="subtle rm-p">갖고 싶은 것 {need}개를 골라요. 그중 하나가 상자에서 나와요.</p>
+            {groups.map(([title, list]) => <div key={title} className="rm-group">
+              <div className="rm-gt">{title}</div>
+              <div className="rm-grid">{list.map((id) => { const on = sel.includes(id); return <button key={id} type="button" className={`rm-tile${on ? " on" : ""}`} aria-pressed={on} disabled={!on && sel.length >= need} onClick={() => toggle(id)}>{on && <span className="rm-lk rm-num">{sel.indexOf(id) + 1}</span>}<img src={imgOf(id)} alt="" />{nameOf(id)}</button>; })}</div>
+            </div>)}
+            <div className="rm-pickbar"><button type="button" className="btn-primary" disabled={sel.length < need} onClick={lock}>{sel.length < need ? `${sel.length} / ${need} 골랐어요` : "이 셋으로 섞기"}</button></div>
+          </>}
+          {phase === "ready" && <>
+            <p className="subtle rm-p">{box.cands.length < 3 ? "남은 건 이것뿐이에요. 섞어서 하나를 열어요." : "오늘 고른 셋이에요. 섞어서 하나를 열어요."}</p>
             <div className="rm-grid">{box.cands.map((id) => <div key={id} className="rm-tile"><img src={imgOf(id)} alt="" />{nameOf(id)}</div>)}</div>
             <button type="button" className="btn-primary" onClick={() => (haptic(), setPhase("shuffled"))}>섞기</button>
           </>}
           {phase === "shuffled" && <>
-            <p className="subtle rm-p">하나를 눌러 열어요.</p>
+            <p className="subtle rm-p">섞었어요! 하나를 눌러 열어요.</p>
             <div className="rm-grid">{box.cands.map((_, i) => <button key={i} type="button" className="rm-tile rm-closed" onClick={open} aria-label={`상자 ${i + 1} 열기`}><span className="rm-giftbox" aria-hidden="true">🎁</span>상자 {i + 1}</button>)}</div>
           </>}
           {phase === "got" && <>

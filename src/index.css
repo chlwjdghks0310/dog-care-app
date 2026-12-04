@@ -2407,6 +2407,11 @@ input[type="time"], select { min-height: 36px; }
 .rm-sheet .es-scroll { gap: 12px; }
 .rm-sheet .es-scroll > * { flex-shrink: 0; }
 .rm-p { margin: 0; }
+.rm-group { display: grid; gap: 6px; }
+.rm-gt { font-size: 13px; font-weight: 700; color: var(--text-soft, var(--text)); }
+.rm-tile:disabled { opacity: 0.45; }
+.rm-num { background: var(--accent, #2f7de1); color: #fff; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; }
+.rm-pickbar { position: sticky; bottom: 0; padding: 8px 0 2px; background: linear-gradient(transparent, var(--surface) 30%); }
 .rm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .rm-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-height: 96px; padding: 8px 6px; border: 2px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; text-align: center; line-height: 1.25; }
 .rm-tile img { width: 100%; height: 54px; object-fit: contain; }
