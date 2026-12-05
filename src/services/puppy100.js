@@ -109,3 +109,15 @@ export function stampLog(dogId) {
   for (const d of [...new Set(STEPS.map((s) => getProgress(dogId)[s.id]?.d).filter(Boolean))]) byDate.set(d, stampsOn(dogId, d));
   return [...byDate.entries()].filter(([, items]) => items.length).sort((a, b) => b[0].localeCompare(a[0])).map(([date, items]) => ({ date, items }));
 }
+
+// 비서 탭 퍼피 띠 자리를 월령별 가이드로 바꿀지(components/PuppyCard). 12/5: 100일을 마쳤거나 퍼피가 아니면
+// 12/5 저녁 사용자(추천안): 1살이 넘었거나 훈련을 2주 넘게 쉬어도 가이드로 — 퍼피 훈련은 케어 탭 띠에서 이어 하기(다시 하면 비서 탭에도 돌아옴)
+export const PUPPY_IDLE_DAYS = 14;
+export function guideStripShown(dog, today = todayKey()) {
+  if (!dog.birthDate) return false;
+  const st = eligible(dog, today) ? state(dog.id, today) : null;
+  if (!st || (st.finished && !st.doneToday)) return true;
+  if (st.doneToday) return false;
+  const grown = calculateAge(dog.birthDate, new Date(`${today}T00:00:00`)).ageInMonths >= 12;
+  return grown || (st.started && st.idleDays >= PUPPY_IDLE_DAYS);
+}

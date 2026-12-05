@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import Ico from "./Ico";
 import { OUT_NOTE, STEPS } from "../data/puppy100";
-import { eligible, state, finishTest, retryWeek, passLine } from "../services/puppy100";
+import { eligible, state, finishTest, retryWeek, passLine, guideStripShown } from "../services/puppy100";
 import { trackAct } from "../services/analytics";
 import { todayKey } from "../utils/date";
 import { getStage } from "../services/stageGuide";
@@ -11,14 +11,11 @@ import { getStage } from "../services/stageGuide";
 // 왜: 카드 한 장이 450~500px라 강아지가 줄고 입력창이 밀렸음. Zigzag·Pupford·Dogo도 홈엔 한 줄(Today's lessons 0/3·Continue Training·33%)만 둔다.
 // 12/5(사용자): 100일이 끝났거나(졸업한 날은 졸업 띠 그대로) 퍼피가 아니면 같은 자리에 월령별 가이드 띠
 // 비서 탭 말풍선 아래 "○○ 가이드 ›" 칩은 이 띠가 가이드일 때 뺀다(같은 입구 두 개, 12/5 사용자)
-export function guideStripShown(dog, today = todayKey()) {
-  if (!dog.birthDate) return false;
-  const st = eligible(dog, today) ? state(dog.id, today) : null;
-  return !st || (st.finished && !st.doneToday);
-}
+export { guideStripShown } from "../services/puppy100";
 export default function PuppyCard({ dog, onOpen, onOpenGuide }) {
   const today = todayKey();
-  if (guideStripShown(dog, today)) return <GuideStrip dog={dog} onOpen={onOpenGuide} />;
+  // 비서 탭(onOpenGuide 있음)만 가이드로 바꾼다. 케어 탭은 퍼피 띠 그대로(이어 하기 입구)
+  if (onOpenGuide && guideStripShown(dog, today)) return <GuideStrip dog={dog} onOpen={onOpenGuide} />;
   const st = eligible(dog, today) ? state(dog.id, today) : null;
   if (!st) return null;
   return (

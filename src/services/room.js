@@ -96,12 +96,14 @@ export const RUGS = [
 const all = () => readJSON(KEY, {});
 // 12/5 사용자: 처음 방 = 하늘 줄무늬 + 밝은 오크. 소품은 다섯 개를 주되 창문·방석·밥그릇만 놓고, 몬스테라·장난감 바구니는 꾸미기에서 꺼내 쓰게(뭐가 있는지 보게)
 export const STARTER_GIFTS = ["f-plant", "d-toys"];
-const blank = () => ({ own: [...START, ...STARTER_GIFTS], wall: "stripe", floor: "light", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
+const blank = () => ({ own: [...START, ...STARTER_GIFTS], seen: [...START, ...Object.values(FIRST_PLACE)], wall: "stripe", floor: "light", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
 export function getRoom(dogId) {
   const r = all()[dogId];
-  const room = r ? { ...blank(), ...r } : blank();
+  // seen = 꾸미기를 연 때까지 받은 것(꾸미기 단추 점 = 그 뒤 새로 받은 수). 예전 방은 지금 가진 걸 다 본 것으로
+  const room = r ? { ...blank(), seen: [...(r.own || []), ...START, ...Object.values(FIRST_PLACE)], ...r } : blank();
   // 12/4 사용자: 운영자 폰(운영자 계정 로그인 또는 "통계에서 빼기"를 켠 기기)은 소품·옷을 전부 연 채로
   if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id), ...DECOR.map((d) => d.id)])];
+  if (insider() && !r?.seen) room.seen = [...room.own];
   if (slotsOn()) {
     room.own = [...new Set([...room.own, ...Object.values(FIRST_PLACE)])];
     if (!room.place) room.place = defaultPlace(room);
@@ -245,8 +247,25 @@ export function defaultPlace(room) {
 // 받은 물건을 맞는 빈자리에(없으면 그대로 — 꾸미기에서 직접 놓기)
 export function autoPlace(place, id) {
   const it = decorOf(id);
-  const free = SLOTS.find((sl) => fitsSlot(it, sl) && !place[sl.id] && !blockedSlots(place)[sl.id]);
+  const hides = (sl) => (it?.tall || it?.h >= 1) && Boolean(place[{ B1: "W1", B2: "W4" }[sl.id]]); // 키 큰 물건이 이미 건 벽 물건을 가리는 자리는 피함(12/5 몬스테라가 창문을 가렸음)
+  const free = SLOTS.find((sl) => fitsSlot(it, sl) && !place[sl.id] && !blockedSlots(place)[sl.id] && !hides(sl));
   return free ? { ...place, [free.id]: id } : place;
+}
+// 12/5 저녁 사용자(시안 A): 꾸미기 맨 위 "꺼내 쓸 수 있는 물건" = 갖고 있는데 방에 안 놓은 것(크리스마스 소품 포함 전부)
+export const storedOf = (room) => DECOR.filter((d) => room.own.includes(d.id) && !Object.values(room.place || {}).includes(d.id)).map((d) => d.id);
+// 꾸미기 단추 주황 점: 꾸미기를 연 뒤 새로 받은 수(안 열고 다음 날 또 받으면 쌓임), 꾸미기를 열면 0
+export const freshOf = (room) => room.own.filter((id) => !room.seen.includes(id));
+export function markSeen(dogId) {
+  const r = getRoom(dogId);
+  if (freshOf(r).length) setRoom(dogId, { seen: [...r.own] });
+}
+// 꺼내기 = 맞는 빈자리에 놓기. 놓은 자리 id(빈자리가 없으면 "")
+export function takeOut(dogId, id) {
+  const r = getRoom(dogId);
+  const next = autoPlace(r.place || {}, id);
+  const sid = Object.keys(next).find((k) => next[k] === id && r.place?.[k] !== id) || "";
+  if (sid) setPlace(dogId, sid, id);
+  return sid;
 }
 // 자리에 놓기(id "" = 비우기). 같은 물건이 다른 자리에 있으면 옮김. 받은 것·맞는 자리만. 되돌리기용으로 전 자리를 돌려줌
 export function setPlace(dogId, slotId, id) {

@@ -24,6 +24,15 @@ let r = R.getRoom("d1");
 assert.deepEqual(r.own, ["wall", "floor", "f-plant", "d-toys", "f-arch", "d-cushion", "d-bowls"], "처음엔 벽·바닥 + 소품 5개(12/5)");
 assert.equal(r.wall, "stripe", "새 방 기본 벽 = 하늘 줄무늬(12/5)");
 assert.ok(!Object.values(r.place).includes("f-plant") && !Object.values(r.place).includes("d-toys"), "몬스테라·바구니는 받기만, 꺼내 쓰기(12/5)");
+assert.deepEqual(R.storedOf(r).sort(), ["d-toys", "f-plant"], "꺼내 쓸 물건 = 처음 선물 둘");
+assert.deepEqual(R.freshOf(r).sort(), ["d-toys", "f-plant"], "처음엔 점 2");
+const sid = R.takeOut("d1", "f-plant");
+assert.ok(sid && R.getRoom("d1").place[sid] === "f-plant", "꺼내면 맞는 빈자리에");
+assert.notEqual(sid, "B1", "아치 창문(W1)을 가리는 자리는 피함");
+assert.deepEqual(R.storedOf(R.getRoom("d1")), ["d-toys"]);
+R.setPlace("d1", sid, ""); // 되돌리기
+R.markSeen("d1");
+assert.equal(R.freshOf(R.getRoom("d1")).length, 0, "꾸미기를 열면 점 0");
 assert.equal(R.boxToday("d1", "2026-12-12"), null, "체크 안 한 날은 상자 없음");
 check("2026-12-12");
 const b = R.boxToday("d1", "2026-12-12");
@@ -40,12 +49,15 @@ assert.equal(R.chooseBox("d1", b.pool.slice(0, 3), "2026-12-12").cands[0], mine[
 const got = R.openBox("d1", "2026-12-12", () => 0.99);
 assert.equal(got, mine[2], "고른 셋 중 하나");
 assert.equal(R.openBox("d1", "2026-12-12"), null, "같은 날 두 번 못 엶");
+assert.deepEqual(R.freshOf(R.getRoom("d1")), [got], "새로 받으면 점 1");
 assert.equal(R.boxToday("d1", "2026-12-12"), null);
 
 const room = (id) => R.decorOf(id) && R.decorOf(id).cat !== "xmas";
 const xm = (x) => x.pool.filter((id) => !room(id)); // 크리스마스 쪽만 골라 시험
 const draw = (d) => { check(d); const x = R.boxToday("d1", d); if (!x.cands.length) { const l = xm(x); R.chooseBox("d1", [...l, ...x.pool.filter(room)].slice(0, 3), d); } return R.openBox("d1", d, () => 0); };
 for (const d of ["2026-12-13", "2026-12-15", "2026-12-16"]) assert.ok(draw(d));
+assert.equal(R.freshOf(R.getRoom("d1")).length, 4, "안 열고 다음 날 또 받으면 쌓임");
+R.markSeen("d1");
 for (const d of ["2026-12-20", "2026-12-24"]) assert.ok(draw(d));
 r = R.getRoom("d1");
 assert.ok(R.isDone(r), "서로 다른 날 6번 → 8/8");
@@ -85,6 +97,8 @@ for (const w of R.WALLS) assert.ok(typeof w.rail === "number" && w.tone, `벽 ${
 for (const i of R.ITEMS.filter((x) => x.slot === "deco" || x.slot === "prop")) assert.ok(i.at?.on, `소품 ${i.id} 자리 규칙(at)`);
 // 12/4 밤 자리 방식(운영자 폰 먼저): 자리 11칸, 맞는 것만, 같은 물건 한 곳, 키 큰 가구는 같은 쪽 큰 벽을 가림
 assert.equal(R.slotsOn(), true, "12/4 밤 모두에게 켬");
+localStorage.setItem("dogcare-room-v1", JSON.stringify({ ...JSON.parse(localStorage.getItem("dogcare-room-v1")), old: { own: ["wall", "floor", "tree"], wall: "wall", floor: "floor", rug: "rug", hide: [] } }));
+assert.equal(R.freshOf(R.getRoom("old")).length, 0, "예전 방(저장값에 seen 없음)은 점 없음");
 let s1 = R.getRoom("s1");
 assert.deepEqual(Object.keys(s1.place).sort(), ["F1", "M1", "W1"], "처음 방 = 창문·방석·밥그릇");
 assert.deepEqual(Object.keys(R.defaultPlace({ own: R.ITEMS.map((i) => i.id), hide: [] })).sort(), ["B1", "C1", "F1", "F2", "M1", "W1", "W3", "W4"], "크리스마스 소품을 받았으면 그 자리도");

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
+import { josa } from "../utils/text";
 import { trackAct } from "../services/analytics";
 import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../services/character";
 
@@ -198,12 +199,13 @@ export function RoomBar({ dogId, room, onBox, onEdit }) {
   const { n, total } = mine ? { n: decor.filter((d) => room.own.includes(d.id)).length, total: decor.length } : done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
   const label = mine ? "우리 아이 방" : done ? "크리스마스 옷장" : "크리스마스 방";
   const box = boxToday(dogId);
+  const fresh = freshOf(room).length;
   return (
     <div className="rm-bar">
       <button type="button" className="rm-badge" onClick={onEdit} aria-label={`${label} ${n}/${total}, 꾸미기`}>
         <span>{label} {n}/{total}</span><span className="rm-prog"><i style={{ width: `${(n / total) * 100}%` }} /></span>
       </button>
-      {box ? <button type="button" className="rm-gift" onClick={onBox}>🎁 오늘의 상자</button> : <button type="button" className="rm-edit" onClick={onEdit}>꾸미기</button>}
+      {box ? <button type="button" className="rm-gift" onClick={onBox}>🎁 오늘의 상자</button> : <button type="button" className="rm-edit" onClick={onEdit} aria-label={fresh ? `꾸미기, 새로 받은 것 ${fresh}개` : undefined}>꾸미기{fresh > 0 && <span className="rm-dot" aria-hidden="true">{fresh}</span>}</button>}
     </div>
   );
 }
@@ -265,6 +267,8 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const [tab, setTab] = useState(slotMode ? "slot" : "wall");
   const [pick, setPick] = useState("");
   useEffect(() => trackAct("room_edit"), []);
+  const [fresh] = useState(() => freshOf(getRoom(dog.id))); // 연 순간 새로 받은 것(그 칸에 "새로") → 열었으니 점은 지움
+  useEffect(() => markSeen(dog.id), [dog.id]);
   const done = isDone(room);
   const lockTile = (id, key) => <div key={key || id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={imgOf(id)} alt="" />하루 체크로 받기</div>;
   const choose = (list, field, lockXmas) => list.map((w) => (lockXmas && w.xmas && !room.own.includes(w.id) ? lockTile(w.id, w.id)
@@ -286,6 +290,7 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
           <div className={`rm-preview${slotMode ? " big" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} onPick={(id) => { setPick(id); haptic(); }}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
           <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{name}</button>)}</div>
           <div className="rm-grid">
+            {tab === "slot" && <Stored dogId={dog.id} room={room} fresh={fresh} />}
             {tab === "slot" && <SlotTray dogId={dog.id} room={room} pick={pick} />}
             {tab === "rug" && choose(RUGS, "rug", true)}
             {tab === "wall" && choose(WALLS, "wall", true)}
@@ -311,6 +316,28 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
       </div>
     </div>,
     document.body,
+  );
+}
+// 12/5 저녁 사용자(시안 A): 갖고 있는데 안 놓은 물건을 꾸미기 맨 위에 — 누르면 맞는 빈자리에 바로(되돌리기)
+function Stored({ dogId, room, fresh }) {
+  const ids = storedOf(room);
+  if (!ids.length) return null;
+  const put = (id) => {
+    const sid = takeOut(dogId, id);
+    haptic();
+    if (sid) toast(`${josa(decorOf(id).name, "을", "를")} 놓았어요`, { ico: "house", action: "되돌리기", onAction: () => setPlace(dogId, sid, "") });
+    else toast("맞는 빈자리가 없어요 · 위 방에서 + 자리를 눌러 바꿔요", { ico: "house" });
+  };
+  return (
+    <div className="rm-stored rm-span">
+      <div className="rm-st-h">꺼내 쓸 수 있는 물건 {ids.length}개<small>누르면 빈자리에 바로 놓여요</small></div>
+      <div className="rm-st-row">{ids.map((id) => (
+        <button key={id} type="button" className="rm-st" onClick={() => put(id)}>
+          <img src={decorOf(id).img} alt="" />
+          <span><b>{decorOf(id).name}</b>{fresh.includes(id) ? <i className="rm-st-new">새로</i> : <em>눌러서 놓기</em>}</span>
+        </button>))}
+      </div>
+    </div>
   );
 }
 function SlotTray({ dogId, room, pick }) {

@@ -108,4 +108,17 @@ assert.equal(P.eligible(dog, day(0)), true);
 P.mark("old", "w1-1", "done", day(0));
 assert.equal(P.eligible({ id: "old", birthDate: "2020-01-01" }, day(0)), true);
 
+// 12/5 저녁: 비서 탭 퍼피 띠 → 월령별 가이드 전환
+const G = (d, t) => P.guideStripShown(d, t);
+assert.equal(G({ id: "g0", birthDate: "2026-07-01" }, "2026-11-01"), false, "어린 강아지, 아직 시작 전 = 퍼피 띠(시작 권유)");
+assert.equal(G({ id: "g1" }, "2026-11-01"), false, "생일 없으면 가이드 없음");
+assert.equal(G({ id: "g2", birthDate: "2025-01-01" }, "2026-11-01"), true, "1살 넘고 시작 안 함 = 가이드");
+P.mark("g3", "w1-1", "done", "2026-10-01");
+assert.equal(G({ id: "g3", birthDate: "2026-07-01" }, "2026-10-10"), false, "쉰 지 9일 = 퍼피 띠");
+assert.equal(G({ id: "g3", birthDate: "2026-07-01" }, "2026-10-15"), true, "2주 쉬면 가이드");
+P.mark("g3", "w1-2", "done", "2026-10-15");
+assert.equal(G({ id: "g3", birthDate: "2026-07-01" }, "2026-10-15"), false, "다시 하면 그날은 퍼피 띠");
+P.mark("g4", "w1-1", "done", "2026-11-01");
+assert.equal(G({ id: "g4", birthDate: "2025-10-01" }, "2026-11-02"), true, "훈련 중이어도 1살 넘으면 가이드(케어 탭에서 이어 하기)");
+
 console.log("퍼피 100일 OK");
