@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Empty from "../components/Empty";
 import Ico from "../components/Ico";
 import { isNative } from "../services/native";
 import { GUIDE_AREAS, GUIDE_CARDS, LATER_STAGES } from "../data/stageGuide";
-import { STAGES, getStage, getFit, stageRangeLabel, cardsOfStage, markGuideRead } from "../services/stageGuide";
+import { STAGES, getStage, getFit, stageRangeLabel, cardsOfStage } from "../services/stageGuide";
 import { formatAge } from "../utils/age";
 import { isEmergency } from "../services/infoSearch";
 import { trackAct } from "../services/analytics";
@@ -15,17 +15,7 @@ export default function StageGuide({ dog, onBack }) {
   const st = useMemo(() => getStage(dog), [dog]);
   const [view, setView] = useState(st.id); // 보고 있는 시기(기본 = 지금 시기)
   const [area, setArea] = useState("all");
-  // 비서 말풍선 "오늘의 팁"으로 들어오면 그 카드를 펼쳐 둔다(12/5, Main이 sessionStorage에 적고 여기서 한 번 읽음)
-  const [open, setOpen] = useState(() => sessionStorage.getItem("dogcare-guide-focus"));
-  // 지우는 건 화면을 닫을 때 — 탭을 열면 App이 화면을 한 번 더 새로 그려서(visit 키) 열자마자 지우면 두 번째 화면이 못 읽는다
-  useEffect(() => {
-    if (open) {
-      markGuideRead(dog.id, open);
-      trackAct("guide");
-      document.getElementById(`gc-${open}`)?.scrollIntoView({ block: "start" });
-    }
-    return () => sessionStorage.removeItem("dogcare-guide-focus");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 처음 한 번만
+  const [open, setOpen] = useState(null);
   const viewing = STAGES[view - 1];
   const isNow = view === st.id;
   const fit = useMemo(() => (isNow ? getFit(dog, st) : []), [dog, st, isNow]);
@@ -106,7 +96,7 @@ export default function StageGuide({ dog, onBack }) {
       {shown.length > 0 ? (
         <div className="rec-list">
           {shown.map((c) => (
-            <GuideCard key={c.id} card={c} area={areaOf(c.area)} open={open === c.id} onToggle={() => { setOpen(open === c.id ? null : c.id); if (open !== c.id) (trackAct("guide"), markGuideRead(dog.id, c.id)); }} />
+            <GuideCard key={c.id} card={c} area={areaOf(c.area)} open={open === c.id} onToggle={() => { setOpen(open === c.id ? null : c.id); if (open !== c.id) trackAct("guide"); }} />
           ))}
         </div>
       ) : later ? (
@@ -128,7 +118,7 @@ export default function StageGuide({ dog, onBack }) {
 
 function GuideCard({ card, area, open, onToggle }) {
   return (
-    <article id={`gc-${card.id}`} className={`card mg-card${open ? " open" : ""}`}>
+    <article className={`card mg-card${open ? " open" : ""}`}>
       <button type="button" className="mg-card-head" aria-expanded={open} onClick={onToggle}>
         <span className="mg-card-ico"><Ico name={area.ico} size={22} /></span>
         <span className="mg-card-text">
