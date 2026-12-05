@@ -63,6 +63,11 @@ export const closetOf = (room) => ({ n: (isDone(room) ? 1 : 0) + CLOTHES.filter(
 // top = 그림 맨 위 줄 색(홈 화면 앱 시계 줄을 이 색으로 칠해 방과 이어지게) · tone = 이 벽에 어울리는 단추 색(말풍선 아래 고르기 단추) · 그림은 위로 늘린 것(점검/도구/room-wall-extend.py, v=2)
 export const WALLS = [
   { id: "wall", name: "크랜베리", img: "/room/wall-cranberry.webp?v=2", xmas: true, rail: 0.277, tone: "#b8323a", top: "#ded1bc" },
+  // 12/5 사용자: 새 방 기본 벽 = 줄무늬(서리 블루에서 눈을 빼고 멍케어 색으로), 색만 바꾼 네 장을 모두 처음부터. 그림 scripts/room-art.mjs set7·set8 → 점검/방-벽-원본/wall-mc-* → room-wall-extend.py
+  { id: "stripe", name: "하늘 줄무늬", img: "/room/wall-mc-stripe.webp", rail: 0.318, tone: "#4a72a3", top: "#d4d6d6" },
+  { id: "stripe-mint", name: "민트 줄무늬", img: "/room/wall-mc-stripe-mint.webp", rail: 0.318, tone: "#3f7a68", top: "#daded8" },
+  { id: "stripe-peach", name: "살구 줄무늬", img: "/room/wall-mc-stripe-peach.webp", rail: 0.318, tone: "#a85a3a", top: "#e5d9ce" },
+  { id: "stripe-lilac", name: "라벤더 줄무늬", img: "/room/wall-mc-stripe-lilac.webp", rail: 0.318, tone: "#635a9e", top: "#dcd8da" },
   { id: "sage", name: "세이지", img: "/room/wall-sage.webp?v=2", rail: 0.25, tone: "#5c7a52", top: "#e6dbc6" },
   { id: "forest", name: "포레스트", img: "/room/wall-forest.webp?v=2", rail: 0.272, tone: "#3c6a48", top: "#decfb7" },
   { id: "navy", name: "네이비", img: "/room/wall-navy.webp?v=2", rail: 0.291, tone: "#34507a", top: "#dad1c1" },
@@ -89,7 +94,9 @@ export const RUGS = [
 ];
 
 const all = () => readJSON(KEY, {});
-const blank = () => ({ own: [...START], wall: "wall", floor: "floor", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
+// 12/5 사용자: 처음 방 = 하늘 줄무늬 + 밝은 오크. 소품은 다섯 개를 주되 창문·방석·밥그릇만 놓고, 몬스테라·장난감 바구니는 꾸미기에서 꺼내 쓰게(뭐가 있는지 보게)
+export const STARTER_GIFTS = ["f-plant", "d-toys"];
+const blank = () => ({ own: [...START, ...STARTER_GIFTS], wall: "stripe", floor: "light", rug: "rug", hide: [], outfit: "", box: null, doneAt: "", doneSeen: false, hidden: false });
 export function getRoom(dogId) {
   const r = all()[dogId];
   const room = r ? { ...blank(), ...r } : blank();

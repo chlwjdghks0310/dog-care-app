@@ -6,6 +6,7 @@ import { useHelpTip } from "../components/HelpTip";
 import { getProgress as getPuppyProgress, setHidden as setPuppyHidden } from "../services/puppy100";
 import { timeLabel } from "../components/EventSheet";
 import { createPortal } from "react-dom";
+import Onboarding, { ONB_V2_OPEN } from "./Onboarding";
 import { calculateAge, formatAge } from "../utils/age";
 import { formatKoreanDate, toDateKey, todayKey, addDays } from "../utils/date";
 import { addWeightRecord, getLatestWeightRecord } from "../services/weightLog";
@@ -79,6 +80,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
   // 운영자(analytics_admins)면 설정 맨 위 묶음에 "이용 통계" 행을 보여 준다(11/11: 푸터 작은 글자로만 있어서 못 찾음)
   const [admin, setAdmin] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [onbPreview, setOnbPreview] = useState(false); // 운영자: 첫날 화면 v2 미리 보기(12/5 사용자 — 저장 안 함)
   const [trackOff, setTrackOff] = useState(isTrackingOff);
   useEffect(() => {
     const check = (st) => (st.user && supabase ? supabase.rpc("is_analytics_admin").then(({ data }) => setAdmin(data === true)).catch(() => setAdmin(false)) : setAdmin(false));
@@ -373,6 +375,12 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
               {admin && <SettingsRow ico="chart" title="이용 통계" sub="운영자만 보여요 · 유입·로그인·다시 온 사람·의견" badge="운영자" onClick={() => setStatsOpen(true)} />}
               {admin && <SettingsRow ico="eye" title="이 기기는 통계에서 빼기" sub="내가 열고 쓰는 건 사용자 수에 안 들어가요(기기마다 따로 켜야 해요)" right={<input type="checkbox" role="switch" className="switch" checked={trackOff} onChange={(e) => (setTrackingOff(e.target.checked), setTrackOff(e.target.checked))} aria-label="이 기기는 통계에서 빼기" />} />}
             </SettingsGroup>
+            {(admin || localStorage.getItem("dogcare-operator-v1") === "1") && (
+              <SettingsGroup title="운영자 시험">
+                <SettingsRow ico="house" title="첫날 화면 미리 보기" sub={`새 첫날 화면(방 안에서 묻기)${ONB_V2_OPEN ? " · 모두에게 열림" : " · 아직 나만"} — 끝까지 해도 강아지는 저장 안 돼요`} badge="운영자" onClick={() => setOnbPreview(true)} />
+              </SettingsGroup>
+            )}
+            {onbPreview && createPortal(<div className="onb-preview"><Onboarding preview onRegistered={() => setOnbPreview(false)} /></div>, document.body)}
             {statsOpen && (
               <Suspense fallback={null}>
                 <StatsDashboard onClose={() => setStatsOpen(false)} />

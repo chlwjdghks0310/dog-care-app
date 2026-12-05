@@ -2556,6 +2556,8 @@ input[type="time"], select { min-height: 36px; }
 .rm-hint { grid-column: 1 / -1; margin: 2px 2px 0; font-size: 14px; color: var(--soft); }
 .rm-hint b { color: var(--text); }
 
+/* 운영자 미리 보기: 설정 위에 화면 전체 */
+.onb-preview { position: fixed; inset: 0; z-index: 2000; background: #cfd8e0; }
 /* ── 첫날 3화면 v2(12/5): 방 안에서 아이가 묻는다 — 앱 색(파랑) + 서리 블루 벽 ── */
 .onb2 { position: relative; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #cfd8e0; }
 .onb2-scene { position: absolute; inset: 0; z-index: 0; }

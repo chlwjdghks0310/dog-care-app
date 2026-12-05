@@ -21,12 +21,14 @@ const checks = {};
 const check = (d) => { checks[d] = { status: "usual" }; localStorage.setItem("dogcare-daily-check-v1", JSON.stringify({ d1: checks })); };
 
 let r = R.getRoom("d1");
-assert.deepEqual(r.own, ["wall", "floor", "f-arch", "d-cushion", "d-bowls"], "처음엔 벽·바닥 + 처음 방 물건 3개");
+assert.deepEqual(r.own, ["wall", "floor", "f-plant", "d-toys", "f-arch", "d-cushion", "d-bowls"], "처음엔 벽·바닥 + 소품 5개(12/5)");
+assert.equal(r.wall, "stripe", "새 방 기본 벽 = 하늘 줄무늬(12/5)");
+assert.ok(!Object.values(r.place).includes("f-plant") && !Object.values(r.place).includes("d-toys"), "몬스테라·바구니는 받기만, 꺼내 쓰기(12/5)");
 assert.equal(R.boxToday("d1", "2026-12-12"), null, "체크 안 한 날은 상자 없음");
 check("2026-12-12");
 const b = R.boxToday("d1", "2026-12-12");
 assert.equal(b.cands.length, 0, "고르기 전엔 빈 셋");
-const nDecor = R.DECOR.filter((d) => d.cat !== "xmas").length - Object.keys(R.FIRST_PLACE).length;
+const nDecor = R.DECOR.filter((d) => d.cat !== "xmas").length - Object.keys(R.FIRST_PLACE).length - R.STARTER_GIFTS.length;
 assert.equal(b.pool.length, 6 + nDecor, "크리스마스 소품 6개 + 아직 없는 방 물건 중에서");
 assert.equal(R.openBox("d1", "2026-12-12"), null, "고르기 전엔 못 엶");
 assert.equal(R.chooseBox("d1", [b.pool[0], b.pool[0], b.pool[1]], "2026-12-12"), null, "서로 다른 셋이어야");

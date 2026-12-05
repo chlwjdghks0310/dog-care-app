@@ -103,8 +103,23 @@ const SET6 = [
   ["f-arch", "3:4", `A tall arched window with a cream wooden frame and muntins, soft blue sky with a few white clouds outside, a small sage green plant pot on the sill, seen straight from the front as if set into the wall. ${PROP}`],
   ["d-tent", "1:1", `A cute small teepee tent for a dog in cream canvas with a sage green triangle bunting pattern, wooden poles crossing at the top, a fluffy round cushion visible inside the open door. ${PROP}`],
 ];
+// 12/5 사용자: 첫날·새 사용자 방 = 서리 블루 느낌 그대로, 눈만 빼고 '멍케어 메인 테마'(앱 파랑 #3676C6·연하늘 #F0F6FF·크림) — REFS=ws-frost 로 판넬·몰딩·빛을 그대로 두고 위 벽지만 바꾼다
+const KEEP = "Recreate the reference wall image exactly: same dusty blue painted wainscoting panels, same cream chair rail molding at the same height, same camera, lighting and 3D material quality. The ONLY change is the upper wallpaper, which must have no snowflakes at all:";
+const SET7 = [
+  ["ws-mc-plain", "3:2", `${KEEP} smooth soft warm white paint (#F7F4EE) with a barely visible hand-troweled texture, calm and bright.`],
+  ["ws-mc-dot", "3:2", `${KEEP} very pale sky blue wallpaper (#EAF2FC) with small evenly spaced soft white polka dots, light and airy.`],
+  ["ws-mc-paw", "3:2", `${KEEP} warm white wallpaper (#F8F5EF) with small, sparse, evenly spaced pale blue (#B9CCE6) dog paw print motifs, subtle and cute, not busy.`],
+  ["ws-mc-stripe", "3:2", `${KEEP} soft vertical stripe wallpaper: warm white (#F8F5EF) and very pale blue (#DDE8F6) stripes of equal width, gentle and clean.`],
+];
+// 12/5 사용자: 줄무늬를 기본 벽으로, 색만 바꿔 몇 개 더 기본으로 — REFS=ws-mc-stripe 로 같은 판넬·줄 폭·빛, 색만 바꾼다
+const RECOLOR = "Recreate the reference wall image exactly: same wainscoting panel shapes, same chair rail molding at the same height, same equal-width vertical stripes, same camera, lighting and 3D material quality. Change ONLY the colors:";
+const SET8 = [
+  ["ws-mc-stripe-mint", "3:2", `${RECOLOR} the lower panels are soft muted mint green (#8DB7A9), the stripes are warm white (#F8F5EF) and very pale mint (#DCEFE7). Fresh and calm.`],
+  ["ws-mc-stripe-peach", "3:2", `${RECOLOR} the lower panels are soft muted apricot peach (#D9A285), the stripes are warm white (#F8F5EF) and very pale peach (#FBE5D7). Warm and cozy.`],
+  ["ws-mc-stripe-lilac", "3:2", `${RECOLOR} the lower panels are soft muted lavender (#A39BC6), the stripes are warm white (#F8F5EF) and very pale lavender (#E9E5F6). Gentle and dreamy.`],
+];
 const want = (process.argv[2] || "AB").split("");
-const LIST = process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+const LIST = process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));
