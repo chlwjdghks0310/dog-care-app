@@ -402,7 +402,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           </div>,
           document.body
         )}
-      {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9: 말풍선과 자리 바꿈) */}
+      {/* 퍼피 첫 100일 "오늘의 5분" 띠 — 말풍선 위(사용자 결정 11/9). 100일이 끝났거나 퍼피가 아니면 같은 자리에 월령별 가이드 띠(12/5) */}
       {scene && (
         <div className="hr-scene" style={{ "--wall-top": sceneOf(room).top }}>
           <RoomScene room={room} fresh={fresh} full stage={stage} hop={hop}>
@@ -410,7 +410,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           </RoomScene>
         </div>
       )}
-      {!isChat && <PuppyCard dog={dog} onOpen={onOpenPuppy} />}
+      {!isChat && <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />}
       {scene && (
         <div ref={barRef} className="hr-bar">
           <RoomBar dogId={dog.id} room={room} onBox={() => setRoomSheet("box")} onEdit={() => setRoomSheet("edit")} />
