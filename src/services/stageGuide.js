@@ -126,3 +126,6 @@ export function cardsOfStage(view, st) {
   const has = new Set(own.map((c) => c.area));
   return [...own, ...GUIDE_CARDS.filter((c) => c.stage === 5 && CARRY.has(c.area) && !has.has(c.area))];
 }
+
+// 다음 시기까지 남은 때(12/5: "약 221주"처럼 읽기 어려워서) — 8주 미만은 주, 2년 미만은 개월, 그 위는 년
+export const untilText = (weeks) => (weeks < 8 ? `${weeks}주` : weeks < 104 ? `${Math.round(weeks / 4.345)}개월` : `${Math.round(weeks / 52.18)}년`);

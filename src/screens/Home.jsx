@@ -11,7 +11,7 @@ import { getFoodStock, stockLabel } from "../services/foodStock";
 import { getFeedingPlan } from "../data/feedingGuide";
 import { getFeedingSettings } from "../services/feedingSettings";
 import { calculateAge } from "../utils/age";
-import { getStage, getFit } from "../services/stageGuide";
+import { getStage, getFit, untilText } from "../services/stageGuide";
 import { getDay, clearDay, ITEMS } from "../services/dailyCheck";
 import { markCheckedIn } from "../services/routine";
 import { syncPushAlarms } from "../services/notifications";
@@ -92,7 +92,7 @@ export default function Home({ dog, onBack, onOpenFeeding, onOpenAlarms, onOpenG
           </span>
         )}
         <span className="care-guide-foot">
-          {stage.next && stage.weeksToNext !== null && <span className="faint">다음 · {stage.next.name}까지 약 {stage.weeksToNext >= 8 ? `${Math.round(stage.weeksToNext / 4.345)}개월` : `${stage.weeksToNext}주`}</span>}
+          {stage.next && stage.weeksToNext !== null && <span className="faint">다음 · {stage.next.name}까지 약 {untilText(stage.weeksToNext)}</span>}
           <span className="care-guide-go">간식·장난감·산책·건강 카드 보기 ›</span>
         </span>
       </button>

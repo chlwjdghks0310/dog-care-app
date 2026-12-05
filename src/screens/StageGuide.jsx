@@ -3,7 +3,7 @@ import Empty from "../components/Empty";
 import Ico from "../components/Ico";
 import { isNative } from "../services/native";
 import { GUIDE_AREAS, GUIDE_CARDS, LATER_STAGES } from "../data/stageGuide";
-import { STAGES, getStage, getFit, stageRangeLabel, cardsOfStage } from "../services/stageGuide";
+import { STAGES, getStage, getFit, stageRangeLabel, cardsOfStage, untilText } from "../services/stageGuide";
 import { formatAge } from "../utils/age";
 import { isEmergency } from "../services/infoSearch";
 import { trackAct } from "../services/analytics";
@@ -60,9 +60,9 @@ export default function StageGuide({ dog, onBack }) {
           </div>
         </div>
         {isNow && st.weeksToNext !== null && (
-          <div className="mg-progress" aria-label={`다음 시기까지 약 ${st.weeksToNext}주`}>
+          <div className="mg-progress" aria-label={`다음 시기까지 약 ${untilText(st.weeksToNext)}`}>
             <div className="mg-bar"><span style={{ width: `${Math.round(st.progress * 100)}%` }} /></div>
-            <span className="faint">{st.next ? `${st.next.name}까지 약 ${st.weeksToNext >= 8 ? `${Math.round(st.weeksToNext / 4.345)}개월` : `${st.weeksToNext}주`}` : ""}</span>
+            <span className="faint">{st.next ? `${st.next.name}까지 약 ${untilText(st.weeksToNext)}` : ""}</span>
           </div>
         )}
         {isNow && st.settle && (

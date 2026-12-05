@@ -5,7 +5,7 @@ import { OUT_NOTE, STEPS } from "../data/puppy100";
 import { eligible, state, finishTest, retryWeek, passLine, guideStripShown } from "../services/puppy100";
 import { trackAct } from "../services/analytics";
 import { todayKey } from "../utils/date";
-import { getStage } from "../services/stageGuide";
+import { getStage, untilText } from "../services/stageGuide";
 
 // 비서 탭 "오늘의 5분" 띠(퍼피 첫 100일). 홈에는 이 한 줄만 두고, 누르면 훈련 화면(screens/Puppy100)이 열린다(계획표 11/9 2장).
 // 왜: 카드 한 장이 450~500px라 강아지가 줄고 입력창이 밀렸음. Zigzag·Pupford·Dogo도 홈엔 한 줄(Today's lessons 0/3·Continue Training·33%)만 둔다.
@@ -40,7 +40,7 @@ function GuideStrip({ dog, onOpen }) {
     <button type="button" className="pc100-strip" onClick={onOpen} aria-label="월령별 가이드 열기">
       <span className="pc100-strip-ico" aria-hidden="true"><Ico name={g.ico} size={20} /></span>
       <span className="pc100-strip-body">
-        <span className="pc100-strip-sub">월령별 가이드{g.next && g.weeksToNext != null ? ` · ${g.next.short}까지 약 ${g.weeksToNext}주` : ""}</span>
+        <span className="pc100-strip-sub">월령별 가이드{g.next && g.weeksToNext != null ? ` · ${g.next.short}까지 약 ${untilText(g.weeksToNext)}` : ""}</span>
         <span className="pc100-strip-title">지금은 {g.name} · 챙길 것 보기</span>
       </span>
       <span className="pc100-strip-go">›</span>
