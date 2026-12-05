@@ -10,10 +10,17 @@ import { getStage } from "../services/stageGuide";
 // 비서 탭 "오늘의 5분" 띠(퍼피 첫 100일). 홈에는 이 한 줄만 두고, 누르면 훈련 화면(screens/Puppy100)이 열린다(계획표 11/9 2장).
 // 왜: 카드 한 장이 450~500px라 강아지가 줄고 입력창이 밀렸음. Zigzag·Pupford·Dogo도 홈엔 한 줄(Today's lessons 0/3·Continue Training·33%)만 둔다.
 // 12/5(사용자): 100일이 끝났거나(졸업한 날은 졸업 띠 그대로) 퍼피가 아니면 같은 자리에 월령별 가이드 띠
+// 비서 탭 말풍선 아래 "○○ 가이드 ›" 칩은 이 띠가 가이드일 때 뺀다(같은 입구 두 개, 12/5 사용자)
+export function guideStripShown(dog, today = todayKey()) {
+  if (!dog.birthDate) return false;
+  const st = eligible(dog, today) ? state(dog.id, today) : null;
+  return !st || (st.finished && !st.doneToday);
+}
 export default function PuppyCard({ dog, onOpen, onOpenGuide }) {
   const today = todayKey();
+  if (guideStripShown(dog, today)) return <GuideStrip dog={dog} onOpen={onOpenGuide} />;
   const st = eligible(dog, today) ? state(dog.id, today) : null;
-  if (!st || (st.finished && !st.doneToday)) return <GuideStrip dog={dog} onOpen={onOpenGuide} />;
+  if (!st) return null;
   return (
     <button type="button" className={`pc100-strip${st.finished || st.doneToday ? " done" : ""}`} onClick={onOpen} aria-label="퍼피 100일 훈련 화면 열기">
       {/* 띠 아이콘은 우리 강아지 얼굴(사용자 결정 11/9) — 사진이 없으면 발도장 */}
@@ -30,7 +37,7 @@ export default function PuppyCard({ dog, onOpen, onOpenGuide }) {
 }
 
 function GuideStrip({ dog, onOpen }) {
-  if (!dog.birthDate || !onOpen) return null;
+  if (!onOpen) return null;
   const g = getStage(dog);
   return (
     <button type="button" className="pc100-strip" onClick={onOpen} aria-label="월령별 가이드 열기">

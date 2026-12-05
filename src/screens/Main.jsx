@@ -23,7 +23,7 @@ import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn } from "..
 import ThinkingBubble from "../components/ThinkingBubble";
 import SpeechBubble, { SceneBubble } from "../components/SpeechBubble";
 import { rememberChat, recentTalk } from "../services/chatMemory";
-import PuppyCard from "../components/PuppyCard";
+import PuppyCard, { guideStripShown } from "../components/PuppyCard";
 import DogReaction from "../components/DogReaction";
 import Ico from "../components/Ico";
 import { isNative } from "../services/native";
@@ -741,9 +741,11 @@ function HomeRow({ dog, onOpen, outing, before }) {
   const row = (
     <span className="sb-row">
       {before}
-      <button type="button" className="summary-go" onClick={onOpen}>
-        <Ico name={st.ico} size={15} /> {st.short} 가이드 <span aria-hidden="true">›</span>
-      </button>
+      {!guideStripShown(dog) && (
+        <button type="button" className="summary-go" onClick={onOpen}>
+          <Ico name={st.ico} size={15} /> {st.short} 가이드 <span aria-hidden="true">›</span>
+        </button>
+      )}
       {outing}
     </span>
   );
