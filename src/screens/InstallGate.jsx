@@ -4,6 +4,7 @@ import DogAvatarVideo from "../components/DogAvatarVideo";
 import Ico from "../components/Ico";
 import { browserTargets, openLabel } from "../utils/openBrowser";
 import { isNative } from "../services/native";
+import { trackAct } from "../services/analytics";
 
 // 처음 시작 전 "홈 화면에 설치" 안내 — 휴대폰 브라우저로 열었으면 설치한 앱에서 시작하게 한다(건너뛰기 없음).
 // 설치 확인 = 홈 화면 아이콘으로 열면(standalone) 이 화면이 안 나온다. 안드로이드 크롬은 설치 버튼(beforeinstallprompt)을 바로 띄운다.
@@ -61,6 +62,7 @@ export default function InstallGate() {
   const [copied, setCopied] = useState(false);
   const app = inApp();
 
+  useEffect(() => trackAct("gate"), []); // 12/5 첫날 흐름: 휴대폰 브라우저로 와서 설치 안내를 본 사람(여기서 앱 안으로는 못 들어감)
   useEffect(() => {
     const ready = () => setCanPrompt(true);
     const done = () => setInstalled(true);
@@ -71,6 +73,7 @@ export default function InstallGate() {
 
   async function install() {
     if (!deferred) return;
+    trackAct("gate_home");
     deferred.prompt();
     const { outcome } = await deferred.userChoice.catch(() => ({}));
     deferred = null;
@@ -106,7 +109,7 @@ export default function InstallGate() {
         {/* 출시 뒤(STORE.ios를 채우면): 아이폰은 App Store를 먼저. 카톡·인스타 안 브라우저에서도 App Store 주소는 앱스토어로 열린다. 홈 화면 웹앱은 아래 "또는"으로 남김 */}
         {appStore && (
           <div className="onb-mock ig-card ig-store">
-            <a href={appStore} target="_blank" rel="noopener noreferrer" className="ig-store-badge" aria-label="App Store에서 멍케어 받기">
+            <a href={appStore} target="_blank" rel="noopener noreferrer" className="ig-store-badge" onClick={() => trackAct("gate_store")} aria-label="App Store에서 멍케어 받기">
               <img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="160" height="53" />
             </a>
             <p style={{ margin: "10px 0 0", lineHeight: 1.6 }}>우리 아이를 아는 AI 비서, 무료예요. 알림이 더 잘 오고, 인터넷이 없어도 기록할 수 있어요.</p>

@@ -368,7 +368,7 @@ export default function StatsDashboard({ onClose }) {
 // 첫날 흐름 + 방 전·후 비교(12/4, supabase/funnel.sql). 처음 연 날이 같은 기기끼리 단계마다 몇 대 갔나.
 // 방 꾸미기가 모두에게 열린 날(ROOM_DAY) 전·후를 같은 길이로 잘라 비교 — 기간이 안 지난 칸(다음 날·7일)은 기준에서 뺀다.
 const ROOM_DAY = "2026-12-04";
-const STEPS = [["users", "앱 처음 열기"], ["setup", "이름 적기 화면", "12/5부터"], ["dog", "강아지 등록"], ["ai0", "첫날 AI 써 봄"], ["check0", "첫날 하루 체크"], ["d1", "다음 날 다시", "", 1], ["check7", "첫 7일 하루 체크", "", 7], ["d7", "7일 안에 다시", "", 8]];
+const STEPS = [["users", "앱 처음 열기"], ["gate", "폰 브라우저 설치 안내", "12/5부터 · 여기선 시작 못 함"], ["gate_store", "App Store 누름", "12/5부터"], ["inapp", "앱 안에서 열기", "홈 화면 앱·스토어 앱"], ["setup", "이름 적기 화면", "12/5부터"], ["dog", "강아지 등록"], ["ai0", "첫날 AI 써 봄"], ["check0", "첫날 하루 체크"], ["d1", "다음 날 다시", "", 1], ["check7", "첫 7일 하루 체크", "", 7], ["d7", "7일 안에 다시", "", 8]];
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d, k) => new Date(Date.parse(d) + k * 86400e3).toISOString().slice(0, 10);
 export function funnelOf(rows, today = kstToday()) {
