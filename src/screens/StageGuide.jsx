@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Empty from "../components/Empty";
 import Ico from "../components/Ico";
 import { isNative } from "../services/native";
 import { GUIDE_AREAS, GUIDE_CARDS, LATER_STAGES } from "../data/stageGuide";
-import { STAGES, getStage, getFit, stageRangeLabel } from "../services/stageGuide";
+import { STAGES, getStage, getFit, stageRangeLabel, cardsOfStage, markGuideRead } from "../services/stageGuide";
 import { formatAge } from "../utils/age";
 import { isEmergency } from "../services/infoSearch";
 import { trackAct } from "../services/analytics";
@@ -11,25 +11,26 @@ import { trackAct } from "../services/analytics";
 // 월령별 가이드(11/15, 사용자: "이 시기에 필요한 것을 자세히, 찾아가지 않아도 보이게"): 지금 시기 → 영역 칩 → 카드(왜·이렇게·피해요·병원에 물어볼 때·출처).
 // 강아지 나이·크기·몸무게·중성화로 시기와 맞춤 한 줄을 정한다(services/stageGuide). 카드는 정적 데이터(data/stageGuide), AI 없음.
 // 다른 시기도 미리 볼 수 있고, 맨 아래에서 더 궁금한 건 ChatGPT로 넘긴다(멍케어 밖 AI, 이름은 안 넣음).
-const CARRY = new Set(["vaccine", "parasite", "treats", "bath"]);
 export default function StageGuide({ dog, onBack }) {
   const st = useMemo(() => getStage(dog), [dog]);
   const [view, setView] = useState(st.id); // 보고 있는 시기(기본 = 지금 시기)
   const [area, setArea] = useState("all");
-  const [open, setOpen] = useState(null);
+  // 비서 말풍선 "오늘의 팁"으로 들어오면 그 카드를 펼쳐 둔다(12/5, Main이 sessionStorage에 적고 여기서 한 번 읽음)
+  const [open, setOpen] = useState(() => sessionStorage.getItem("dogcare-guide-focus"));
+  // 지우는 건 화면을 닫을 때 — 탭을 열면 App이 화면을 한 번 더 새로 그려서(visit 키) 열자마자 지우면 두 번째 화면이 못 읽는다
+  useEffect(() => {
+    if (open) {
+      markGuideRead(dog.id, open);
+      trackAct("guide");
+      document.getElementById(`gc-${open}`)?.scrollIntoView({ block: "start" });
+    }
+    return () => sessionStorage.removeItem("dogcare-guide-focus");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 처음 한 번만
   const viewing = STAGES[view - 1];
   const isNow = view === st.id;
   const fit = useMemo(() => (isNow ? getFit(dog, st) : []), [dog, st, isNow]);
 
-  // 지금 시기 + 입양 14일 안이면 "집에 온 첫 2주" 카드도 같이(퍼피일 때만 — 성견 입양은 띠 문구만)
-  const cards = useMemo(() => {
-    const ids = view === 1 ? [1] : view === st.id && st.settle && st.id <= 3 ? [1, view] : [view];
-    const own = GUIDE_CARDS.filter((c) => ids.includes(c.stage));
-    if (view < 6) return own;
-    // 중년·노령: 성견 때부터 이어 가는 기본(접종·구충·간식·목욕)은 그 시기 카드에 없으면 성견 카드를 이어서 보여 준다 — 8살 아이에게 접종·구충 카드가 하나도 없던 것(11/27 검토)
-    const has = new Set(own.map((c) => c.area));
-    return [...own, ...GUIDE_CARDS.filter((c) => c.stage === 5 && CARRY.has(c.area) && !has.has(c.area))];
-  }, [view, st]);
+  const cards = useMemo(() => cardsOfStage(view, st), [view, st]);
   const areas = useMemo(() => GUIDE_AREAS.filter((a) => cards.some((c) => c.area === a.id)), [cards]);
   const shown = area === "all" ? cards : cards.filter((c) => c.area === area);
   const areaOf = (id) => GUIDE_AREAS.find((a) => a.id === id) || GUIDE_AREAS[0];
@@ -105,7 +106,7 @@ export default function StageGuide({ dog, onBack }) {
       {shown.length > 0 ? (
         <div className="rec-list">
           {shown.map((c) => (
-            <GuideCard key={c.id} card={c} area={areaOf(c.area)} open={open === c.id} onToggle={() => { setOpen(open === c.id ? null : c.id); if (open !== c.id) trackAct("guide"); }} />
+            <GuideCard key={c.id} card={c} area={areaOf(c.area)} open={open === c.id} onToggle={() => { setOpen(open === c.id ? null : c.id); if (open !== c.id) (trackAct("guide"), markGuideRead(dog.id, c.id)); }} />
           ))}
         </div>
       ) : later ? (
@@ -127,7 +128,7 @@ export default function StageGuide({ dog, onBack }) {
 
 function GuideCard({ card, area, open, onToggle }) {
   return (
-    <article className={`card mg-card${open ? " open" : ""}`}>
+    <article id={`gc-${card.id}`} className={`card mg-card${open ? " open" : ""}`}>
       <button type="button" className="mg-card-head" aria-expanded={open} onClick={onToggle}>
         <span className="mg-card-ico"><Ico name={area.ico} size={22} /></span>
         <span className="mg-card-text">

@@ -5,6 +5,8 @@ import { calculateAge } from "../utils/age";
 import { getBreedAppearance } from "../data/breedAppearance";
 import { getFeedingPlan } from "../data/feedingGuide";
 import { todayKey, toDateKey, addDays } from "../utils/date";
+import { GUIDE_CARDS } from "../data/stageGuide";
+import { readJSON, writeJSON } from "./storage";
 
 // 크기: 견종표(breedAppearance.sizeCategory) 기준. "푸들"만 적힌 건 국내에선 대부분 토이·미니어처라 소형으로 본다(자료용 11/15).
 // 1살이 넘고 몸무게가 있으면 몸무게가 우선(10kg 미만 소형, 25kg 미만 중형).
@@ -113,4 +115,35 @@ export function stageChangedSince(dog, fromDay) {
   if (!dog?.birthDate || !fromDay) return null;
   const now = getStage(dog);
   return getStage(dog, fromDay).id !== now.id ? now : null;
+}
+
+// 시기 하나의 카드 목록(가이드 화면·오늘의 팁이 같이 씀): 지금 시기 + 입양 14일 안이면 "집에 온 첫 2주" 카드도(퍼피일 때만)
+// 중년·노령: 성견 때부터 이어 가는 기본(접종·구충·간식·목욕)은 그 시기 카드에 없으면 성견 카드를 이어서(11/27 검토)
+const CARRY = new Set(["vaccine", "parasite", "treats", "bath"]);
+export function cardsOfStage(view, st) {
+  const ids = view === 1 ? [1] : view === st.id && st.settle && st.id <= 3 ? [1, view] : [view];
+  const own = GUIDE_CARDS.filter((c) => ids.includes(c.stage));
+  if (view < 6) return own;
+  const has = new Set(own.map((c) => c.area));
+  return [...own, ...GUIDE_CARDS.filter((c) => c.stage === 5 && CARRY.has(c.area) && !has.has(c.area))];
+}
+
+// 체크 뒤 '오늘의 팁'(12/5): 지금 시기 카드 중 아직 안 연 것 하나를 그날 고정. 가이드 화면에서 카드를 열면 읽음으로 남는다.
+const READ = "dogcare-guide-read-v1"; // { [dogId]: [cardId] }
+const TODAY = "dogcare-guide-tip-v1"; // { [dogId]: { day, id } }
+export function markGuideRead(dogId, cardId) {
+  const all = readJSON(READ, {}) || {};
+  if ((all[dogId] || []).includes(cardId)) return;
+  writeJSON(READ, { ...all, [dogId]: [...(all[dogId] || []), cardId] });
+}
+export function tipOfDay(dog, day = todayKey()) {
+  if (!dog?.birthDate) return null;
+  const read = new Set((readJSON(READ, {}) || {})[dog.id] || []);
+  const kept = ((readJSON(TODAY, {}) || {})[dog.id]) || {};
+  if (kept.day === day) return read.has(kept.id) ? null : GUIDE_CARDS.find((c) => c.id === kept.id) || null; // 오늘 건 읽었으면 내일 다음 장
+  const st = getStage(dog);
+  const card = cardsOfStage(st.id, st).find((c) => !read.has(c.id));
+  if (!card) return null;
+  writeJSON(TODAY, { ...(readJSON(TODAY, {}) || {}), [dog.id]: { day, id: card.id } });
+  return card;
 }

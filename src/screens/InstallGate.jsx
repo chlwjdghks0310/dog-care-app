@@ -16,7 +16,9 @@ const isAndroid = () => /Android/.test(ua());
 const inApp = () => (/KAKAOTALK/i.test(ua()) ? "카카오톡" : /NAVER\(inapp/i.test(ua()) ? "네이버" : /Instagram/i.test(ua()) ? "인스타그램" : /Barcelona/i.test(ua()) ? "스레드" : /FBAN|FBAV/i.test(ua()) ? "페이스북" : /Line\//i.test(ua()) ? "라인" : /DaumApps/i.test(ua()) ? "다음" : /GSA\//.test(ua()) ? "구글 앱" : "");
 const isSamsung = () => /SamsungBrowser/i.test(ua());
 // 휴대폰 브라우저로 열었고 아직 설치한 앱이 아니면 안내가 필요하다(컴퓨터는 안내 없이 바로)
-export const needsInstall = () => (isIOS() || isAndroid()) && !isStandalone();
+// 12/5(사용자 결정): 안드로이드는 크롬·삼성 인터넷 같은 진짜 브라우저면 설치 없이 바로 시작 — 브라우저와 설치한 앱이 같은 저장 공간이라 기록이 이어진다.
+// 카톡·인스타 같은 앱 안 브라우저는 저장 공간이 따로라 그대로 안내. 아이폰은 사파리와 홈 화면 앱 저장 공간이 따로고 7일 안 쓰면 지워질 수 있어 계속 안내.
+export const needsInstall = () => !isStandalone() && (isIOS() || (isAndroid() && (Boolean(inApp()) || /; wv\)/.test(ua()))));
 
 // 안드로이드 크롬의 설치 창은 페이지를 연 직후 한 번만 온다 — 앱이 그리기 전에 받아 둔다(main.jsx에서 import)
 let deferred = null;

@@ -33,7 +33,7 @@ import { getWeightRecords, deleteWeightRecord } from "../services/weightLog";
 import { syncPushAlarms } from "../services/notifications";
 import { todayKey } from "../utils/date";
 import { calculateAge, formatAge } from "../utils/age";
-import { getStage } from "../services/stageGuide";
+import { getStage, tipOfDay } from "../services/stageGuide";
 import VoiceButton from "../components/VoiceButton";
 import { getTodaySummary } from "../services/todaySummary";
 import { getFirstSteps, markFirstSteps } from "../services/firstSteps";
@@ -751,6 +751,7 @@ function HomeRow({ dog, onOpen, outing, before }) {
   return row;
 }
 
+const TIP_OPEN = false; // 사용자 확인 뒤 true = 모두에게
 function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
   const t = getTodaySummary(dog);
   const together = togetherDays(dog);
@@ -759,6 +760,8 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
   const day = getDay(dog.id, today);
   const remark = day && day.status !== "unknown" ? remarkFor(dog.id, today, collectFacts(dog, today)) : null;
   const said = remark?.key || "";
+  // 체크 뒤 '오늘의 팁'(12/5): 지금 시기 가이드 카드 한 장을 아이가 들고 온다 — 하루 한 장, 이상 신호 날엔 없음. 운영자 폰 먼저(TIP_OPEN)
+  const tip = remark && (TIP_OPEN || localStorage.getItem("dogcare-operator-v1") === "1") && !getSignals(dog).length ? tipOfDay(dog, today) : null;
   const lines = [...getSignals(dog).filter((s) => !(s.id === "med" && t.checkDoses)).map((s) => ["alert", "rose", s.text]) /* 약은 아래 '약 기록 확인' 줄과 겹치면 뺌 */, ...(isMilestone(together) && !said.startsWith("together") ? [["heartPlain", "rose", `오늘 함께한 지 ${together}일이야! 우리 아이 → 이번 주 리포트에서 기념 카드를 만들 수 있어`]] : [])];
   // 할 일 개수는 아래 칩에 있어 말풍선에선 뺀다(11/9) — 여기엔 그날 꼭 볼 것(이상 신호·약·사료·병원 일정)만
   if (t.checkDoses) lines.push(["pill", "teal", `약 먹인 기록 ${t.checkDoses}개를 확인해 줘`]);
@@ -782,6 +785,13 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
         ))
       ) : remark ? null : (
         <span className="summary-line">오늘은 특별히 챙길 게 없어. 오늘 있었던 일 말해 줘!</span>
+      )}
+      {tip && (
+        <button type="button" className="tip-bring pop-in" onClick={() => (sessionStorage.setItem("dogcare-guide-focus", tip.id), onOpen())}>
+          <Ico name={getStage(dog).ico} size={20} />
+          <span className="tip-text"><small>오늘의 팁 가져왔어</small>{tip.title}</span>
+          <b>읽기 ›</b>
+        </button>
       )}
       <HomeRow dog={dog} onOpen={onOpen} outing={outing} before={remark && (
         <>

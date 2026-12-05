@@ -1296,6 +1296,16 @@ input[type="checkbox"]:not(.switch):checked::after { transform: scale(1); }
 /* 오늘 요약 말풍선 아래 "오늘 할 일 보기 ›" — 눌러서 들어간다는 표시 */
 .summary-go { color: var(--accent-strong) !important; display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-top: 10px; padding: 7px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 13.5px; font-weight: 800; }
 .summary-go span { font-size: 16px; line-height: 1; }
+/* 체크 뒤 '오늘의 팁'(12/5): 아이가 들고 온 가이드 카드 한 장 — 말풍선 안 점선 쪽지 */
+.tip-bring { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--warm) 55%, transparent); background: var(--warm-bg); color: var(--text); text-align: left; font: inherit; }
+.tip-bring .tip-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.tip-bring small { display: block; font-size: 12px; font-weight: 700; color: var(--warm-strong); margin-bottom: 1px; }
+.tip-bring .ico { flex: none; }
+.tip-bring > b { flex: none; font-size: 13.5px; color: var(--accent-strong); white-space: nowrap; }
+.tip-bring:active { transform: scale(0.98); }
+.sbs:has(.tip-bring) { max-width: min(330px, 100%); }
+.sbs .tip-bring, .sbs .tip-bring * { text-align: left; }
+.sbs .tip-bring { --warm: #bb5a1a; --warm-strong: #9c4f1b; --warm-bg: #fdeee2; } /* 방 말풍선은 다크에서도 밝은 종이 */
 .summary-bubble:active .summary-go { filter: brightness(0.95); }
 
 /* 병원 탭 병원비 카드(MedicalLedger) */
