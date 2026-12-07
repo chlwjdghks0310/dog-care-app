@@ -3,7 +3,7 @@ import Ico from "../components/Ico";
 import { PawGlyph } from "../components/Pieces";
 import Empty from "../components/Empty";
 import { buildMonthlyReport, addMonths, monthLabel, monthOf, monthDigest } from "../services/monthlyReport";
-import { canSeeMonthReport, isPlus, MONTH_REPORT_GATED, FREE_UNTIL } from "../services/plus";
+import { canSeeMonthReport, isPlus, MONTH_REPORT_GATED, FREE_TAG } from "../services/plus";
 import { fetchStatus } from "../services/character";
 import { askAssistant } from "../services/aiClient";
 import { readJSON, writeJSON } from "../services/storage";
@@ -21,7 +21,7 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 export default function MonthlyReport({ dog, onBack, onOpenVet, onOpenPlus }) {
   const [month, setMonth] = useState(() => monthOf(todayKey()));
   const [plus, setPlus] = useState(() => isPlus(dog.id));
-  useEffect(() => { fetchStatus(dog.id).then((s) => setPlus(Boolean(s.plus))).catch(() => {}); }, [dog.id]);
+  useEffect(() => { fetchStatus(dog.id).then((s) => setPlus(Boolean(s.plus) || isPlus(dog.id))).catch(() => {}); }, [dog.id]);
   const r = useMemo(() => buildMonthlyReport(dog, month), [dog, month]);
   const open = canSeeMonthReport(dog.id) || plus;
   return (
@@ -32,7 +32,7 @@ export default function MonthlyReport({ dog, onBack, onOpenVet, onOpenPlus }) {
         <div className="h1" style={{ margin: 0 }}>{josa(dog.name, "이의", "의")} {monthLabel(month)}</div>
         <button type="button" className="mr-nav" aria-label="다음 달" disabled={r.isCurrent} onClick={() => setMonth(addMonths(month, 1))}>›</button>
       </div>
-      <p className="subtle" style={{ marginBottom: 14 }}>{md(r.from)} ~ {md(r.to)} · 기록 {r.records}개{r.prevHasRecords ? ` · ${monthLabel(r.prevMonth)}과 비교했어요` : ""} <span className="px-badge" style={{ marginLeft: 6 }}>{MONTH_REPORT_GATED ? "플러스" : `${FREE_UNTIL}까지 무료`}</span></p>
+      <p className="subtle" style={{ marginBottom: 14 }}>{md(r.from)} ~ {md(r.to)} · 기록 {r.records}개{r.prevHasRecords ? ` · ${monthLabel(r.prevMonth)}과 비교했어요` : ""} <span className="px-badge" style={{ marginLeft: 6 }}>{MONTH_REPORT_GATED ? "플러스" : FREE_TAG}</span></p>
 
       {!open ? (
         <div className="card mr-lock">
