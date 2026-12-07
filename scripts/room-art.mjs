@@ -137,7 +137,17 @@ const SET10 = [
   ["s-kite", "1:1", `A traditional Korean rectangular shield kite (bangpaeyeon) with a round hole in the center and simple colored corner patches, hanging on the wall with a little tail ribbon, no letters. ${PROP}`],
 ];
 const want = (process.argv[2] || "AB").split("");
-const LIST = process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+// 12/7 벽지 조사(../자료용/자료/2026-12-07-벽지-설이벤트.md 4장) 1~2월 벽 후보 6 — REFS=ws-winter-oak
+const RECOLOR2 = "Recreate the reference wall image exactly: same wainscoting panel shapes on the lower third, same chair rail molding at the same height, same baseboard, same camera, lighting and 3D material quality. Change ONLY the colors and surface:";
+const SET11 = [
+  ["ws-w1-oak", "3:2", `${RECOLOR2} the lower panels are lighter honey oak wood (#DDB07A) with soft grain, the chair rail cap molding is painted warm cream (#F6EFE2), the upper wall is plain cream plaster (#F0EEE9) with a barely visible hand-troweled texture.`],
+  ["ws-w2-cream", "3:2", `${RECOLOR2} the lower panels and molding are painted soft cream (#EFE6D6) with gentle shadows in the square moldings (#D9CDB8), the baseboard is natural oak (#C9935A), the upper wall is plain warm white (#F3ECE1).`],
+  ["ws-w3-celery", "3:2", `${RECOLOR2} the lower panels are natural honey oak wood (#D09756), the molding is cream, the upper wall is flat matte celery green paint (#E0DDBD), plain.`],
+  ["ws-w4-forest", "3:2", `${RECOLOR2} the lower panels and molding are painted deep muted green (#64806C), the cap molding is natural oak, the upper wall is plain cream (#F0EEE9).`],
+  ["ws-w5-gingham", "3:2", `${RECOLOR2} the lower panels are painted soft cream, the molding is natural oak, the upper wall is wallpaper with a very small subtle gingham check (#E3D6C2 lines on #F3ECE1, low contrast, about 1cm squares), calm and not busy.`],
+  ["ws-w6-rose", "3:2", `${RECOLOR2} the lower panels are painted soft cream, the molding is natural oak, the upper wall is flat matte dusty rose earth paint (#E8D3CC), plain.`],
+];
+const LIST = process.argv[3] === "set11" ? SET11 : process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));
