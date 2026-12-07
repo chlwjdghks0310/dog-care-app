@@ -196,4 +196,19 @@ await syncOnce(remote);
 assert.ok(n > 0);
 assert.equal(get("dogcare-schedules-v1")["dog-1"][day].length, n, "케어 목록이 중복되지 않음");
 
+// 12/7: 하루 체크·방도 올라감 → 엄마가 폰을 바꿔도 연속 기록·방이 그대로, 아빠가 체크한 날도 합쳐짐
+use("mom"); who = "mom";
+set("dogcare-daily-check-v1", { "dog-1": { "2026-12-05": { status: "usual" }, "2026-12-06": { status: "usual" } } });
+set("dogcare-room-v1", { "dog-1": { own: ["wall", "floor", "f-plant"], wall: "stripe", place: { M1: "d-cushion" } } });
+await syncOnce(remote);
+use("dad"); who = "dad";
+await syncOnce(remote);
+set("dogcare-daily-check-v1", { "dog-1": { ...get("dogcare-daily-check-v1")["dog-1"], "2026-12-07": { status: "diff" } } });
+await syncOnce(remote);
+phones.momNew2 = {}; use("momNew2"); who = "mom";
+await syncOnce(remote);
+assert.deepEqual(Object.keys(get("dogcare-daily-check-v1")["dog-1"]).sort(), ["2026-12-05", "2026-12-06", "2026-12-07"]);
+assert.equal(get("dogcare-room-v1")["dog-1"].wall, "stripe");
+assert.deepEqual(get("dogcare-room-v1")["dog-1"].place, { M1: "d-cushion" });
+
 console.log("기록 서버 저장(동기화) 확인 통과");

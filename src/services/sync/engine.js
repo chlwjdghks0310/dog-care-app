@@ -27,6 +27,12 @@ export const SYNCED_KEYS = [
   "dogcare-allowance-v1",
   "dogcare-fixed-expenses-v1",
   "dogcare-puppy100-v1", // 퍼피 100일 진행(가족이 같은 발도장을 보게)
+  // 12/7 사용자: 폰을 바꾸거나 웹→스토어 앱으로 옮겨도 연속 체크·배지·상장·방이 남게(가족은 같은 도장·같은 방을 봄)
+  "dogcare-daily-check-v1",
+  "dogcare-awards-v1",
+  "dogcare-month-award-v1",
+  "dogcare-stamp-rewards-v1",
+  "dogcare-room-v1",
 ];
 const DOGS_KEY = "dogcare-dogs-v1";
 const CATEGORIES_KEY = "dogcare-expense-categories-v1";
