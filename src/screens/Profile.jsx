@@ -70,7 +70,7 @@ const backupNote = () => (getSyncStatus().user ? "\n\n로그인 중이라 백업
 // 로그인 중이면 강아지마다 내 역할을 확인한다 — 가족으로 들어온 강아지는 "삭제" 대신 "나가기"(다른 가족의 기록은 그대로)
 const roleOf = (id) => (getSyncStatus().user ? myRole(id).catch(() => "unknown") : null); // unknown = 로그인했는데 확인 실패(오프라인 등)
 
-export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onOpenReport, onOpenMonth, onOpenVital, onOpenRecords, onNewRecord, onOpenWeight, onOpenMeds, onOpenCalendar, onOpenGuide, onUpdateDog, onDeleteCurrent, onDeleteAll, onDogRegistered }) {
+export default function Profile({ dog, onOpenMain, onQuickAdd, onOpenGallery, onOpenVet, onOpenReport, onOpenMonth, onOpenVital, onOpenRecords, onNewRecord, onOpenWeight, onOpenMeds, onOpenCalendar, onOpenGuide, onUpdateDog, onDeleteCurrent, onDeleteAll, onDogRegistered }) {
   const age = calculateAge(dog.birthDate);
   const [dark, setDarkState] = useState(isDark);
   const [notifPermission, setNotifPermission] = useState(getPermission());
@@ -434,7 +434,7 @@ export default function Profile({ dog, onQuickAdd, onOpenGallery, onOpenVet, onO
             {["account", "family", "theme", "export", "ai", "character", "plus"].includes(settingsSub) && (
               <SettingsSub title={SUB_TITLES[settingsSub]} onBack={() => setSettingsSub(null)}>
                 {settingsSub === "character" && <Character dog={dog} />}
-                {settingsSub === "plus" && <Plus dog={dog} onOpenCharacter={() => setSettingsSub("character")} onOpenMonth={() => (setSettingsSub(null), onOpenMonth?.())} />}
+                {settingsSub === "plus" && <Plus dog={dog} onOpenCharacter={() => setSettingsSub("character")} onOpenMonth={() => (setSettingsSub(null), onOpenMonth?.())} onOpenAccount={() => setSettingsSub("account")} onOpenAsk={() => (setSettingsSub(null), setSettingsOpen(false), onOpenMain?.())} />}
                 {settingsSub === "account" && <AccountCard />}
                 {settingsSub === "family" && <FamilyShare dog={dog} />}
                 {settingsSub === "theme" && <ThemeCard dark={dark} defaultOpen />}

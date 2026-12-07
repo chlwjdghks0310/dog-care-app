@@ -447,6 +447,7 @@ export default function App() {
     const onMessage = (e) => e.data?.type === "open-url" && openFromUrl(e.data.url);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     initNativeAuth(); // 스토어 앱: 카카오 로그인에서 돌아오기
+    import("./services/iap").then((m) => m.refreshPlus()).catch(() => {}); // 12/7 계정 플러스(아이폰 구독) — 로그인했을 때만 서버에 묻는다
     for (const d of getDogs()) if (isPlus(d.id)) fetchStatus(d.id).catch(() => {}); // 폰이 기억하는 플러스 상태를 서버 기준으로 맞춘다(11/25 코드 플러스 종료)
     initLocalNotify(openFromUrl).then(() => syncPushAlarms()); // 스토어 앱: 예약 알림 권한 읽기 + 알림 눌러 들어오기
     return () => {
@@ -553,6 +554,7 @@ export default function App() {
     profile: () => (
       <Profile
         dog={dog}
+        onOpenMain={() => setTab("main")}
         onQuickAdd={quickAdd}
         onOpenGallery={() => setTab("gallery")}
         onOpenVet={() => openVet("profile")}

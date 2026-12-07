@@ -2649,3 +2649,43 @@ input[type="time"], select { min-height: 36px; }
 .onb2-confetti i:nth-child(odd) { --dy: -70px; --r: 200deg; } .onb2-confetti i:nth-child(even) { --dy: 40px; --r: -160deg; }
 @keyframes onb2-conf { 0% { opacity: 0; transform: translateY(60px) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 1; transform: translateY(var(--dy)) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .onb2-tag, .onb2-caret, .onb2-breeds { animation: none; } .onb2-confetti i { animation: none; opacity: 1; } }
+
+/* 아이폰 플러스 결제창(12/7 시안, components/Paywall.jsx): 실제 결제액이 가장 큰 숫자, 두 카드 같은 크기, 닫기는 설정 화면의 ← 그대로 */
+.pw { display: grid; gap: 14px; padding-bottom: 20px; min-width: 0; }
+.pw-hero { display: grid; justify-items: center; text-align: center; gap: 4px; }
+.pw-hero img { width: 112px; height: 112px; object-fit: contain; margin: -6px 0 -8px; }
+.pw-hero .h1, .pw-done .h1 { margin: 0; font-size: 30px; line-height: 1.15; }
+.pw-hero p, .pw-done p { margin: 0; font-size: 14px; color: var(--text-soft); }
+.pw-ben { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
+.pw-b { display: flex; gap: 10px; align-items: center; } .pw-b > .ico-sk { flex: 0 0 auto; }
+.pw-b b { display: block; font-size: 15.5px; line-height: 1.3; } .pw-b span { font-size: 13px; line-height: 1.45; color: var(--text-soft); }
+.pw-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.pw-plan { position: relative; display: grid; gap: 4px; align-content: start; text-align: left; padding: 16px 12px 12px; border: 1.8px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; min-height: 132px; min-width: 0; }
+.pw-plan.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.pw-plan .nm { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14.5px; }
+.pw-plan .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex: 0 0 auto; }
+.pw-plan.on .rd { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 52%); }
+.pw-plan .pr { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin-top: 4px; white-space: nowrap; } .pw-plan .pr small { font-size: 14px; font-weight: 700; }
+.pw-plan .per { font-size: 12.5px; color: var(--text-soft); line-height: 1.45; }
+.pw-tag { position: absolute; top: -11px; right: 10px; font-size: 12px; font-weight: 800; background: var(--surface); color: var(--accent-strong); border: 1.6px solid var(--accent); padding: 2px 9px; border-radius: 999px; }
+.pw-cta { width: 100%; margin: 0; }
+.pw-renew { margin: -4px 0 0; text-align: center; font-size: 13px; color: var(--text-soft); line-height: 1.5; }
+.pw-links { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 12.5px; color: var(--text-faint); }
+.pw-links.left { justify-content: flex-start; }
+.pw-links a, .pw-links button { color: var(--text-soft); text-decoration: underline; padding: 8px 6px; min-height: 36px; display: inline-flex; align-items: center; background: none; border: 0; font: inherit; }
+.pw-links.left > :first-child { padding-left: 0; }
+.pw-fine { margin: -6px 0 0; text-align: center; font-size: 11.5px; line-height: 1.55; color: var(--text-faint); }
+.pw-login, .pw-wait { display: flex; gap: 10px; align-items: center; background: var(--accent-soft); border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.pw-wait { border: 1.6px dashed var(--accent); } .pw-wait b { display: block; } .pw-login > .ico-sk, .pw-wait > .ico-sk { flex: 0 0 auto; }
+.pw-done { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 18px 12px 4px; }
+.pw-on3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .pw-on3 div { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; background: var(--accent-soft); border-radius: 14px; font-size: 12.5px; font-weight: 800; text-align: center; line-height: 1.3; }
+.pw-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 9px 0; border-bottom: 1px dashed var(--border); } .pw-row.last { border-bottom: 0; } .pw-row span:first-child { color: var(--text-soft); white-space: nowrap; } .pw-row span:last-child { font-weight: 800; text-align: right; }
+.pw-sub { display: grid; gap: 10px; background: var(--surface); border: 1.6px solid var(--accent); border-radius: 20px; padding: 14px 16px; }
+.pw-sub .hd { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+.pw-chip { font-size: 12px; font-weight: 800; background: var(--accent-soft); color: var(--accent-strong); border-radius: 999px; padding: 2px 9px; }
+.pw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pw-two button { margin: 0; width: 100%; }
+.pw-ghost { border: 1.6px solid var(--text); font-weight: 800; background: var(--surface); color: var(--text); border-radius: 14px; min-height: 46px; font: inherit; font-weight: 800; }
+.pw-note { font-size: 12.5px; line-height: 1.55; color: var(--text-soft); margin: 0; }
+.pw-banner { display: flex; gap: 10px; align-items: center; border: 1.6px solid var(--warm); background: var(--warm-bg); border-radius: 16px; padding: 10px 12px; font-size: 13px; line-height: 1.45; } .pw-banner b { display: block; color: var(--warm-strong); } .pw-banner > .ico-sk { flex: 0 0 auto; }
+.pw-banner button { margin-left: auto; flex: 0 0 auto; border: 1.6px solid var(--warm); background: var(--surface); color: var(--text); border-radius: 12px; padding: 8px 10px; font: inherit; font-weight: 800; font-size: 12.5px; min-height: 40px; }
+@media (max-height: 700px) { .pw-hero img { width: 76px; height: 76px; margin: -4px 0 -4px; } .pw-hero .h1 { font-size: 26px; } .pw-ben { gap: 6px; padding: 10px 14px; } }

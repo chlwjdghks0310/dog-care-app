@@ -793,7 +793,7 @@ const APP_TOOL_RULES = `[앱에 기록하기]
 
 // 우리 아이 캐릭터(server/character.js, supabase/character.sql): 초대 코드·알림 대기·생성 작업 큐. 키가 없으면 라우트는 503으로 답하고 일꾼은 안 돈다.
 // 여기서 켜는 이유: 아래 멍케어 비서(/api/ask)가 같은 코드 표(MC-PLUS-*)로 플러스를 판단한다
-mountBilling(app, { tooMany }); // 결제(11/20): 사업자등록 전엔 503
+const billingApi = mountBilling(app, { tooMany, supabaseUrl: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, serviceKey: SUPABASE_SERVICE_KEY }); // 결제(11/20): 토스는 잠김 · 12/7 아이폰 구독 = RevenueCat → entitlements
 const character = mountCharacter(app, { db, dbOk: pushDb, supabaseUrl: SUPABASE_URL, serviceKey: SUPABASE_SERVICE_KEY, anonKey: SUPABASE_ANON_KEY, pushDevices, sendPush, tooMany });
 
 // 멍케어 비서(11/17 재도입, 사용자 결정): 질문이면 우리 아이 기록을 아는 비서가 답한다. ChatGPT 버튼은 그대로 둔다(평균적인 답을 원할 수도 있어서).
@@ -885,7 +885,7 @@ app.post("/api/ask", async (req, res) => {
   const q = typeof text === "string" ? text.trim().slice(0, wantDetail && req.body?.format === "paragraph" ? 2000 : 600) : ""; // 한 달 리포트 요약(플러스 자세히)만 길게
   const pet = typeof petId === "string" && petId ? petId.slice(0, 80) : req.ip;
   if (!q) return res.status(400).json({ error: "질문을 적어 주세요." });
-  const plus = character.isPlusCode(await character.accessCode(pet, token));
+  const plus = character.isPlusCode(await character.accessCode(pet, token)) || (await billingApi.plusOfToken(req.body?.accessToken)); // 12/7: 계정 구독(아이폰)도 플러스
   const tier = plus ? "plus" : "free";
   // 11/20 두 단계: 누구나 먼저 빠른 답(Haiku 두 줄). 플러스는 그 아래 [자세히]를 누를 때만 Sonnet(하루 20번) — 원가를 1/3 아래로
   const detail = Boolean(wantDetail);

@@ -65,6 +65,7 @@ export function startSync() {
     setStatus({ user });
     if (user && changed) syncNow();
     if (changed) watchRemote(user);
+    if (changed) import("../iap").then((m) => m.refreshPlus()).catch(() => {}); // 12/7 로그인·로그아웃하면 계정 플러스도 다시
   });
   onLocalChange((key) => {
     if (!status.user || !WATCHED.has(key)) return;

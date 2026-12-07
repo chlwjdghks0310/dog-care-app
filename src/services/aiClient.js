@@ -82,11 +82,13 @@ export async function askAssistant(dog, text, { signal, detail = false, format, 
   await ensureAIConsent();
   const { getCharacter } = await import("./character");
   const token = getCharacter(dog.id)?.token;
+  const iap = await import("./iap");
+  const accessToken = iap.accountPlus() ? await iap.accessToken() : null; // 12/7 계정 플러스면 서버가 로그인으로 확인
   // 11/28 점검: 인터넷이 끊기면 fetch가 영어 오류("Load failed")를 던져 그대로 화면에 나왔음 → 한국어로
   const res = await fetch(`${API_BASE}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...trackHeaders() },
-    body: JSON.stringify({ dogContext: { ...toDogContext(dog), memory: safeMemory(dog) }, text, petId: dog.id, detail, ...(format && { format }), ...(token && { token }), ...(history?.length && { history }), ...(memory?.length && { memory }) }), // history: 이어 묻기(앞의 질문·답), memory: 지난 대화(참고)
+    body: JSON.stringify({ dogContext: { ...toDogContext(dog), memory: safeMemory(dog) }, text, petId: dog.id, detail, ...(format && { format }), ...(token && { token }), ...(accessToken && { accessToken }), ...(history?.length && { history }), ...(memory?.length && { memory }) }), // history: 이어 묻기(앞의 질문·답), memory: 지난 대화(참고)
     signal,
   }).catch((e) => { throw e.name === "AbortError" ? e : new Error("인터넷에 연결하지 못했어. 연결되면 다시 물어봐 줘."); });
   const data = await res.json().catch(() => ({}));
