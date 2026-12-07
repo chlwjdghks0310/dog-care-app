@@ -147,7 +147,17 @@ const SET11 = [
   ["ws-w5-gingham", "3:2", `${RECOLOR2} the lower panels are painted soft cream, the molding is natural oak, the upper wall is wallpaper with a very small subtle gingham check (#E3D6C2 lines on #F3ECE1, low contrast, about 1cm squares), calm and not busy.`],
   ["ws-w6-rose", "3:2", `${RECOLOR2} the lower panels are painted soft cream, the molding is natural oak, the upper wall is flat matte dusty rose earth paint (#E8D3CC), plain.`],
 ];
-const LIST = process.argv[3] === "set11" ? SET11 : process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+// 12/7 1월 세트 추가 7(사용자 "추천대로": 20개 안팎) — REFS=p-window,d-toys,f-plant
+const SET12 = [
+  ["j-mobile", "3:4", `A gentle hanging mobile of soft white felt snowflakes and little wooden stars on thin threads from a small wooden ring, seen from the front. ${PROP}`],
+  ["j-yarn", "1:1", `A small round woven basket full of chunky yarn balls in cream, sage green and dusty rose with two wooden knitting needles poking out, sitting on the floor. ${PROP}`],
+  ["j-cocoa", "16:9", `A small round wooden tray on the floor with two cozy mugs of hot cocoa topped with little marshmallows and a wisp of steam, and a tiny plate of cookies. ${PROP}`],
+  ["j-firewood", "1:1", `A round woven basket stacked with neat split birch logs and a few pine cones, sitting on the floor. ${PROP}`],
+  ["j-sled", "4:3", `A small classic wooden sled with red runners and a folded plaid blanket on top, standing on the floor seen from a slight front angle. ${PROP}`],
+  ["j-calendar", "3:4", `A small cute paper wall calendar hanging from a nail on a short cord, the page shows a simple drawing of a rising sun and a tiny snowflake, no letters, no numbers. ${PROP}`],
+  ["j-boots", "1:1", `A pair of small cozy knitted winter boots with fluffy cream cuffs standing side by side on the floor, tiny and cute. ${PROP}`],
+];
+const LIST = process.argv[3] === "set12" ? SET12 : process.argv[3] === "set11" ? SET11 : process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));

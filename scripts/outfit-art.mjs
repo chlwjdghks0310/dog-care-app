@@ -8,7 +8,7 @@ const ROOT = path.resolve(decodeURIComponent(new URL("..", import.meta.url).path
 const OUT = path.join(ROOT, "..", "점검", "캐릭터-시험", "크리스마스-옷");
 for (const line of fs.readFileSync(path.join(ROOT, ".env.local"), "utf8").split("\n")) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); }
 // 옷에 초록이 있으면 파란 배경(BLUE) — 초록 배경이면 키잉 때 옷까지 지워짐(12/3 시험)
-export const BLUE = new Set(["elf", "tree", "hanbok", "hanbok-girl", "hanbok-boy"]);
+export const BLUE = new Set(["elf", "tree", "hanbok"]);
 export const OUTFITS = {
   rudolph: "a brown plush reindeer-antler headband with two tiny jingle bells, and a round shiny bright-red clown nose on the tip of its nose",
   elf: "a floppy green-and-red striped elf hat with a little gold bell on the tip, pointy felt elf ears over its own ears, and a red collar with green zig-zag points",
@@ -20,8 +20,8 @@ export const OUTFITS = {
   beard: "a small red Santa hat tilted to one side and a huge fluffy white Santa beard and moustache that covers its chin and chest (the mouth stays closed underneath)",
   newyear: "a small shiny gold-and-cream striped party hat with a tiny fluffy white pom-pom on top, tilted to one side and held by a thin elastic band",
   hanbok: "a cute tiny traditional Korean hanbok jacket with rainbow saekdong striped sleeves and a pink ribbon tie on the chest, and a small black traditional Korean bokgeon hat",
-  "hanbok-girl": "a cute tiny traditional Korean girl's hanbok for the new year: a short jeogori jacket with rainbow saekdong striped sleeves and a pink goreum ribbon tie on the chest, a full flowing deep red chima skirt, and a small black jobawi winter headband with a little red tassel",
-  "hanbok-boy": "a cute tiny traditional Korean boy's hanbok for the new year: a jeogori jacket with rainbow saekdong striped sleeves, a navy blue jokki vest over it with a small gold button, and a small black bokgeon hat with ribbon ties",
+  "hanbok-girl": "a cute tiny traditional Korean girl's hanbok for the new year: a short white jeogori jacket with saekdong striped sleeves in red, yellow, blue, pink and white only (absolutely no green anywhere) and a pink goreum ribbon tie on the chest, a full flowing deep red chima skirt, and a small black jobawi winter headband with a little red tassel",
+  "hanbok-boy": "a cute tiny traditional Korean boy's hanbok for the new year: a jeogori jacket with saekdong striped sleeves in red, yellow, blue, pink and white only (absolutely no green anywhere), a navy blue jokki vest over it with a small gold button, and a small black bokgeon hat with ribbon ties",
   bear: "a fluffy white polar-bear hood with two round bear ears and a cozy red knitted scarf with white snowflakes",
 };
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });

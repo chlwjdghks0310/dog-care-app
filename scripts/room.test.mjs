@@ -37,7 +37,7 @@ assert.equal(R.boxToday("d1", "2026-12-12"), null, "체크 안 한 날은 상자
 check("2026-12-12");
 const b = R.boxToday("d1", "2026-12-12");
 assert.equal(b.cands.length, 0, "고르기 전엔 빈 셋");
-const nDecor = R.DECOR.filter((d) => d.cat !== "xmas").length - Object.keys(R.FIRST_PLACE).length - R.STARTER_GIFTS.length;
+const nDecor = R.DECOR.filter((d) => d.cat !== "xmas" && !d.season).length - Object.keys(R.FIRST_PLACE).length - R.STARTER_GIFTS.length;
 assert.equal(b.pool.length, 6 + nDecor, "크리스마스 소품 6개 + 아직 없는 방 물건 중에서");
 assert.equal(R.openBox("d1", "2026-12-12"), null, "고르기 전엔 못 엶");
 assert.equal(R.chooseBox("d1", [b.pool[0], b.pool[0], b.pool[1]], "2026-12-12"), null, "서로 다른 셋이어야");
@@ -80,7 +80,7 @@ assert.ok(!R.CLOTHES.some((c) => R.ITEMS.some((i) => i.id === c.id) || c.id === 
 
 // 이벤트 끝
 check("2027-01-01");
-assert.equal(R.boxToday("d2", "2027-01-01"), null, "체크 안 하면 상자 없음"); assert.ok(R.boxToday("d1", "2027-01-01").pool.every(room), "기간 뒤엔 방 물건만");
+assert.equal(R.boxToday("d2", "2027-01-01"), null, "체크 안 하면 상자 없음"); assert.ok(R.boxToday("d1", "2027-01-01").pool.every((id) => room(id) || R.thingOf(id)?.season === "winter"), "기간 뒤엔 방 물건 + 겨울 물건(크리스마스 X)");
 assert.equal(R.roomVisible("d2", "2027-01-01"), true, "자리 방식: 방은 늘 남음");
 assert.equal(R.roomVisible("d1", "2027-01-01"), true, "받은 방은 계속");
 
@@ -121,4 +121,33 @@ assert.equal(R.getRoom("s1").place.B2, undefined, "비우기"); assert.equal(bef
 // 1월(이벤트 끝)부터: 체크한 날 상자 = 방 물건, 받으면 맞는 빈자리에 바로
 assert.deepEqual(R.autoPlace({ B1: "f-sofa" }, "d-house"), { B1: "f-sofa", B2: "d-house" });
 assert.deepEqual(R.autoPlace({ F1: "d-bowls", F2: "gifts" }, "d-water"), { F1: "d-bowls", F2: "gifts" }, "빈자리 없으면 그대로");
+// 1월 겨울 집(12/7): 1/1부터 크림 판넬·니트 러그·한복 두 벌 선물, 크리스마스 벽 쓰던 방은 겨울 집으로, 상자에 겨울 소품·벽
+assert.equal(R.winterOn("2026-12-31"), false); assert.equal(R.winterOn("2027-01-01"), true); assert.equal(R.winterOn("2027-03-01"), false);
+assert.ok(R.DECOR.filter((d) => d.season === "winter").every((d) => !R.CLOTHES.some((c) => c.id === d.id) && !R.ITEMS.some((i) => i.id === d.id)), "겨울 id가 다른 것과 안 겹침");
+{ const ids = [...R.ITEMS, ...R.CLOTHES, ...R.SEASON_CLOTHES, ...R.DECOR, ...R.WALLS, ...R.RUGS, ...R.FLOORS].map((x) => x.id); for (const x of [...R.SEASON_CLOTHES, ...R.DECOR, ...R.WALLS, ...R.RUGS].filter((x) => x.season)) assert.equal(ids.filter((id) => id === x.id).length, 1, `겨울 id ${x.id}가 다른 것과 겹침`); }
+check("2027-01-03");
+const wb = R.boxToday("d1", "2027-01-03");
+const wn = R.DECOR.filter((d) => d.season === "winter").length + R.WALLS.filter((w) => w.season === "winter").length - 1;
+assert.ok(wb && R.DECOR.filter((d) => d.season === "winter").every((d) => wb.pool.includes(d.id)), "1월 상자 = 겨울 소품");
+assert.ok(!wb.pool.includes("w2-cream") && wb.pool.includes("w4-forest"), "크림 판넬은 선물이라 상자에 없음, 다른 겨울 벽은 상자");
+assert.equal(wb.pool.filter((id) => R.thingOf(id)?.season === "winter").length, wn);
+assert.equal(R.thingOf("w4-forest").img, "/room/x/wt-w4-forest.webp", "벽은 작은 그림으로");
+assert.equal(R.isClothes("hanbok-girl"), true); assert.equal(R.outfitVideo("hanbok-boy").idle, "/room/outfits/hanbok-boy-idle.mp4");
+assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: [] }, "2027-03-05"), false, "철 지나면 안 가진 겨울 물건은 목록에서 빠짐");
+assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: ["j-sled"] }, "2027-03-05"), true, "받은 건 계속");
+// 크리스마스 방이 1월을 맞으면: 겨울 집으로 한 번 바뀌고 저장, 그 뒤 고른 건 그대로(12월 스토어 앱에선 선물만, 벽은 안 바꿈)
+globalThis.Capacitor = { isNativePlatform: () => true };
+{ const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x0 = { own: ["wall", "floor", "rug"], wall: "wall", rug: "rug", floor: "floor", hide: [] }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
+assert.equal(R.getRoom("x0").wall, "wall", "크리스마스 기간엔 안 바꿈"); assert.ok(R.getRoom("x0").own.includes("hanbok-boy"), "선물은 미리");
+const RealDate = Date; // 여기부터 2027-01-05로
+globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ["2027-01-05T10:00:00+09:00"])); } static now() { return new RealDate("2027-01-05T10:00:00+09:00").getTime(); } };
+{ const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x1 = { own: ["wall", "floor", "rug", "tree"], wall: "wall", rug: "rug", floor: "floor", hide: [], place: { B1: "tree" } }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
+let x = R.getRoom("x1");
+assert.equal(x.wall, "w2-cream"); assert.equal(x.rug, "knit"); assert.ok(x.own.includes("hanbok-girl") && x.own.includes("w2-cream"));
+assert.equal(x.place.B1, "tree", "받은 크리스마스 소품은 그대로");
+await Promise.resolve();
+assert.ok(JSON.parse(localStorage.getItem("dogcare-room-v1")).x1.winterAt, "한 번 저장");
+R.setRoom("x1", { wall: "wall" });
+assert.equal(R.getRoom("x1").wall, "wall", "다시 크랜베리를 고르면 그대로");
+delete globalThis.Capacitor; globalThis.Date = RealDate;
 console.log("room ok");

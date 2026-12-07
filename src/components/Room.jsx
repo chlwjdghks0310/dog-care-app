@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
@@ -9,8 +9,8 @@ import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../servic
 
 // 방 꾸미기(12/3) — 비서 탭 강아지 뒤에 깔리는 방 + 오늘의 상자 + 꾸미기 + 완성 선물.
 // 자연스러움(사용자 12/3): 바닥 물건은 바닥에 닿은 그림자, 벽 물건은 벽 그림자·못, 벽·바닥 사이 걸레받이, 바닥 원근. iOS는 drop-shadow를 잘라서 그림자는 따로 그린다.
-const nameOf = (id) => (itemOf(id) || decorOf(id))?.name || "";
-const imgOf = (id) => (itemOf(id) || decorOf(id))?.img || "";
+const nameOf = (id) => thingOf(id)?.name || "";
+const imgOf = (id) => thingOf(id)?.img || "";
 const md = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 
 // 옷을 입었으면 그 영상으로. 산타 = 우리 아이 캐릭터는 산타 옷 영상이 있을 때만(없으면 평소 모습), 크리스마스 옷 9벌 = 기본 캐릭터가 입음
@@ -195,7 +195,7 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
 export function RoomBar({ dogId, room, onBox, onEdit }) {
   const done = isDone(room);
   const mine = room.place && !eventOn(); // 크리스마스 뒤 자리 방식: 모은 방 물건 수
-  const decor = DECOR.filter((d) => d.cat !== "xmas");
+  const decor = DECOR.filter((d) => d.cat !== "xmas" && seasonOk(d, room));
   const { n, total } = mine ? { n: decor.filter((d) => room.own.includes(d.id)).length, total: decor.length } : done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
   const label = mine ? "우리 아이 방" : done ? "크리스마스 옷장" : "크리스마스 방";
   const box = boxToday(dogId);
@@ -211,7 +211,8 @@ export function RoomBar({ dogId, room, onBox, onEdit }) {
 }
 
 // 오늘의 상자: 앞면 셋 → 섞기 → 하나 열기 → 방에 놓기
-const roomThing = (id) => decorOf(id)?.cat !== undefined && decorOf(id).cat !== "xmas";
+const roomThing = (id) => decorOf(id)?.cat !== undefined && decorOf(id).cat !== "xmas" && !decorOf(id).season;
+const winterThing = (id) => thingOf(id)?.season === "winter";
 // 오늘의 상자(12/4 밤 사용자: "원하는 거 세 개 골라서 세 개 랜덤 뽑기"): 고르기 → 섞기 → 하나 열기. 고른 셋은 그날 고정
 export function BoxSheet({ dog, onClose, onPlaced }) {
   const [box, setBox] = useState(() => boxToday(dog.id));
@@ -223,7 +224,7 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
   const toggle = (id) => { haptic(); setSel((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length < need ? [...v, id] : v)); };
   const lock = () => { const b = chooseBox(dog.id, sel); if (!b) return; setBox(b); setPhase("shuffled"); haptic(); };
   const open = () => { const g = openBox(dog.id); if (!g) return onClose(); setGot(g); setPhase("got"); hapticSuccess(); trackAct("room"); };
-  const groups = phase === "choose" ? [["크리스마스", box.pool.filter((id) => !roomThing(id))], ["방 물건", box.pool.filter(roomThing)]].filter(([, l]) => l.length) : [];
+  const groups = phase === "choose" ? [["겨울", box.pool.filter(winterThing)], ["크리스마스", box.pool.filter((id) => !roomThing(id) && !winterThing(id))], ["방 물건", box.pool.filter(roomThing)]].filter(([, l]) => l.length) : [];
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && phase !== "got" && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="오늘의 상자">
@@ -271,7 +272,7 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   useEffect(() => markSeen(dog.id), [dog.id]);
   const done = isDone(room);
   const lockTile = (id, key) => <div key={key || id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={imgOf(id)} alt="" />하루 체크로 받기</div>;
-  const choose = (list, field, lockXmas) => list.map((w) => (lockXmas && w.xmas && !room.own.includes(w.id) ? lockTile(w.id, w.id)
+  const choose = (list, field, lockXmas) => list.filter((w) => seasonOk(w, room) && (!w.xmas || eventOn() || room.own.includes(w.id))).map((w) => (lockXmas && (w.xmas || w.season) && !room.own.includes(w.id) ? lockTile(w.id, w.id)
     : <button key={w.id} type="button" className={`rm-tile${room[field] === w.id ? " on" : ""}`} aria-pressed={room[field] === w.id} onClick={() => setRoom(dog.id, { [field]: w.id })}>
         {w.img ? (field === "rug" ? <img src={w.img} alt="" /> : <span className="rm-sw" style={{ backgroundImage: `url(${w.img})` }} />) : <span className="rm-sw rm-none" />}{w.name}
       </button>));
@@ -302,14 +303,15 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
               {done && (custom && !poster
                 ? <div className="rm-tile rm-lock rm-wide"><DressButton dogId={dog.id} /></div>
                 : <button type="button" className={`rm-tile${now === "santa" ? " on" : ""}`} aria-pressed={now === "santa"} onClick={() => wear("santa")}><img src={poster} alt="" />산타 옷</button>)}
-              {!done && <div className="rm-tile rm-lock"><span className="rm-lk">{ITEMS.filter((i) => room.own.includes(i.id)).length}/8</span><span className="rm-q">?</span>산타 옷 · 방을 다 채우면</div>}
-              {CLOTHES.map((c) => (room.own.includes(c.id)
+              {SEASON_CLOTHES.filter((c) => room.own.includes(c.id)).map((c) => <button key={c.id} type="button" className={`rm-tile${now === c.id ? " on" : ""}`} aria-pressed={now === c.id} onClick={() => wear(c.id)}><img src={c.img} alt="" />{c.name}</button>)}
+              {!done && eventOn() && <div className="rm-tile rm-lock"><span className="rm-lk">{ITEMS.filter((i) => room.own.includes(i.id)).length}/8</span><span className="rm-q">?</span>산타 옷 · 방을 다 채우면</div>}
+              {CLOTHES.filter((c) => eventOn() || room.own.includes(c.id)).map((c) => (room.own.includes(c.id)
                 ? <button key={c.id} type="button" className={`rm-tile${now === c.id ? " on" : ""}`} aria-pressed={now === c.id} onClick={() => wear(c.id)}><img src={c.img} alt="" />{c.name}</button>
                 : <div key={c.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={c.img} alt="" />{c.name}</div>))}
-              {custom && <p className="faint rm-note rm-span">크리스마스 옷은 기본 캐릭터가 입어요. 평소 모습을 고르면 우리 아이 캐릭터로 돌아와요.</p>}
+              {custom && <p className="faint rm-note rm-span">옷은 기본 캐릭터가 입어요. 평소 모습을 고르면 우리 아이 캐릭터로 돌아와요.</p>}
             </>}
           </div>
-          <p className="faint rm-note">{!done ? `하루 체크를 한 날마다 오늘의 상자가 와요 · 방을 다 채우면 그다음엔 크리스마스 옷이 나와요 · ${md(EVENT_END)}까지` : clothesLeft ? `방 완성! 이제 상자에서 크리스마스 옷이 나와요 · 남은 옷 ${clothesLeft}벌 · ${md(EVENT_END)}까지` : "다 모았어요! 받은 건 이벤트가 끝나도 계속 남아요."}</p>
+          <p className="faint rm-note">{!eventOn() ? `하루 체크를 한 날마다 오늘의 상자가 와요${winterOn() ? ` · 겨울 소품·벽은 ${md(WINTER_END)}까지` : ""} · 받은 건 계속 남아요` : !done ? `하루 체크를 한 날마다 오늘의 상자가 와요 · 방을 다 채우면 그다음엔 크리스마스 옷이 나와요 · ${md(EVENT_END)}까지` : clothesLeft ? `방 완성! 이제 상자에서 크리스마스 옷이 나와요 · 남은 옷 ${clothesLeft}벌 · ${md(EVENT_END)}까지` : "다 모았어요! 받은 건 이벤트가 끝나도 계속 남아요."}</p>
           <button type="button" className="link-btn rm-hide" onClick={() => { setRoom(dog.id, { hidden: true }); toast("방을 숨겼어요. 설정 › 화면에서 다시 켤 수 있어요", { ico: "house" }); onClose(); }}>방 숨기기</button>
           {done && !room.doneSeen && <button type="button" className="btn-primary" onClick={onDone}>완성 선물 받기</button>}
         </div>
@@ -353,7 +355,7 @@ function SlotTray({ dogId, room, pick }) {
     haptic();
     toast(id ? `${decorOf(id).name}을 놓았어요` : "자리를 비웠어요", { ico: "house", action: "되돌리기", onAction: () => setRoom(dogId, { place: before }) });
   };
-  const list = DECOR.filter((d) => fitsSlot(d, slot) && (d.cat !== "xmas" || room.own.includes(d.id)));
+  const list = DECOR.filter((d) => fitsSlot(d, slot) && (d.cat !== "xmas" || room.own.includes(d.id)) && seasonOk(d, room));
   return <>
     <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>
     {list.map((d) => (room.own.includes(d.id)

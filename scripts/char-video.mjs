@@ -43,18 +43,19 @@ async function runway(uri, promptText, duration) {
     promptImage: [{ uri, position: "first" }, { uri, position: "last" }],
     promptText,
   };
-  const r = await fetch(`${API}/v1/image_to_video`, { method: "POST", headers: H(), body: JSON.stringify(body) });
+  // TASK=<작업 id>: 시간이 넘어 멈춘 작업을 새로 돈 쓰지 않고 이어받기(12/7 — 98%에서 5분 넘게 걸린 일이 있었음)
+  const r = process.env.TASK ? { ok: true, json: async () => ({ id: process.env.TASK }) } : await fetch(`${API}/v1/image_to_video`, { method: "POST", headers: H(), body: JSON.stringify(body) });
   const t = await r.json();
   if (!r.ok || !t.id) throw new Error(`작업 생성 실패 ${r.status}: ${JSON.stringify(t).slice(0, 300)}`);
   console.log("작업", t.id, "예상", t.estimatedCost?.credits, "cr");
-  for (let i = 0; i < 60; i++) { // 최대 5분, 5초 간격(문서: 5초보다 자주 묻지 말 것)
+  for (let i = 0; i < 120; i++) { // 최대 10분, 5초 간격(문서: 5초보다 자주 묻지 말 것)
     await new Promise((res) => setTimeout(res, 5000));
     const s = await (await fetch(`${API}/v1/tasks/${t.id}`, { headers: H() })).json();
     process.stdout.write(`\r${s.status} ${Math.round((s.progress || 0) * 100)}%   `);
     if (s.status === "SUCCEEDED") { console.log(); return { url: s.output[0], credits: s.cost?.credits }; }
     if (["FAILED", "CANCELLED"].includes(s.status)) throw new Error(`\n${s.status}: ${s.failureCode || ""} ${s.failure || ""}`);
   }
-  throw new Error("5분 넘게 안 끝나서 멈춤(작업은 Runway에 남아 있음)");
+  throw new Error(`10분 넘게 안 끝나서 멈춤 — TASK=${t.id} 로 다시 실행하면 이어받음`);
 }
 
 // 초록 빼기 → 위 색(검정 배경 위 합성)·아래 알파를 세로로 붙인 mp4(앱 stacked 플레이어용) + 알파 webm(확인용) + 포스터

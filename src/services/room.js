@@ -11,6 +11,16 @@ const KEY = "dogcare-room-v1";
 // EVENT_START부터 모두(사용자 12/3: "5,6일쯤 바로 내도"). 그 전엔 운영자 계정 폰에서만 보임(operator.js가 적어 둠)
 export const EVENT_START = "2026-12-04"; // 12/4 사용자: 1.0.2 승인 → 앱·웹 같이 오늘 열기
 export const EVENT_END = "2026-12-31";
+// 1월 '겨울 집'(12/7 사용자 "추천대로", 시안 https://claude.ai/artifact/Cs7F6W8TMCMYuLK3KzNCrB, 근거 ../자료용/자료/2026-12-07-벽지-설이벤트.md·꾸미기-운영-벤치마크.md):
+// 1/1부터 모두에게 크림 판넬 벽·니트 러그·한복 두 벌 → 크리스마스 벽·러그를 쓰던 방은 한 번 겨울 집으로 바뀜(그 뒤엔 사용자가 고른 대로)
+// 상자에선 겨울 소품 14 + 겨울 벽 5가 WINTER_END까지 나옴(받은 건 계속 내 것). 스토어 앱은 날짜로 가리지 않고 1.0.5를 1/1에 [출시]해서 맞춤
+export const WINTER_START = "2027-01-01";
+export const WINTER_END = "2027-02-28";
+export const winterOn = (today = todayKey()) => today <= WINTER_END && (operator() || native() || today >= WINTER_START);
+const winterSwap = () => winterOn() && !eventOn();
+const WINTER_GIFTS = ["w2-cream", "knit", "hanbok-girl", "hanbok-boy"];
+// 철 지난 철 물건(안 가진 것)은 목록·개수에서 뺀다
+export const seasonOk = (x, room, today) => !x?.season || winterOn(today) || Boolean(room?.own.includes(x.id));
 
 // 크리스마스 세트 8칸(slot = 꾸미기 탭)
 // at = 방 안 자리(12/4 사용자: "소품을 계속 추가할 거니까 모두 자연스럽게"). 새 소품은 여기 한 줄만 넣으면 같은 규칙으로 놓인다(components/Room.jsx placeOf).
@@ -43,9 +53,14 @@ export const CLOTHES = [
   { id: "beard", name: "산타 수염" },
   { id: "bear", name: "북극곰 후드" },
 ].map((c) => ({ ...c, slot: "clothes", img: `/room/outfits/${c.id}.webp` }));
+// 1월 한복 두 벌(12/7 사용자: 새해 모자 대신) — 상자 아님, 1/1부터 모두에게. 초록 배경(색동에서 초록을 뺌 — 파란 배경은 남색 조끼가 보라로 변함) 점검/캐릭터-시험/크리스마스-옷/make-hanbok.sh → finalize-hanbok.sh
+export const SEASON_CLOTHES = [
+  { id: "hanbok-girl", name: "한복 (치마)" },
+  { id: "hanbok-boy", name: "한복 (조끼)" },
+].map((c) => ({ ...c, slot: "clothes", season: "winter", img: `/room/outfits/${c.id}.webp` }));
 export const SANTA = { id: "santa", name: "산타 옷", img: "/room/pom-santa.webp" };
 export const itemOf = (id) => ITEMS.find((i) => i.id === id) || CLOTHES.find((c) => c.id === id) || (id === "santa" ? SANTA : null);
-export const isClothes = (id) => CLOTHES.some((c) => c.id === id);
+export const isClothes = (id) => CLOTHES.some((c) => c.id === id) || SEASON_CLOTHES.some((c) => c.id === id);
 // 기본 캐릭터가 옷을 입은 영상(우리 아이 캐릭터와 같은 위·아래 쌓기 방식)
 export const outfitVideo = (id) => (id === "santa"
   ? { idle: "/room/pom-santa-idle.mp4", thinking: "/room/pom-santa-thinking.mp4", poster: "/room/pom-santa.webp", extras: {} }
@@ -77,6 +92,13 @@ export const WALLS = [
   { id: "tartan", name: "겨울 타탄", img: "/room/wall-tartan.webp?v=2", rail: 0, tone: "#9a2e2e", top: "#b8a794" },
   { id: "gingham", name: "톤다운 체크", img: "/room/wall-gingham.webp?v=2", rail: 0, tone: "#a0505a", top: "#afa997" },
   { id: "nordic", name: "눈꽃 북유럽", img: "/room/wall-nordic.webp?v=2", rail: 0, tone: "#4a72a3", top: "#bdcbd0" },
+  // 1월 겨울 벽(12/7 벽지 조사 4장: 웨인스코팅 1/3 · 크림 판넬이 포메 털과 대비 3.7:1) — 크림 판넬은 1/1 선물, 나머지는 상자. 그림 room-art.mjs set11 → 점검/방-벽-원본/wall-w* → room-wall-extend.py
+  { id: "w2-cream", name: "크림 판넬", img: "/room/wall-w2-cream.webp", thumb: "/room/x/wt-w2-cream.webp", season: "winter", rail: 0.318, tone: "#9a6b3f", top: "#e2ddd4" },
+  { id: "w1-oak", name: "밝은 원목", img: "/room/wall-w1-oak.webp", thumb: "/room/x/wt-w1-oak.webp", season: "winter", rail: 0.318, tone: "#8a5a36", top: "#e1dbd2" },
+  { id: "w3-celery", name: "셀러리", img: "/room/wall-w3-celery.webp", thumb: "/room/x/wt-w3-celery.webp", season: "winter", rail: 0.318, tone: "#6f7a4a", top: "#babc96" },
+  { id: "w4-forest", name: "숲 초록 판넬", img: "/room/wall-w4-forest.webp", thumb: "/room/x/wt-w4-forest.webp", season: "winter", rail: 0.318, tone: "#4f6a57", top: "#e1dcd2" },
+  { id: "w5-gingham", name: "작은 깅엄", img: "/room/wall-w5-gingham.webp", thumb: "/room/x/wt-w5-gingham.webp", season: "winter", rail: 0.318, tone: "#9a6b3f", top: "#ddd5c8" },
+  { id: "w6-rose", name: "장미 흙빛", img: "/room/wall-w6-rose.webp", thumb: "/room/x/wt-w6-rose.webp", season: "winter", rail: 0.318, tone: "#a0605a", top: "#bd9b8e" },
 ];
 export const FLOORS = [
   { id: "floor", name: "꿀색 마루", img: "/room/floor-honey.webp", xmas: true },
@@ -90,6 +112,7 @@ export const FLOORS = [
 export const RUGS = [
   { id: "rug", name: "크리스마스 러그", img: "/room/rug.webp", xmas: true },
   { id: "check", name: "빅체크 러그", img: "/room/rug-check.webp" },
+  { id: "knit", name: "니트 러그", img: "/room/x/j-rug.webp", season: "winter" }, // 1/1 선물
   { id: "none", name: "없음", img: "" },
 ];
 
@@ -104,6 +127,13 @@ export function getRoom(dogId) {
   // 12/4 사용자: 운영자 폰(운영자 계정 로그인 또는 "통계에서 빼기"를 켠 기기)은 소품·옷을 전부 연 채로
   if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id), ...DECOR.map((d) => d.id)])];
   if (insider() && !r?.seen) room.seen = [...room.own];
+  if (winterOn()) room.own = [...new Set([...room.own, ...WINTER_GIFTS])]; // 선물 넷(저장은 다음 save 때 함께)
+  if (winterSwap() && !room.winterAt) {
+    // 크리스마스가 끝난 뒤 첫 열기: 크리스마스 벽·러그(또는 새 방)면 겨울 집으로(12월 TestFlight·심사 중엔 안 바꿈)
+    if (!r || WALLS.find((w) => w.id === room.wall)?.xmas) room.wall = "w2-cream";
+    if (!r || room.rug === "rug") room.rug = "knit";
+    if (r) queueMicrotask(() => { if (!all()[dogId]?.winterAt) save(dogId, room); }); // 받은 선물이 2월 뒤에도 남게 한 번 저장
+  }
   if (slotsOn()) {
     room.own = [...new Set([...room.own, ...Object.values(FIRST_PLACE)])];
     if (!room.place) room.place = defaultPlace(room);
@@ -112,6 +142,7 @@ export function getRoom(dogId) {
 }
 const insider = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1" || localStorage.getItem("mc-off") === "1"; } catch { return false; } };
 function save(dogId, room) {
+  if (winterSwap() && !room.winterAt) room = { ...room, winterAt: todayKey() };
   const data = all();
   data[dogId] = room;
   writeJSON(KEY, data);
@@ -141,7 +172,8 @@ export function boxToday(dogId, today = todayKey()) {
   if (!(ev || slotsOn()) || !checkedOn(dogId, today)) return null;
   if (r.box?.day === today && r.box.cands?.length) return r.box.got ? null : r.box;
   const notOwn = (list) => list.map((i) => i.id).filter((id) => !r.own.includes(id));
-  const pool = [...(ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : []), ...(slotsOn() ? notOwn(DECOR.filter((d) => d.cat !== "xmas")) : [])];
+  const winter = winterOn(today) ? notOwn([...WALLS, ...DECOR].filter((x) => x.season === "winter" && !WINTER_GIFTS.includes(x.id))) : [];
+  const pool = [...(ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : []), ...winter, ...(slotsOn() ? notOwn(DECOR.filter((d) => d.cat !== "xmas" && !d.season)) : [])];
   if (!pool.length) return null;
   return { day: today, pool, cands: pool.length <= 3 ? pool : [], got: "" };
 }
@@ -163,7 +195,7 @@ export function openBox(dogId, today = todayKey(), rnd = Math.random) {
   const own = [...new Set([...r.own, got])];
   const done = ITEMS.every((i) => own.includes(i.id));
   const place = decorOf(got) && r.place ? autoPlace(r.place, got) : r.place; // 받은 물건은 맞는 빈자리에 바로 놓기
-  save(dogId, { ...r, own, place, box: { day: today, cands: b.cands, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
+  save(dogId, { ...r, own, place, box: { day: today, cands: b.cands, got }, hide: r.hide.filter((x) => x !== got), ...(got === "rug" ? { rug: "rug" } : {}), ...(WALLS.some((w) => w.id === got) ? { wall: got } : {}), ...(isClothes(got) ? { outfit: got } : {}), ...(done && !r.doneAt ? { doneAt: today } : {}) });
   return got;
 }
 // 받은 세트 소품 보이기/숨기기(받은 것만)
@@ -174,7 +206,7 @@ export function toggleItem(dogId, id) {
 }
 // 지금 방에 보이는 것: 벽·바닥·러그 그림 + 소품 목록
 export function sceneOf(room) {
-  const pick = (list, id, fallback) => { const x = list.find((w) => w.id === id) || list[0]; return x.xmas && !room.own.includes(x.id) ? fallback : x; };
+  const pick = (list, id, fallback) => { const x = list.find((w) => w.id === id) || list[0]; return (x.xmas || x.season) && !room.own.includes(x.id) ? fallback : x; };
   const wall = pick(WALLS, room.wall, WALLS[1]), floor = pick(FLOORS, room.floor, FLOORS[1]);
   const rug = room.rug === "none" ? null : pick(RUGS, room.rug, null);
   const show = (id) => room.own.includes(id) && !room.hide.includes(id);
@@ -230,8 +262,27 @@ export const DECOR = [
   D("wreath", "리스", "xmas", ["Ws", "Wb"], 0.34, 1.176, { img: "/room/wreath.webp", hook: true }),
   D("tree", "트리", "xmas", ["B"], 1.0, 1.683, { img: "/room/tree.webp" }),
   D("gifts", "선물 상자", "xmas", ["F", "M"], 0.45, 1.781, { img: "/room/gifts.webp" }),
+  // 1월 겨울 소품 14(12/7, room-art.mjs set10·set12 → room-cutout.py 640) — WINTER_END까지 상자에서
+  ...[
+    ["j-window", "눈 오는 아치 창", ["Wb"], 0.55, 1.45],
+    ["j-heater", "레트로 난로", ["B", "M"], 0.85, 1.781],
+    ["j-tangerine", "귤 바구니", ["F", "M"], 0.36, 1.022],
+    ["j-blanket", "담요 바구니", ["M", "F"], 0.5, 0.966],
+    ["j-snowman", "눈사람 인형", ["F", "M"], 0.45, 1.174],
+    ["j-hooks", "털모자 걸이", ["Ws", "Wb"], 0.3, 0.639],
+    ["j-sunrise", "해돋이 액자", ["Ws", "Wb"], 0.36, 1.238, { hook: true }],
+    ["j-mobile", "눈꽃 모빌", ["C"], 0.6, 1.893],
+    ["j-yarn", "털실 바구니", ["F", "M"], 0.4, 1.089],
+    ["j-cocoa", "핫초코 쟁반", ["F"], 0.34, 0.923],
+    ["j-firewood", "장작 바구니", ["M", "F"], 0.45, 1.03],
+    ["j-sled", "나무 썰매", ["B", "M"], 0.6, 0.628],
+    ["j-calendar", "새해 달력", ["Ws", "Wb"], 0.36, 1.242, { hook: true }],
+    ["j-boots", "털 부츠", ["F"], 0.3, 0.883],
+  ].map(([id, name, fits, h, ar, more]) => D(id, name, "winter", fits, h, ar, { season: "winter", ...more })),
 ];
 export const decorOf = (id) => DECOR.find((d) => d.id === id) || null;
+// 상자·목록에 보일 이름·그림(소품·옷·벽·러그 어느 것이든). 벽은 작은 그림(thumb)
+export const thingOf = (id) => { const x = itemOf(id) || decorOf(id) || SEASON_CLOTHES.find((c) => c.id === id) || WALLS.find((w) => w.id === id) || RUGS.find((w) => w.id === id); return x ? { ...x, img: x.thumb || x.img } : null; };
 // 12/4 밤 사용자 "추천대로, 내 계정엔 적용": 운영자 폰 먼저 → 1월 1.0.4에 SLOTS_OPEN = true(모두)
 export const SLOTS_OPEN = true; // 12/4 밤 사용자: 1.0.3에 같이(1월 1.0.4 계획을 당김)
 export const slotsOn = () => SLOTS_OPEN || operator();
