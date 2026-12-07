@@ -7,6 +7,7 @@ import { PLUS_MONTH, PLUS_YEAR } from "./billingCatalog";
 export const PLUS_PRICE = { month: PLUS_MONTH, year: PLUS_YEAR }; // 값은 billingCatalog.js 한 곳(11/20)
 // 베타 동안은 한 달 리포트를 모두에게 연다(테스터 의견을 받으려고). 결제가 열리면 true로 — 이 한 곳만 바꾼다.
 export const MONTH_REPORT_GATED = false;
+export const FREE_UNTIL = "2026년 12월"; // 12/7 사용자: 한 달 리포트는 2027년 1월 1일부터 플러스
 
 // 12/7: 계정 구독(아이폰 인앱 — 한 번 사면 모든 강아지) 또는 예전 코드 플러스(강아지 하나)
 export const isPlus = (dogId) => accountPlus() || Boolean(getCharacter(dogId)?.plus);
