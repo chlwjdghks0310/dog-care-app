@@ -18,6 +18,8 @@ export const OUTFITS = {
   sweater: "a funny ugly Christmas knitted sweater with a big reindeer face and snowflakes on the chest, and a matching red knit beanie with a huge white pom-pom",
   gift: "a giant shiny red ribbon bow on top of its head like a present, and a little gift tag hanging from a gold ribbon around its neck",
   beard: "a small red Santa hat tilted to one side and a huge fluffy white Santa beard and moustache that covers its chin and chest (the mouth stays closed underneath)",
+  newyear: "a small shiny gold-and-cream striped party hat with a tiny fluffy white pom-pom on top, tilted to one side and held by a thin elastic band",
+  hanbok: "a cute tiny traditional Korean hanbok jacket with rainbow saekdong striped sleeves and a pink ribbon tie on the chest, and a small black traditional Korean bokgeon hat",
   bear: "a fluffy white polar-bear hood with two round bear ears and a cozy red knitted scarf with white snowflakes",
 };
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -39,7 +41,7 @@ const one = async (id) => {
     ? `Redraw this exact image with ONE change: remove the Santa hat and the striped scarf, and instead the puppy wears ${OUTFITS[id]}. Exactly ONE puppy. Keep the dog's face, eyes, fur, colors, lying pose with the chin on its paws, size, position and 3D animated art style exactly the same. Background: ${bg(id)}, completely uniform. Square image, no text, nothing else.`
     : mode === "lie"
     ? `This is a 3D animated puppy character wearing a Christmas outfit. Draw the SAME character (identical face, eyes, fur, colors and the exact same outfit: ${OUTFITS[id]}) in a new pose: ${LIE}. The outfit stays on and fits the new pose naturally. Same 3D animated art style and lighting. Background: ${bg(id)}, completely uniform, nothing else in the picture. Square image, character centered, no text.`
-    : `Redraw this exact image with ONE change: the puppy now wears ${OUTFITS[id]}. It is a cute, funny Christmas outfit that fits naturally and snugly on the dog. Keep the dog's face, eyes, fur, colors, pose, size, position and 3D animated art style exactly the same, mouth exactly as it is. Replace the background with a ${bg(id)} background, completely uniform. Square image, no text, nothing else.`;
+    : `Redraw this exact image with ONE change: the puppy now wears ${OUTFITS[id]}. It is a cute, funny seasonal outfit that fits naturally and snugly on the dog. Keep the dog's face, eyes, fur, colors, pose, size, position and 3D animated art style exactly the same, mouth exactly as it is. Replace the background with a ${bg(id)} background, completely uniform. Square image, no text, nothing else.`;
   for (let t = 0; t < 3; t++) {
     try {
       const r = await ai.models.generateContent({ model: "gemini-3-pro-image", contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: fs.readFileSync(src).toString("base64") } }, { text }] }] });

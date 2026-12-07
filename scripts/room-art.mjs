@@ -118,8 +118,26 @@ const SET8 = [
   ["ws-mc-stripe-peach", "3:2", `${RECOLOR} the lower panels are soft muted apricot peach (#D9A285), the stripes are warm white (#F8F5EF) and very pale peach (#FBE5D7). Warm and cozy.`],
   ["ws-mc-stripe-lilac", "3:2", `${RECOLOR} the lower panels are soft muted lavender (#A39BC6), the stripes are warm white (#F8F5EF) and very pale lavender (#E9E5F6). Gentle and dreamy.`],
 ];
+// 12/7 밤 1월 시안(자료용 2026-12-07-꾸미기-운영-벤치마크.md: 크리스마스 → '겨울 집' → 설) — 벽은 REFS=ws-mc-stripe(같은 판넬·몰딩 높이), 소품은 REFS=p-window,d-toys,f-plant(같은 3D 결)
+const SET9 = [
+  ["ws-winter-oak", "3:2", `${RECOLOR} the lower panels are warm natural honey oak wood with visible soft grain, the upper wall is plain warm white plaster (#F6F1E8) with a barely visible hand-troweled texture instead of stripes. Cozy winter cabin, warm and calm.`],
+  ["ws-winter-mitten", "3:2", `${RECOLOR} the lower panels are soft oatmeal cream (#E6DCCB), the upper wall is warm white wallpaper (#F8F4EC) with small, sparse, evenly spaced knitted mitten and tiny snowflake motifs in muted brick red (#C26A5A) and pale blue (#AFC3D6), subtle, not busy.`],
+];
+const SET10 = [
+  ["j-window", "3:4", `A tall arched window with a cream wooden frame and muntins, a bright soft white snowy day outside with gently falling snowflakes and snow-covered pine tree tops, a little snow piled on the outside sill, seen straight from the front as if set into the wall. ${PROP}`],
+  ["j-rug", "16:9", `A round chunky cable-knit rug in warm oatmeal cream, lying flat on the floor, ${FLAT}, wide oval shape. ${PROP}`],
+  ["j-heater", "3:4", `A cute small retro round oil heater in soft cream with a warm orange glowing window, a little enamel kettle sitting on top with a wisp of steam. ${PROP}`],
+  ["j-tangerine", "16:9", `A small round woven basket full of bright Korean tangerines with a few green leaves, sitting on the floor. ${PROP}`],
+  ["j-blanket", "1:1", `A round woven basket holding neatly rolled cozy knit blankets in cream, sage and dusty pink, sitting on the floor. ${PROP}`],
+  ["j-snowman", "3:4", `A cute plush snowman toy with a knitted red scarf, button eyes and a felt carrot nose, sitting on the floor. ${PROP}`],
+  ["j-hooks", "4:3", `A small wooden wall rack with three round pegs holding a red knit beanie with a pom-pom, a cream knit scarf and a pair of tiny dog mittens, hanging on the wall. ${PROP}`],
+  ["j-sunrise", "1:1", `A small wooden picture frame hanging on the wall from a short cord, the picture inside is a simple soft painting of a big orange new year sunrise over a calm sea, no letters. ${PROP}`],
+  ["s-pouch", "1:1", `A traditional Korean wall hanging: three small silk lucky pouches (bokjumeoni) in pink, jade green and yellow with knotted cords, hanging together from a short red braided cord on the wall, no letters. ${PROP}`],
+  ["s-soban", "16:9", `A small low round traditional Korean wooden tray table (soban) with a white bowl of rice cake soup (tteokguk) and a tiny dish beside it, sitting on the floor. ${PROP}`],
+  ["s-kite", "1:1", `A traditional Korean rectangular shield kite (bangpaeyeon) with a round hole in the center and simple colored corner patches, hanging on the wall with a little tail ribbon, no letters. ${PROP}`],
+];
 const want = (process.argv[2] || "AB").split("");
-const LIST = process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+const LIST = process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));
