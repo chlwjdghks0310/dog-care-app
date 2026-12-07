@@ -48,7 +48,9 @@ async function purchases() {
 export async function getPlans() {
   const p = await purchases();
   const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
-  const cur = (await p.getOfferings()).current;
+  // 애플이 상품 정보를 안 주면 끝없이 기다리므로 20초에서 끊고 [다시 불러오기]를 보여 준다
+  const late = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 20_000));
+  const cur = (await Promise.race([p.getOfferings(), late])).current;
   const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
   return { year: pack("annual"), month: pack("monthly"), canPay: canMakePayments };
 }
