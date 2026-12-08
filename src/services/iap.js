@@ -31,16 +31,25 @@ export async function refreshPlus({ refresh = false } = {}) {
   return s;
 }
 
-let rc = null;
+// 12/8: 빌드 21에서 "연결 · timeout" — 어느 줄에서 멈추는지 단계마다 이름을 붙이고, 로그인 확인이 늦어도 결제 연결은 막지 않는다.
+// 한 번만 연결(동시에 두 번 configure하지 않게 약속 하나를 같이 씀), 실패하면 다음에 다시.
+const timed = (ms, step, job) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("timeout"), { step })), ms))])
+  .catch((e) => { throw Object.assign(e instanceof Error ? e : new Error(String(e?.message || e)), { step: e?.step || step, code: e?.code }); });
+let rcReady = null, rcUser = null;
 async function purchases() {
   if (!iapReady()) throw new Error("이 기기에선 결제할 수 없어요");
-  if (!rc) {
-    const { Purchases } = await import("@revenuecat/purchases-capacitor");
-    await Purchases.configure({ apiKey: RC_KEY });
-    rc = Purchases;
+  const uid = (await timed(5_000, "연결/로그인 확인", session()).catch(() => null))?.user?.id || null;
+  if (!rcReady) {
+    rcReady = (async () => {
+      const { Purchases } = await timed(10_000, "연결/모듈", import("@revenuecat/purchases-capacitor"));
+      await timed(10_000, "연결/설정", Purchases.configure({ apiKey: RC_KEY, ...(uid ? { appUserID: uid } : {}) }));
+      rcUser = uid;
+      return Purchases;
+    })();
+    rcReady.catch(() => { rcReady = null; });
   }
-  const s = await session();
-  if (s?.user?.id) await rc.logIn({ appUserID: s.user.id }); // 로그인한 계정으로 사고 복원한다
+  const rc = await rcReady;
+  if (uid && uid !== rcUser) { await timed(10_000, "연결/계정", rc.logIn({ appUserID: uid })); rcUser = uid; } // 로그인한 계정으로 사고 복원한다
   return rc;
 }
 
@@ -50,7 +59,7 @@ const within = (ms, step, job) => Promise.race([job, new Promise((_, no) => setT
   .catch((e) => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { step: e?.step || step }); });
 export async function getPlans() {
   try {
-    const p = await within(15_000, "연결", purchases());
+    const p = await within(30_000, "연결", purchases());
     const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
     const cur = (await within(20_000, "상품 목록", p.getOfferings())).current;
     const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
