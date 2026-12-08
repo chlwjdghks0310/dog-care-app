@@ -121,7 +121,7 @@ function Table({ cols, rows }) {
   );
 }
 
-const SECTIONS = [["glance", "한눈에"], ["people", "사용자"], ["use", "뭘 쓰나"], ["money", "돈"], ["char", "캐릭터"], ["inbox", "의견·오류"]];
+const SECTIONS = [["glance", "한눈에"], ["people", "사용자"], ["use", "뭘 쓰나"], ["money", "돈"], ["plus", "플러스"], ["char", "캐릭터"], ["inbox", "의견·오류"]];
 const Section = ({ id, title, sub, children }) => (
   <section id={`st-${id}`} style={{ scrollMarginTop: 96, marginTop: 18 }}>
     <div className="h2" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>{title}{sub && <span className="faint" style={{ fontWeight: 400, fontSize: 12.5 }}>{sub}</span>}</div>
@@ -329,6 +329,10 @@ export default function StatsDashboard({ onClose }) {
           </Section>
 
           {/* ⑤ 캐릭터 */}
+          <Section id="plus" title="플러스" sub={`최근 ${days}일 · 1월 1일 출시`}>
+            <PlusBoard days={days} rate={rate} reload={reload} />
+          </Section>
+
           <Section id="char" title="우리 아이 캐릭터" sub="생성비 · 작업">
             {m && (
               <Grid cols={3}>
@@ -379,6 +383,56 @@ export function funnelOf(rows, today = kstToday()) {
   }
   return out;
 }
+// 플러스 분석(12/8 사용자: "1월 1일 출시하고 어떤지 계속 분석해 갈 장치") — supabase/plus.sql plus_dashboard
+// 받는 돈 = 부가세 10%·애플 15%(소규모 사업자) 뺀 값. 판단 기준은 점검/플러스-재구성-1208(C안 상세) 7절과 같다.
+const NET = { month: 3014, year: 30059 };
+function PlusBoard({ days, rate, reload }) {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc("plus_dashboard", { p_days: days }).then(({ data, error }) => alive && setD(error ? { error: error.message } : data));
+    return () => { alive = false; };
+  }, [days, reload]);
+  if (!d) return null;
+  if (d.error) return <Card><p className="subtle" style={{ margin: 0 }}>Supabase에서 supabase/plus.sql을 실행해 주세요. ({d.error})</p></Card>;
+  const a = d.acts || {}, S = d.subs || {}, A = d.ai || {};
+  const monthly = n(S.month) * NET.month + (n(S.year) * NET.year) / 12; // 지금 구독자로 한 달에 받는 돈(추정)
+  const aiKrw = n(A.usd) * rate, perAi = A.people ? (aiKrw / n(A.people)) * (30 / days) : 0; // 플러스 1명당 월 환산 AI 원가
+  const tap = n(a.pay_year) + n(a.pay_month);
+  const r = (v, base) => (n(base) ? `${Math.round((n(v) / n(base)) * 100)}%` : "—");
+  return (
+    <>
+      <Grid>
+        <Tile label="구독 중(계정)" value={n(S.active)} sub={`1년 ${n(S.year)} · 1개월 ${n(S.month)} · ${days}일 새로 ${n(S.new_period)}`} />
+        <Tile label="한 달에 받는 돈(추정)" value={krw(monthly)} sub="부가세·애플 15% 뺀 값 · 1년은 12로 나눔" tone="plain" />
+        <Tile label="해지 예약 · 결제 문제" value={`${n(S.cancelling)} · ${n(S.billing_issue)}`} sub={`${days}일 끝남 ${n(S.ended_period)} · 환불 ${n(S.refunded_period)}`} tone={n(S.refunded_period) > Math.max(1, n(S.active) * 0.1) ? "warn" : "plain"} />
+        <Tile label="1명당 AI 원가(월 환산)" value={A.people ? krw(perAi) : "—"} sub={`기준 ${krw(NET.month / 2)} 아래 · 가장 많이 쓴 1명 ${krw(n(A.top_usd) * rate)}`} tone={perAi > NET.month / 2 ? "warn" : "plain"} />
+      </Grid>
+      <Card title={`결제 화면 흐름 (${days}일 · 기기)`}>
+        <HBars rows={[
+          { label: "플러스 화면 열기", v: n(a.plus), text: `${n(a.plus)}` },
+          { label: "가격이 보임", v: n(a.paywall), text: `${n(a.paywall)}`, sub: n(a.pay_noload) ? `못 불러옴 ${n(a.pay_noload)}` : "" },
+          { label: "구독 누름", v: tap, text: `${tap}`, sub: `1년 ${n(a.pay_year)} · 1개월 ${n(a.pay_month)} · ${r(tap, a.paywall)}` },
+          { label: "산 기기", v: n(a.pay_ok), text: `${n(a.pay_ok)}`, sub: `가격 본 기기의 ${r(a.pay_ok, a.paywall)} · 취소 ${n(a.pay_cancel)} · 실패 ${n(a.pay_fail)}` },
+        ]} max={Math.max(1, n(a.plus), n(a.paywall))} />
+        <Note>결제는 아이폰 스토어 앱에서만 열려요(앱 연 아이폰 앱 기기 {n(d.ios)}대). 구매 복원 찾음 {n(a.restore_ok)} · 없음 {n(a.restore_none)}.</Note>
+      </Card>
+      <Card title="어디서 들어왔나 · 무엇이 걸리나">
+        <HBars rows={[
+          { label: "비서 답 아래 링크", v: n(a.plus_from_ask), text: `${n(a.plus_from_ask)}` },
+          { label: "한 달 리포트에서", v: n(a.plus_from_month), text: `${n(a.plus_from_month)}`, sub: `잠긴 리포트 본 기기 ${n(a.lock_month)} · 리포트 연 기기 ${n(a.month)}` },
+          { label: "최근 30일 증상 기록 있음", v: n(a.sick30), text: `${n(a.sick30)}`, sub: `앱 연 기기 ${n(d.app)}대의 ${r(a.sick30, d.app)} · 병원 기록 ${n(a.vet30)}` },
+        ]} max={Math.max(1, n(a.plus_from_ask), n(a.plus_from_month), n(a.sick30))} />
+        <Note>증상 기록 기기가 10%를 넘으면 설 업데이트의 '아플 때 먼저 챙기기'가 걸릴 사람이 충분해요.</Note>
+      </Card>
+      <Card title="주마다 (최근 12주)">
+        <Table cols={[["주", (w) => md(w.week)], ["앱 기기", (w) => n(w.app)], ["결제 화면", (w) => n(w.paywall) || ""], ["누름", (w) => n(w.tap) || ""], ["삼", (w) => n(w.bought) || ""], ["가격→구매", (w) => (n(w.paywall) ? r(w.bought, w.paywall) : "")], ["아픈 기록", (w) => r(w.sick, w.app)]]} rows={[...(d.weeks || [])].reverse()} />
+        <Note>판단 기준: 가격 본 기기 중 구매 2~5%면 보통, 1명당 AI 원가가 {krw(NET.month / 2)}(남는 돈 절반)을 넘으면 한도 조정, 환불이 구독의 10%를 넘으면 원인 확인. 기기 100대 전에는 방향만 보세요.</Note>
+      </Card>
+    </>
+  );
+}
+
 function Funnel() {
   const [rows, setRows] = useState(null);
   useEffect(() => {

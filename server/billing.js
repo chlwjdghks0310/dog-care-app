@@ -51,7 +51,7 @@ export function mountBilling(app, { tooMany, supabaseUrl = "", anonKey = "", ser
     const ends = [ent.expires_date, ent.grace_period_expires_date].filter(Boolean).map((d) => new Date(d).getTime());
     let exp = ends.length ? Math.max(...ends) : Date.now() + 100 * 365 * 864e5; // 만료 없음(평생) 대비
     if (s.refunded_at) exp = Math.min(exp, new Date(s.refunded_at).getTime());
-    const row = { user_id: uid, source: "apple", product: ent.product_identifier || null, expires_at: new Date(exp).toISOString(), will_renew: !s.unsubscribe_detected_at && !s.refunded_at, billing_issue_at: s.billing_issues_detected_at || null, updated_at: new Date().toISOString() };
+    const row = { user_id: uid, source: "apple", product: ent.product_identifier || null, expires_at: new Date(exp).toISOString(), will_renew: !s.unsubscribe_detected_at && !s.refunded_at, billing_issue_at: s.billing_issues_detected_at || null, refunded_at: s.refunded_at || null, updated_at: new Date().toISOString() };
     const w = await fetch(`${supabaseUrl}/rest/v1/entitlements?on_conflict=user_id,source`, { method: "POST", headers: { ...svc, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row), signal: AbortSignal.timeout(8000) });
     if (!w.ok) throw new Error(`entitlements ${w.status}`);
     cache.delete(uid);

@@ -4,6 +4,7 @@ import { josa } from "../utils/text";
 import { useSyncStatus } from "./AccountCard";
 import { getPlans, buy, restore, manage, requestRefund, getAccountPlus, TERMS_URL, PRIVACY_URL } from "../services/iap";
 import { toast } from "../services/toast";
+import { trackAct } from "../services/analytics";
 
 // 아이폰 플러스 결제창(12/7 시안 https://claude.ai/artifact/T4To4gVq7cWdVvZ7k6ovcS, 근거 ../자료용/자료/2026-12-07-페이월-벤치마크.md):
 // 실제 결제액이 가장 큰 숫자 · 1년·1개월 카드 같은 크기(1년 먼저 골라 둠, 배지는 "n% 절약" 하나) · 단추 바로 아래 자동 갱신·해지 한 줄 · 이용약관·개인정보·구매 복원.
@@ -30,7 +31,7 @@ function useRestore() {
   const [busy, setBusy] = useState(false);
   const run = async () => {
     if (busy) return; setBusy(true);
-    try { const r = await restore(); toast(r.found ? "플러스를 다시 찾았어요" : "이 Apple 계정엔 산 플러스가 없어요", { ico: r.found ? "party" : "search" }); }
+    try { const r = await restore(); trackAct(r.found ? "restore_ok" : "restore_none"); toast(r.found ? "플러스를 다시 찾았어요" : "이 Apple 계정엔 산 플러스가 없어요", { ico: r.found ? "party" : "search" }); }
     catch (e) { toast(e.message || "복원하지 못했어요. 잠시 뒤 다시 시도해 주세요", { ico: "alert" }); }
     finally { setBusy(false); }
   };
@@ -45,7 +46,7 @@ export default function Paywall({ dog, onOpenAccount, onOpenAsk }) {
   const [state, setState] = useState(null); // "done" | "pending" | null
   const [err, setErr] = useState("");
   const onRestore = useRestore();
-  const load = () => { setPlans(null); getPlans().then(setPlans).catch((e) => setPlans({ error: true, why: e?.why || "" })); };
+  const load = () => { setPlans(null); getPlans().then((p) => (setPlans(p), trackAct("paywall"))).catch((e) => (setPlans({ error: true, why: e?.why || "" }), trackAct("pay_noload"))); }; // 플러스 분석(12/8): 가격이 보인 기기 · 못 불러온 기기
   useEffect(load, [user?.id]);
 
   if (state === "done") {
@@ -70,11 +71,13 @@ export default function Paywall({ dog, onOpenAccount, onOpenAsk }) {
     if (!user) return onOpenAccount?.();
     if (!sel || busy) return;
     setBusy(true); setErr("");
+    trackAct(pick === "year" ? "pay_year" : "pay_month");
     try {
       const r = await buy(sel);
-      if (r.ok) setState("done");
+      if (r.ok) (setState("done"), trackAct("pay_ok"));
       else if (r.pending) setState("pending");
-    } catch (e) { setErr(e.message); }
+      else if (r.cancelled) trackAct("pay_cancel");
+    } catch (e) { setErr(e.message); trackAct("pay_fail"); }
     finally { setBusy(false); }
   };
   return (

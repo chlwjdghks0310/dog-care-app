@@ -3,6 +3,7 @@ import Ico from "../components/Ico";
 import { PawGlyph } from "../components/Pieces";
 import Empty from "../components/Empty";
 import { buildMonthlyReport, addMonths, monthLabel, monthOf, monthDigest } from "../services/monthlyReport";
+import { trackAct } from "../services/analytics";
 import { canSeeMonthReport, isPlus, MONTH_REPORT_GATED, FREE_TAG } from "../services/plus";
 import { fetchStatus } from "../services/character";
 import { askAssistant } from "../services/aiClient";
@@ -18,12 +19,14 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
 // 한 달 리포트(멍케어 플러스) — 11/20 2차: 한 달에만 보이는 것부터. ① 달라진 것 세 줄(규칙) + 플러스 비서 한 문단 ② 겹쳐 보기 ③ 달력 ④ 체중 흐름 ⑤ 자랑 카드 ⑥ 숫자 네 칸.
 // 판단·점수 없음: "a → b"와 "n번 중 m번 겹침"까지만.
-export default function MonthlyReport({ dog, onBack, onOpenVet, onOpenPlus }) {
+export default function MonthlyReport({ dog, onBack, onOpenVet, onOpenPlus: openPlus }) {
+  const onOpenPlus = openPlus && (() => (trackAct("plus_from_month"), openPlus())); // 플러스 분석(12/8): 한 달 리포트에서 플러스로 간 기기
   const [month, setMonth] = useState(() => monthOf(todayKey()));
   const [plus, setPlus] = useState(() => isPlus(dog.id));
   useEffect(() => { fetchStatus(dog.id).then((s) => setPlus(Boolean(s.plus) || isPlus(dog.id))).catch(() => {}); }, [dog.id]);
   const r = useMemo(() => buildMonthlyReport(dog, month), [dog, month]);
   const open = canSeeMonthReport(dog.id) || plus;
+  useEffect(() => { if (!open) trackAct("lock_month"); }, [open]); // 잠긴 한 달 리포트를 본 기기
   return (
     <div className="screen">
       <button className="btn-ghost" style={{ marginBottom: 12 }} onClick={onBack}>← 우리 아이로</button>

@@ -38,7 +38,7 @@ import VetSummary from "./screens/VetSummary";
 import WeeklyReport from "./screens/WeeklyReport";
 import MonthlyReport from "./screens/MonthlyReport";
 import Records from "./screens/Records";
-import { dateAt } from "./services/records";
+import { dateAt, getRecords } from "./services/records";
 import Gallery from "./screens/Gallery";
 import VitalDetail from "./screens/VitalDetail";
 import DogSwitcherSheet from "./components/DogSwitcherSheet";
@@ -447,6 +447,12 @@ export default function App() {
     const onMessage = (e) => e.data?.type === "open-url" && openFromUrl(e.data.url);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     initNativeAuth(); // 스토어 앱: 카카오 로그인에서 돌아오기
+    { // 플러스 분석(12/8): 최근 30일에 증상·병원 기록이 있는 기기(하루 한 번) — "아플 때 챙기기"가 걸리는 사람이 얼마나 되나
+      const since = new Date(Date.now() + 9 * 3600e3 - 30 * 86400e3).toISOString().slice(0, 10);
+      const recent = getDogs().flatMap((d) => getRecords(d.id)).filter((r) => (r.at || "") >= since);
+      if (recent.some((r) => r.type === "symptom")) trackAct("sick30");
+      if (recent.some((r) => r.type === "vet")) trackAct("vet30");
+    }
     import("./services/iap").then((m) => m.refreshPlus()).catch(() => {}); // 12/7 계정 플러스(아이폰 구독) — 로그인했을 때만 서버에 묻는다
     for (const d of getDogs()) if (isPlus(d.id)) fetchStatus(d.id).catch(() => {}); // 폰이 기억하는 플러스 상태를 서버 기준으로 맞춘다(11/25 코드 플러스 종료)
     initLocalNotify(openFromUrl).then(() => syncPushAlarms()); // 스토어 앱: 예약 알림 권한 읽기 + 알림 눌러 들어오기

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { trackAct } from "../services/analytics";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
@@ -880,7 +881,7 @@ function AssistantAnswer({ dog, said, history, memory, active, onAsk, onAnswered
   const saidRef = useRef(said);
   useEffect(() => { saidRef.current = said; }, [said]);
   const askMore = () => { const q = said; setMore("loading"); thinking.current?.(true); askAssistant(dog, q, { detail: true }).then((a) => saidRef.current === q && setMore(a)).catch((e) => saidRef.current === q && setMore({ error: e.message })).finally(() => thinking.current?.(false)); }; // 그사이 질문이 바뀌면 버림
-  const openPlus = () => window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } }));
+  const openPlus = () => (trackAct("plus_from_ask"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })));
   if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{josa(dog.name, "이가", "가")} 기록을 떠올리는 중…</p>;
   if (res.error) return <p className="info-lead">{res.error}</p>;
   const plus = res.tier === "plus";
