@@ -45,14 +45,24 @@ async function purchases() {
 }
 
 // 상품 두 개(RevenueCat Offering 'default'의 annual·monthly). 가격 글자는 애플이 준 것을 그대로 쓴다.
+// 12/8: 단계마다 끊고, 막힌 단계·이유를 err.why에 담아 화면 아래에 작게 보인다(시험 때 원인 찾기)
+const within = (ms, step, job) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("timeout"), { step })), ms))])
+  .catch((e) => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { step: e?.step || step }); });
 export async function getPlans() {
-  const p = await purchases();
-  const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
-  // 애플이 상품 정보를 안 주면 끝없이 기다리므로 20초에서 끊고 [다시 불러오기]를 보여 준다
-  const late = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 20_000));
-  const cur = (await Promise.race([p.getOfferings(), late])).current;
-  const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
-  return { year: pack("annual"), month: pack("monthly"), canPay: canMakePayments };
+  try {
+    const p = await within(15_000, "연결", purchases());
+    const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
+    const cur = (await within(20_000, "상품 목록", p.getOfferings())).current;
+    const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
+    const out = { year: pack("annual"), month: pack("monthly"), canPay: canMakePayments };
+    if (!out.year || !out.month) {
+      const n = await within(10_000, "애플 상품", p.getProducts({ productIdentifiers: ["plus_year", "plus_month"], type: "SUBSCRIPTION" })).then((r) => r?.products?.length ?? 0).catch((e) => `오류 ${e?.code || ""} ${e?.message || ""}`.trim());
+      throw Object.assign(new Error("no packages"), { step: "상품 목록", why: `묶음 ${cur ? Object.keys(cur).filter((k) => cur[k]?.product).join(",") || "비어 있음" : "없음"} · 애플 상품 ${n}개` });
+    }
+    return out;
+  } catch (e) {
+    throw Object.assign(e, { why: e.why || `${e.step || "?"} · ${e.code ? `코드 ${e.code} · ` : ""}${(e.message || "").slice(0, 120)}` });
+  }
 }
 
 // 결과: { ok } | { cancelled } (조용히 돌아감) | { pending } (보호자 승인 대기) — 오류는 한국어 문장으로 던진다
