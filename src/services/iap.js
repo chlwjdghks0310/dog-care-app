@@ -44,13 +44,13 @@ async function purchases() {
       const { Purchases } = await timed(10_000, "연결/모듈", import("@revenuecat/purchases-capacitor"));
       await timed(10_000, "연결/설정", Purchases.configure({ apiKey: RC_KEY, ...(uid ? { appUserID: uid } : {}) }));
       rcUser = uid;
-      return Purchases;
+      return { rc: Purchases }; // 상자에 담아 돌려준다 — 플러그인은 아무 이름(then 포함)에나 답해서, 그대로 돌려주면 약속으로 착각해 영영 기다린다(빌드 20~22 "연결 · timeout"의 원인)
     })();
     rcReady.catch(() => { rcReady = null; });
   }
-  const rc = await rcReady;
-  if (uid && uid !== rcUser) { await timed(10_000, "연결/계정", rc.logIn({ appUserID: uid })); rcUser = uid; } // 로그인한 계정으로 사고 복원한다
-  return rc;
+  const box = await rcReady;
+  if (uid && uid !== rcUser) { await timed(10_000, "연결/계정", box.rc.logIn({ appUserID: uid })); rcUser = uid; } // 로그인한 계정으로 사고 복원한다
+  return box; // { rc } — 부르는 쪽은 (await purchases()).rc
 }
 
 // 상품 두 개(RevenueCat Offering 'default'의 annual·monthly). 가격 글자는 애플이 준 것을 그대로 쓴다.
@@ -59,7 +59,7 @@ const within = (ms, step, job) => Promise.race([job, new Promise((_, no) => setT
   .catch((e) => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { step: e?.step || step }); });
 export async function getPlans() {
   try {
-    const p = await within(30_000, "연결", purchases());
+    const p = (await within(30_000, "연결", purchases())).rc;
     const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
     const cur = (await within(20_000, "상품 목록", p.getOfferings())).current;
     const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
@@ -77,7 +77,7 @@ export async function getPlans() {
 // 결과: { ok } | { cancelled } (조용히 돌아감) | { pending } (보호자 승인 대기) — 오류는 한국어 문장으로 던진다
 export async function buy(plan) {
   if (!(await session())) throw new Error("먼저 로그인해 주세요");
-  const p = await purchases();
+  const p = (await purchases()).rc;
   try {
     await p.purchasePackage({ aPackage: plan.pkg });
   } catch (e) {
@@ -90,7 +90,7 @@ export async function buy(plan) {
 }
 
 export async function restore() {
-  const p = await purchases();
+  const p = (await purchases()).rc;
   const { customerInfo } = await p.restorePurchases();
   const s = await refreshPlus({ refresh: true });
   return { found: Boolean(customerInfo?.entitlements?.active?.[ENTITLEMENT]) || Boolean(s?.plus) };
@@ -99,12 +99,12 @@ export async function restore() {
 // 해지·관리 = 애플 구독 화면. 환불 = 애플 환불 창(결정은 애플)
 export async function manage() {
   let url = "https://apps.apple.com/account/subscriptions";
-  try { url = (await (await purchases()).getCustomerInfo()).customerInfo?.managementURL || url; } catch { /* 기본 주소로 */ }
+  try { url = (await (await purchases()).rc.getCustomerInfo()).customerInfo?.managementURL || url; } catch { /* 기본 주소로 */ }
   const { Browser } = await import("@capacitor/browser");
   await Browser.open({ url });
 }
 export async function requestRefund() {
-  const p = await purchases();
+  const p = (await purchases()).rc;
   await p.beginRefundRequestForActiveEntitlement();
   return refreshPlus({ refresh: true });
 }
