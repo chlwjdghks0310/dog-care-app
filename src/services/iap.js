@@ -97,11 +97,18 @@ export async function restore() {
 }
 
 // 해지·관리 = 애플 구독 화면. 환불 = 애플 환불 창(결정은 애플)
+// 12/8: 웹 주소를 앱 안 브라우저로 열면 아무것도 안 됐다(TestFlight 시험) → 애플 구독 관리 창을 앱 안에서(SceneDelegate.swift의 ManageSubs, StoreKit).
+// 그 창을 못 띄우면 App Store 앱의 구독 화면(itms-apps)으로. 닫고 나면 서버 상태를 다시 맞춘다(해지 예약 표시).
+let manageSubs = null;
 export async function manage() {
-  let url = "https://apps.apple.com/account/subscriptions";
-  try { url = (await (await purchases()).rc.getCustomerInfo()).customerInfo?.managementURL || url; } catch { /* 기본 주소로 */ }
-  const { Browser } = await import("@capacitor/browser");
-  await Browser.open({ url });
+  try {
+    manageSubs ||= (await import("@capacitor/core")).registerPlugin("ManageSubs"); // 플러그인은 await로 돌려받지 않는다(then 함정 — purchases() 참고)
+    await manageSubs.show();
+  } catch {
+    window.location.href = "itms-apps://apps.apple.com/account/subscriptions";
+    return;
+  }
+  await refreshPlus({ refresh: true }).catch(() => null);
 }
 export async function requestRefund() {
   const p = (await purchases()).rc;
