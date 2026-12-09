@@ -134,7 +134,7 @@ const tooMany = (req) => (hits.set(req.ip, (hits.get(req.ip) || 0) + 1), hits.ge
 
 // 앱·홈페이지가 sendBeacon(text/plain)으로 보낸다: { e: 사건, s: 어디서 왔나, v: 기기 번호, p: 페이지, l: 로그인, i: 홈 화면 앱, d: 강아지 등록 }
 // 기능별 사용 기기 수(통계 "뭘 쓰나"): check 하루 체크 · task 100일 과제 · record 기록 저장 · 나머지는 화면 열기(App 탭 이름)
-const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30"]); // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
+const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30", "vet_sheet"]); // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
 app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
   res.status(204).end();
   if (isBot(req) || tooMany(req)) return;

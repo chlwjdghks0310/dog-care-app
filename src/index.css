@@ -2722,3 +2722,5 @@ input[type="time"], select { min-height: 36px; }
 .dr-caret { display: inline-block; width: 8px; height: 16px; background: var(--accent-strong); vertical-align: -2px; border-radius: 2px; animation: dr-blink 1s steps(2) infinite; }
 @keyframes dr-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dr-caret { animation: none; } }
+
+.dr-sheet { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 14px 0 8px; min-height: 48px; }

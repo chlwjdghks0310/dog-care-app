@@ -922,7 +922,7 @@ function AssistantAnswer({ dog, said, history, memory, active, onAsk, onAnswered
       {!plus && <button type="button" className="link-btn" onClick={openPlus}>더 자세한 답은 멍케어 플러스에서</button>}
       {plus && !more && (res.detailLeft > 0 ? <button type="button" className="btn-ghost small asst-more" onClick={askMore}><Ico name="chatHeart" size={15} /> 자세히 듣기 <span className="faint">· {res.detailLeft}번 남음</span></button> : <span className="faint">자세한 답 횟수를 다 썼어요(하루 20번 · 한 달 30번). 빠른 답은 계속 들을 수 있어요.</span>)}
       {more === "loading" && <p className="faint" style={{ margin: 0 }}><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={14} /></span>기록을 읽고 자세히 적는 중이에요…</p>}
-      {more && more !== "loading" && (more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p> : more.live || more.rich ? <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} /> : <DetailAnswer a={more} />)}
+      {more && more !== "loading" && (more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p> : more.live || more.rich ? <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} question={said} /> : <DetailAnswer a={more} />)}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { saveRecord, deleteRecord, newRecordId, localNow, SYMPTOM_KINDS } from "
 import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
 import Ico from "./Ico";
+import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
 
 const META = {
   "결론": { ico: "idea", cls: "dr-con" },
@@ -47,7 +48,13 @@ function recordWatch(dog, label) {
   toast(`'${label}' 기록했어요`, { ico: "bandaid", action: "되돌리기", onAction: () => deleteRecord(dog.id, rec.id) });
 }
 
-export default function DetailRich({ dog, text, live }) {
+// 병원에 보여 줄 한 장: 그림으로 만들어 공유 창(사진에 저장·카톡 보내기)
+async function sendSheet(dog, question, text) {
+  try { await shareVetSheet(dog, await drawVetSheet(dog, question, text)); trackAct("vet_sheet"); }
+  catch (e) { if (e?.name !== "AbortError") toast("그림을 만들지 못했어요. 다시 눌러 주세요."); }
+}
+
+export default function DetailRich({ dog, text, live, question }) {
   const secs = splitSections(text).filter((s) => s.lines.length || live);
   return (
     <div className="asst-detail dr">
@@ -74,6 +81,9 @@ export default function DetailRich({ dog, text, live }) {
           </section>
         );
       })}
+      {!live && secs.some((s) => s.name === "기록으로 보면" || s.name === "물어볼 것") && (
+        <button type="button" className="btn btn-primary dr-sheet" onClick={() => sendSheet(dog, question, text)}><Ico name="stethoscope" size={20} sticker /> 병원에 보여 줄 한 장 만들기</button>
+      )}
       {!live && <span className="faint" style={{ fontSize: 11.5 }}>진단이 아니에요. 약 이름·용량은 수의사에게 물어보세요.</span>}
     </div>
   );
