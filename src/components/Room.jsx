@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, ground2 } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
@@ -145,16 +145,18 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
     if (!g || !item || blocked[slot.id]) return null;
     const pl = placeSlot(slot, item, g);
     if (!pl) return null;
-    const onWall = slot.on !== "floor";
+    const onWall = slot.on !== "floor", ground = !onWall && ground2();
     return (
       <div key={slot.id} className={`rm-at rm-slot-${slot.id}${fresh === item.id ? " rm-new" : ""}`} style={px(pl)}>
         {onWall && <img className="rm-sh" src={item.img} alt="" aria-hidden="true" />}
+        {ground && <><i className="rm-ao" />{item.legs ? <img className="rm-silsh" src={item.img} alt="" aria-hidden="true" /> : <i className="rm-touch" />}</>}
         <img className="rm-img" src={item.img} alt="" />
+        {ground && <i className="rm-tint" style={{ WebkitMaskImage: `url("${item.img}")`, maskImage: `url("${item.img}")` }} />}
         {item.hook && <i className="rm-hook" style={{ left: "50%", top: "2%" }} />}
       </div>
     );
   };
-  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" && !blocked[slot.id] ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
+  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" && !ground2() && !blocked[slot.id] ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
   // 꾸미기: 자리마다 점선 상자(빈 자리 +, 찬 자리 얇은 테두리, 가려진 자리는 자물쇠 글)
   const ghost = { B: { h: 1.0, ar: 1 }, M: { h: 0.55, ar: 0.7 }, F: { h: 0.4, ar: 0.8 }, Wb: { h: 0.38, ar: 0.9 }, Ws: { h: 0.3, ar: 1 }, C: { h: 0.16, ar: 0.12 } };
   const editEl = (slot) => {

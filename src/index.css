@@ -2390,6 +2390,12 @@ input[type="time"], select { min-height: 36px; }
 .rm-at { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .rm-at .rm-img, .rm-at .rm-sh { display: block; width: 100%; height: auto; }
 .rm-at .rm-sh { position: absolute; left: 0; top: 0; filter: brightness(0) blur(2.5px); opacity: 0.2; transform: translate(3px, 6px); }
+/* 바닥 그늘 3겹(12/9, 근거 ../자료용/자료/2026-12-09-방소품-자연스러운-합성.md, 지금은 운영자만 ground2): 넓고 흐린 바닥 갈색 그늘 + 닿는 곳 진한 그림자(다리 있는 소품은 소품 모양 그림자) + 소품 아래쪽을 바닥색으로 곱하기 */
+.rm-at .rm-ao, .rm-at .rm-touch, .rm-at .rm-tint, .rm-at .rm-silsh { position: absolute; pointer-events: none; }
+.rm-at .rm-ao { left: 2%; right: 2%; bottom: -7%; height: 20%; background: radial-gradient(closest-side, rgba(70, 40, 20, 0.35), transparent); filter: blur(4px); z-index: -1; }
+.rm-at .rm-touch { left: 14%; right: 14%; bottom: -2%; height: 6%; background: radial-gradient(closest-side, rgba(45, 25, 10, 0.6), transparent); filter: blur(1.5px); z-index: -1; }
+.rm-at .rm-silsh { left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; transform: translateY(-1%) scaleY(0.28); filter: brightness(0) blur(6px); opacity: 0.42; z-index: -1; }
+.rm-at .rm-tint { inset: 0; background: linear-gradient(to top, rgba(90, 55, 30, 0.35), transparent 35%); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; mix-blend-mode: multiply; }
 .rm-cs { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #00000052, #0000001f 60%, transparent); pointer-events: none; }
 .rm-hook { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #8b6f55; box-shadow: 0 1px 1px #0005; }
 .rm-dog { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; }

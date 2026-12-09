@@ -279,7 +279,11 @@ export const DECOR = [
     ["j-boots", "털 부츠", ["F"], 0.3, 0.883],
   ].map(([id, name, fits, h, ar, more]) => D(id, name, "winter", fits, h, ar, { season: "winter", ...more })),
 ];
-export const decorOf = (id) => DECOR.find((d) => d.id === id) || null;
+// 12/9 바닥 소품 다시 그리기(하나씩 시행착오, 점검/방꾸미기-시안/바닥소품/) — 운영자 폰에만 먼저: 같은 방 카메라로 다시 그린 그림(public/room/x2) + 바닥 그늘 3겹(Room.jsx)
+// ar = 새 그림 세로/가로, legs = 다리 있는 소품(타원 대신 소품 모양 그림자)
+export const FLOOR2 = { "j-sled": { ar: 0.603, legs: true }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 } };
+export const ground2 = () => operator();
+export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; const n = ground2() && FLOOR2[id]; return n ? { ...d, ...n, img: `/room/x2/${id}.webp` } : d; };
 // 상자·목록에 보일 이름·그림(소품·옷·벽·러그 어느 것이든). 벽은 작은 그림(thumb)
 export const thingOf = (id) => { const x = itemOf(id) || decorOf(id) || SEASON_CLOTHES.find((c) => c.id === id) || WALLS.find((w) => w.id === id) || RUGS.find((w) => w.id === id); return x ? { ...x, img: x.thumb || x.img } : null; };
 // 12/4 밤 사용자 "추천대로, 내 계정엔 적용": 운영자 폰 먼저 → 1월 1.0.4에 SLOTS_OPEN = true(모두)
