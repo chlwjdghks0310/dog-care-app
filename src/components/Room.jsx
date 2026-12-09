@@ -97,7 +97,7 @@ export function placeSlot(slot, item, g) {
   const inner = INNER[slot.row] * g.W;
   if (slot.side < 0) left = Math.max(Math.min(left, half - inner - w), -0.3 * w); // 바깥은 30%까지 화면 밖으로(방이 이어지는 느낌)
   else left = Math.min(Math.max(left, half + inner), g.W - 0.7 * w);
-  return { left, width: w, bottom: g.H - y, zIndex: slot.row === "F" ? 7 : slot.row === "M" ? 4 : 3 };
+  return { left, width: w, bottom: g.H - y - (slot.row === "B" ? (item.deep || 0) * h : 0), zIndex: slot.row === "F" ? 7 : slot.row === "M" ? 4 : 3 };
 }
 
 // 바닥에 닿은 그림자(소품 밑면 가운데에 납작한 타원)
