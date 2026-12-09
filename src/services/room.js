@@ -12,12 +12,11 @@ const KEY = "dogcare-room-v1";
 export const EVENT_START = "2026-12-04"; // 12/4 사용자: 1.0.2 승인 → 앱·웹 같이 오늘 열기
 export const EVENT_END = "2026-12-31";
 // 1월 '겨울 집'(12/7 사용자 "추천대로", 시안 https://claude.ai/artifact/Cs7F6W8TMCMYuLK3KzNCrB, 근거 ../자료용/자료/2026-12-07-벽지-설이벤트.md·꾸미기-운영-벤치마크.md):
-// 1/1부터 모두에게 크림 판넬 벽·니트 러그·한복 두 벌 → 크리스마스 벽·러그를 쓰던 방은 한 번 겨울 집으로 바뀜(그 뒤엔 사용자가 고른 대로)
+// 1/1부터 모두에게 크림 판넬 벽·니트 러그·한복 두 벌(선물로 갖기만 — 방은 바꾸지 않음, 12/9 사용자)
 // 상자에선 겨울 소품 14 + 겨울 벽 5가 WINTER_END까지 나옴(받은 건 계속 내 것). 스토어 앱은 날짜로 가리지 않고 1.0.5를 1/1에 [출시]해서 맞춤
 export const WINTER_START = "2027-01-01";
 export const WINTER_END = "2027-02-28";
 export const winterOn = (today = todayKey()) => today <= WINTER_END && (operator() || native() || today >= WINTER_START);
-const winterSwap = () => winterOn() && !eventOn();
 const WINTER_GIFTS = ["w2-cream", "knit", "hanbok-girl", "hanbok-boy"];
 // 철 지난 철 물건(안 가진 것)은 목록·개수에서 뺀다
 export const seasonOk = (x, room, today) => !x?.season || winterOn(today) || Boolean(room?.own.includes(x.id));
@@ -128,12 +127,8 @@ export function getRoom(dogId) {
   if (insider()) room.own = [...new Set([...room.own, ...ITEMS.map((i) => i.id), ...CLOTHES.map((c) => c.id), ...DECOR.map((d) => d.id)])];
   if (insider() && !r?.seen) room.seen = [...room.own];
   if (winterOn()) room.own = [...new Set([...room.own, ...WINTER_GIFTS])]; // 선물 넷(저장은 다음 save 때 함께)
-  if (winterSwap() && !room.winterAt) {
-    // 크리스마스가 끝난 뒤 첫 열기: 크리스마스 벽·러그(또는 새 방)면 겨울 집으로(12월 TestFlight·심사 중엔 안 바꿈)
-    if (!r || WALLS.find((w) => w.id === room.wall)?.xmas) room.wall = "w2-cream";
-    if (!r || room.rug === "rug") room.rug = "knit";
-    if (r) queueMicrotask(() => { if (!all()[dogId]?.winterAt) save(dogId, room); }); // 받은 선물이 2월 뒤에도 남게 한 번 저장
-  }
+  // 12/9 사용자: 1월에도 방은 저절로 안 바꾼다 — 새 사람은 기본 방(줄무늬), 쓰던 사람은 쓰던 그대로. 겨울 집은 알려 주고 직접 고르게
+  if (r && winterOn() && !WINTER_GIFTS.every((id) => (r.own || []).includes(id))) queueMicrotask(() => save(dogId, getRoom(dogId))); // 받은 선물이 2월 뒤에도 남게 한 번 저장
   if (slotsOn()) {
     room.own = [...new Set([...room.own, ...Object.values(FIRST_PLACE)])];
     if (!room.place) room.place = defaultPlace(room);
@@ -142,7 +137,6 @@ export function getRoom(dogId) {
 }
 const insider = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1" || localStorage.getItem("mc-off") === "1"; } catch { return false; } };
 function save(dogId, room) {
-  if (winterSwap() && !room.winterAt) room = { ...room, winterAt: todayKey() };
   const data = all();
   data[dogId] = room;
   writeJSON(KEY, data);

@@ -135,7 +135,7 @@ assert.equal(R.thingOf("w4-forest").img, "/room/x/wt-w4-forest.webp", "벽은 �
 assert.equal(R.isClothes("hanbok-girl"), true); assert.equal(R.outfitVideo("hanbok-boy").idle, "/room/outfits/hanbok-boy-idle.mp4");
 assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: [] }, "2027-03-05"), false, "철 지나면 안 가진 겨울 물건은 목록에서 빠짐");
 assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: ["j-sled"] }, "2027-03-05"), true, "받은 건 계속");
-// 크리스마스 방이 1월을 맞으면: 겨울 집으로 한 번 바뀌고 저장, 그 뒤 고른 건 그대로(12월 스토어 앱에선 선물만, 벽은 안 바꿈)
+// 1월이 와도 방은 그대로(12/9 사용자), 선물만 받고 한 번 저장
 globalThis.Capacitor = { isNativePlatform: () => true };
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x0 = { own: ["wall", "floor", "rug"], wall: "wall", rug: "rug", floor: "floor", hide: [] }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 assert.equal(R.getRoom("x0").wall, "wall", "크리스마스 기간엔 안 바꿈"); assert.ok(R.getRoom("x0").own.includes("hanbok-boy"), "선물은 미리");
@@ -143,10 +143,11 @@ const RealDate = Date; // 여기부터 2027-01-05로
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ["2027-01-05T10:00:00+09:00"])); } static now() { return new RealDate("2027-01-05T10:00:00+09:00").getTime(); } };
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x1 = { own: ["wall", "floor", "rug", "tree"], wall: "wall", rug: "rug", floor: "floor", hide: [], place: { B1: "tree" } }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 let x = R.getRoom("x1");
-assert.equal(x.wall, "w2-cream"); assert.equal(x.rug, "knit"); assert.ok(x.own.includes("hanbok-girl") && x.own.includes("w2-cream"));
+assert.equal(x.wall, "wall", "쓰던 크리스마스 벽 그대로"); assert.equal(x.rug, "rug"); assert.ok(x.own.includes("hanbok-girl") && x.own.includes("w2-cream"));
 assert.equal(x.place.B1, "tree", "받은 크리스마스 소품은 그대로");
 await Promise.resolve();
-assert.ok(JSON.parse(localStorage.getItem("dogcare-room-v1")).x1.winterAt, "한 번 저장");
+assert.ok(JSON.parse(localStorage.getItem("dogcare-room-v1")).x1.own.includes("w2-cream"), "선물 한 번 저장");
+assert.equal(R.getRoom("새강아지").wall, "stripe", "새 사람은 기본 줄무늬 방");
 R.setRoom("x1", { wall: "wall" });
 assert.equal(R.getRoom("x1").wall, "wall", "다시 크랜베리를 고르면 그대로");
 delete globalThis.Capacitor; globalThis.Date = RealDate;
