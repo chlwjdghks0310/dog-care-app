@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, ground2, decorAt, canTurn, turnOf, turnNext } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
@@ -123,7 +123,7 @@ function useBox() {
   return [ref, box];
 }
 
-export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick, onPick }) {
+export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick, onPick, tools }) {
   const s = sceneOf(room);
   const [ref, box] = useBox();
   const g = box && box.W ? sceneGeo(box, stage, s.rail, Boolean(room.place)) : null;
@@ -172,9 +172,12 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
     const top = pl.top ?? g.H - pl.bottom - pl.width * (item || ghost[row]).ar;
     const st = { left: pl.left, width: pl.width, top, height: pl.width * (item || ghost[row]).ar, zIndex: 20 };
     return (
-      <button key={`e-${slot.id}`} type="button" onClick={() => onPick?.(slot.id)} aria-pressed={pick === slot.id} className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
+      <Fragment key={`e-${slot.id}`}>
+      <button type="button" onClick={() => onPick?.(slot.id)} aria-pressed={pick === slot.id} className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
         {blocked[slot.id] ? <small>가려짐</small> : !item && <b>+</b>}
       </button>
+      {tools && pick === slot.id && item && !blocked[slot.id] && <div className="rm-tools" style={px({ left: Math.min(Math.max(st.left + st.width / 2, 74), g.W - 74), top: Math.max(4, top - 44), zIndex: 30 })}>{tools(slot)}</div>}
+      </Fragment>
     );
   };
   const shadow = (id) => { const at = itemOf(id)?.at; return g && at?.on === "floor" ? <div key={`${id}-cs`} className="rm-cs" style={px(floorShadow(placeOf(at, g)))} /> : null; };
@@ -273,6 +276,17 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const slotMode = Boolean(room.place);
   const [tab, setTab] = useState(slotMode ? "slot" : "wall");
   const [pick, setPick] = useState("");
+  const a = slotMode && ground2(); // 12/10 꾸미기 A안(자료용 2026-12-09-꾸미기-화면-조작구성.md): 운영자 먼저
+  const [undo, setUndo] = useState(null); // 되돌리기 한 단계 { place, turn }
+  const back = () => { if (!undo) return; setRoom(dog.id, undo); setUndo(null); haptic(); };
+  const tools = (slot) => {
+    const id = room.place[slot.id], t = turnOf(room, slot.id);
+    const keep = { place: room.place, turn: room.turn };
+    return <>
+      {canTurn(id) && <button type="button" onClick={() => { turnNext(dog.id, slot.id); setUndo(keep); haptic(); }} aria-label={`돌려 놓기, 지금 ${{ "": "정면", in: "안쪽 보기", out: "바깥 보기" }[t]}`}>↻ {{ "": "정면", in: "안쪽", out: "바깥" }[t]}</button>}
+      <button type="button" onClick={() => { setUndo(keep); setPlace(dog.id, slot.id, ""); haptic(); }} aria-label="보관함으로">↩ 빼기</button>
+    </>;
+  };
   useEffect(() => trackAct("room_edit"), []);
   const [fresh] = useState(() => freshOf(getRoom(dog.id))); // 연 순간 새로 받은 것(그 칸에 "새로") → 열었으니 점은 지움
   useEffect(() => markSeen(dog.id), [dog.id]);
@@ -292,13 +306,15 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="방 꾸미기">
-        <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button><div className="es-title">방 꾸미기</div><span style={{ width: 36 }} /></div>
+        {a ? <div className="es-top rm-a-top"><button type="button" className="rm-undo" disabled={!undo} onClick={back} aria-label="한 단계 되돌리기">↶ 되돌리기</button><div className="es-title">방 꾸미기</div><button type="button" className="rm-done-btn" onClick={onClose}>완료</button></div>
+          : <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button><div className="es-title">방 꾸미기</div><span style={{ width: 36 }} /></div>}
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
-          <div className={`rm-preview${slotMode ? " big" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} onPick={(id) => { setPick(id); haptic(); }}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
+          <div className={`rm-preview${slotMode ? " big" : ""}${a ? " rm-a-stick" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} onPick={(id) => { setPick(id === pick && a ? "" : id); haptic(); }} tools={a ? tools : undefined}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
           <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{name}</button>)}</div>
           <div className="rm-grid">
-            {tab === "slot" && <Stored dogId={dog.id} room={room} fresh={fresh} />}
-            {tab === "slot" && <SlotTray dogId={dog.id} room={room} pick={pick} />}
+            {tab === "slot" && a && <SlotTray dogId={dog.id} room={room} pick={pick} a onChange={setUndo} />}
+            {tab === "slot" && (!a || !pick) && <Stored dogId={dog.id} room={room} fresh={fresh} onChange={a ? setUndo : undefined} onPlaced={a ? setPick : undefined} />}
+            {tab === "slot" && !a && <SlotTray dogId={dog.id} room={room} pick={pick} />}
             {tab === "rug" && choose(RUGS, "rug", true)}
             {tab === "wall" && choose(WALLS, "wall", true)}
             {tab === "floor" && choose(FLOORS, "floor", true)}
@@ -327,12 +343,14 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   );
 }
 // 12/5 저녁 사용자(시안 A): 갖고 있는데 안 놓은 물건을 꾸미기 맨 위에 — 누르면 맞는 빈자리에 바로(되돌리기)
-function Stored({ dogId, room, fresh }) {
+function Stored({ dogId, room, fresh, onChange, onPlaced }) {
   const ids = storedOf(room);
   if (!ids.length) return null;
   const put = (id) => {
+    const before = { place: room.place, turn: room.turn };
     const sid = takeOut(dogId, id);
     haptic();
+    if (sid && onChange) { onChange(before); onPlaced?.(sid); toast(`${josa(decorOf(id).name, "을", "를")} ${SLOTS.find((x) => x.id === sid).name}에 놓았어요`, { ico: "house" }); return; }
     if (sid) toast(`${josa(decorOf(id).name, "을", "를")} 놓았어요`, { ico: "house", action: "되돌리기", onAction: () => setPlace(dogId, sid, "") });
     else toast("맞는 빈자리가 없어요 · 위 방에서 + 자리를 눌러 바꿔요", { ico: "house" });
   };
@@ -348,8 +366,9 @@ function Stored({ dogId, room, fresh }) {
     </div>
   );
 }
-function SlotTray({ dogId, room, pick }) {
+function SlotTray({ dogId, room, pick, a, onChange }) {
   const slot = SLOTS.find((x) => x.id === pick);
+  if (a && !slot) return <p className="rm-span rm-hint">위 방에서 바꿀 <b>자리</b>를 눌러요 · 빈 자리는 <b>+</b></p>;
   const filled = SLOTS.filter((x) => room.place[x.id]).length;
   if (!slot) return <p className="rm-span rm-hint">위 방에서 <b>+</b> 자리를 눌러 골라요 · {filled}/{SLOTS.length}칸</p>;
   const by = blockedSlots(room.place)[slot.id];
@@ -357,20 +376,24 @@ function SlotTray({ dogId, room, pick }) {
   const now = room.place[slot.id] || "";
   const put = (id) => {
     if (id === now) return;
+    const from = id && SLOTS.find((x) => x.id !== slot.id && room.place[x.id] === id);
+    const turn = room.turn;
     const before = setPlace(dogId, slot.id, id);
     haptic();
+    if (a) { onChange({ place: before, turn }); if (from) toast(`${from.name}에서 옮겨 왔어요`, { ico: "house" }); return; }
     toast(id ? `${decorOf(id).name}을 놓았어요` : "자리를 비웠어요", { ico: "house", action: "되돌리기", onAction: () => setRoom(dogId, { place: before }) });
   };
   const list = DECOR.filter((d) => fitsSlot(d, slot) && (d.cat !== "xmas" || room.own.includes(d.id)) && seasonOk(d, room));
   const turn = () => { turnNext(dogId, slot.id); haptic(); };
   const TURN_LABEL = { "": "정면", in: "안쪽 보기", out: "바깥 보기" };
+  const where = (id) => SLOTS.find((x) => x.id !== slot.id && room.place[x.id] === id);
   return <>
-    <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>
-    {canTurn(now) && <button type="button" className="rm-span rm-turn" onClick={turn}>↻ 돌려 놓기 · 지금 <b>{TURN_LABEL[turnOf(room, slot.id)]}</b></button>}
+    {a ? <p className="rm-span rm-hint rm-a-title"><b>{slot.name}</b> · 지금 {now ? <b>{decorOf(now).name}</b> : "비어 있어요"}</p> : <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>}
+    {!a && canTurn(now) && <button type="button" className="rm-span rm-turn" onClick={turn}>↻ 돌려 놓기 · 지금 <b>{TURN_LABEL[turnOf(room, slot.id)]}</b></button>}
     {list.map((d) => (room.own.includes(d.id)
-      ? <button key={d.id} type="button" className={`rm-tile${now === d.id ? " on" : ""}`} aria-pressed={now === d.id} onClick={() => put(d.id)}><img src={d.img} alt="" />{d.name}</button>
+      ? <button key={d.id} type="button" className={`rm-tile${now === d.id ? " on" : ""}`} aria-pressed={now === d.id} onClick={() => put(d.id)}><img src={d.img} alt="" />{d.name}{a && where(d.id) && <small className="rm-else">{where(d.id).name}에 있음</small>}</button>
       : <div key={d.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={d.img} alt="" />{d.name}</div>))}
-    <button type="button" className={`rm-tile${!now ? " on" : ""}`} aria-pressed={!now} onClick={() => put("")}><span className="rm-sw rm-none" />비우기</button>
+    <button type="button" className={`rm-tile${!now ? " on" : ""}`} aria-pressed={!now} onClick={() => put("")}><span className="rm-sw rm-none" />{a ? "비워 두기" : "비우기"}</button>
   </>;
 }
 const dressedPoster = (room, custom) => { const id = wearing(room); return (id === "santa" ? santaPoster(custom) : id ? itemOf(id).img : "") || custom?.poster || "/avatar/pomeranian/idle.png"; };

@@ -2578,6 +2578,16 @@ input[type="time"], select { min-height: 36px; }
 .rm-preview.big .rm-small { aspect-ratio: 1 / 1.08; }
 .rm-hint { grid-column: 1 / -1; margin: 2px 2px 0; font-size: 14px; color: var(--soft); }
 .rm-hint b { color: var(--text); }
+/* 12/10 꾸미기 A안(운영자): 미리보기를 위에 붙여 두고, 고른 자리 위에 작은 단추, 위 줄 [↶ 되돌리기]·[완료] */
+.rm-a-stick { position: sticky; top: 0; z-index: 3; }
+.rm-tools { position: absolute; transform: translateX(-50%); display: flex; gap: 6px; white-space: nowrap; }
+.rm-tools button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: #fffffff2; color: #3a2516; font: 700 13px/1 inherit; box-shadow: 0 2px 8px #0003; }
+.rm-a-top .rm-undo, .rm-a-top .rm-done-btn { min-height: 36px; padding: 0 14px; border-radius: 99px; font: 700 14px/1 inherit; }
+.rm-a-top .rm-undo { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.rm-a-top .rm-undo:disabled { opacity: .4; }
+.rm-a-top .rm-done-btn { border: 0; background: var(--accent-strong, #1d5fae); color: #fff; }
+.rm-a-title { font-size: 15px; }
+.rm-else { display: block; font-size: 11px; color: var(--soft); font-weight: 600; }
 
 /* 운영자 미리 보기: 설정 위에 화면 전체 */
 .onb-preview { position: fixed; inset: 0; z-index: 2000; background: #cfd8e0; }
