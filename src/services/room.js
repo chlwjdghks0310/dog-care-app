@@ -285,12 +285,12 @@ export const DECOR = [
 ];
 // 12/9 바닥 소품 다시 그리기(하나씩 시행착오, 점검/방꾸미기-시안/바닥소품/) — 운영자 폰에만 먼저: 같은 방 카메라로 다시 그린 그림(public/room/x2) + 바닥 그늘 3겹(Room.jsx)
 // ar = 새 그림 세로/가로, legs = 다리 있는 소품(타원 대신 소품 모양 그림자)
-export const FLOOR2 = { "j-sled": { ar: 0.603, legs: true }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
-  "f-sofa": { ar: 0.706, h: 1.2, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.573, h: 0.41, legs: true } };
+export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.919 }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
+  "f-sofa": { ar: 0.534, h: 0.95, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.37, h: 0.3, legs: true } };
 export const ground2 = () => operator();
 // 12/9 사용자 "뒤 자리에 계단·소파·썰매는 떠 있는 느낌(옷장·집은 괜찮음)": 위에서 본 그림은 윗면(깊이)이 보이는데 밑면을 벽선에 맞추면
 // 그 깊이만큼 벽 속에 박힌 셈 → 뒤 줄(B)에선 그림 높이 × deep만큼 내려서 뒤쪽 밑면이 벽선에 닿게. 정면 그림(옷장·집·책장)은 0
-const DEEP = { "f-sofa": 0.22, "j-sled": 0.22, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12 };
+const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12 };
 export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; if (!ground2()) return d; const n = FLOOR2[id], deep = DEEP[id] || 0; return n ? { ...d, ...n, deep, img: `/room/x2/${id}.webp` } : deep ? { ...d, deep } : d; };
 // 상자·목록에 보일 이름·그림(소품·옷·벽·러그 어느 것이든). 벽은 작은 그림(thumb)
 export const thingOf = (id) => { const x = itemOf(id) || decorOf(id) || SEASON_CLOTHES.find((c) => c.id === id) || WALLS.find((w) => w.id === id) || RUGS.find((w) => w.id === id); return x ? { ...x, img: x.thumb || x.img } : null; };
