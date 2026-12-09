@@ -281,7 +281,8 @@ export const DECOR = [
 ];
 // 12/9 바닥 소품 다시 그리기(하나씩 시행착오, 점검/방꾸미기-시안/바닥소품/) — 운영자 폰에만 먼저: 같은 방 카메라로 다시 그린 그림(public/room/x2) + 바닥 그늘 3겹(Room.jsx)
 // ar = 새 그림 세로/가로, legs = 다리 있는 소품(타원 대신 소품 모양 그림자)
-export const FLOOR2 = { "j-sled": { ar: 0.603, legs: true }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 } };
+export const FLOOR2 = { "j-sled": { ar: 0.603, legs: true }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
+  "f-sofa": { ar: 0.706, h: 1.2, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.573, h: 0.41, legs: true } };
 export const ground2 = () => operator();
 export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; const n = ground2() && FLOOR2[id]; return n ? { ...d, ...n, img: `/room/x2/${id}.webp` } : d; };
 // 상자·목록에 보일 이름·그림(소품·옷·벽·러그 어느 것이든). 벽은 작은 그림(thumb)
