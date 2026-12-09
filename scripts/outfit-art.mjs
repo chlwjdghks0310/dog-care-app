@@ -5,10 +5,10 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { GoogleGenAI } from "@google/genai";
 const ROOT = path.resolve(decodeURIComponent(new URL("..", import.meta.url).pathname));
-const OUT = path.join(ROOT, "..", "점검", "캐릭터-시험", "크리스마스-옷");
+const OUT = process.env.OUTDIR || path.join(ROOT, "..", "점검", "캐릭터-시험", "크리스마스-옷"); // 12/9 새해·설날 시안은 OUTDIR=점검/캐릭터-시험/새해-옷
 for (const line of fs.readFileSync(path.join(ROOT, ".env.local"), "utf8").split("\n")) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); }
 // 옷에 초록이 있으면 파란 배경(BLUE) — 초록 배경이면 키잉 때 옷까지 지워짐(12/3 시험)
-export const BLUE = new Set(["elf", "tree", "hanbok"]);
+export const BLUE = new Set(["elf", "tree", "hanbok", "seol-girl-kkachi", "seol-girl-gulle", "seol-boy-hogeon", "seol-boy-gat"]);
 export const OUTFITS = {
   rudolph: "a brown plush reindeer-antler headband with two tiny jingle bells, and a round shiny bright-red clown nose on the tip of its nose",
   elf: "a floppy green-and-red striped elf hat with a little gold bell on the tip, pointy felt elf ears over its own ears, and a red collar with green zig-zag points",
@@ -22,6 +22,16 @@ export const OUTFITS = {
   hanbok: "a cute tiny traditional Korean hanbok jacket with rainbow saekdong striped sleeves and a pink ribbon tie on the chest, and a small black traditional Korean bokgeon hat",
   "hanbok-girl": "a cute tiny traditional Korean girl's hanbok for the new year: a short white jeogori jacket with saekdong striped sleeves in red, yellow, blue, pink and white only (absolutely no green anywhere) and a pink goreum ribbon tie on the chest, a full flowing deep red chima skirt, and a small black jobawi winter headband with a little red tassel",
   "hanbok-boy": "a cute tiny traditional Korean boy's hanbok for the new year: a jeogori jacket with saekdong striped sleeves in red, yellow, blue, pink and white only (absolutely no green anywhere), a navy blue jokki vest over it with a small gold button, and a small black bokgeon hat with ribbon ties",
+  // 새해(1/1, 2027 정미년 = 양띠)·설날 시안(12/9 사용자: "새해 캐릭터 옷 몇 개, 설날 것, 여성·남성 나눠도 돼")
+  "ny-sheep": "a fluffy cream-white sheep hood for the Year of the Sheep: soft curly wool texture, two small curled beige horns on the sides and little floppy sheep ears, tied under the chin with a tiny red ribbon",
+  "ny-party": "a shiny gold sequin party hat with a fluffy white pom-pom tilted on its head, a big sparkly gold bow tie, and a few colorful confetti pieces stuck in its fur",
+  "ny-sunrise": "a cozy knitted beanie in warm sunrise colors (orange, coral and yellow stripes) with a big pom-pom, and a matching chunky knitted scarf",
+  "seol-girl-gulle": "a traditional Korean girl's gulle bonnet for Seollal: a colorful silk bonnet with red, yellow, pink and blue panels, gold patterns and small tassels hanging at the back, plus a short pink jeogori jacket with a red goreum ribbon",
+  "seol-girl-kkachi": "a traditional Korean children's kkachi durumagi coat for Seollal (magpie New Year coat) with bright rainbow saekdong striped sleeves in red, yellow, green, pink and blue, a purple-pink body and a gold ribbon tie, plus a little red jobawi headband. The coat is rendered in the same soft 3D animated-film style and fabric detail as the dog, not a flat 2D cartoon",
+  "seol-girl-pouch": "a pastel pink and lavender hanbok jeogori with a soft yellow chima skirt, a small flower hairpin (dwikkoji) behind one ear, and a round red silk bokjumeoni lucky pouch with gold embroidery hanging from its neck",
+  "seol-boy-hogeon": "a traditional Korean boy's hogeon tiger hood for Seollal (black hood with a tiger face, little round tiger ears and colorful embroidered trim), and a kkachi durumagi coat with rainbow saekdong striped sleeves in red, yellow, green, pink and blue",
+  "seol-boy-gat": "a tiny traditional Korean black gat hat (wide brim, horsehair, tied with a black string under the chin) like a little seonbi scholar, and a flowing white durumagi overcoat with a light blue ribbon tie",
+  "seol-boy-jeonbok": "a traditional Korean boy's navy-blue jeonbok long vest with gold trim over a light sky-blue jeogori, a black bokgeon hat, and a round red bokjumeoni lucky pouch hanging from its neck",
   bear: "a fluffy white polar-bear hood with two round bear ears and a cozy red knitted scarf with white snowflakes",
 };
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });

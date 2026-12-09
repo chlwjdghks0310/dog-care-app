@@ -313,7 +313,7 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
               {custom && <p className="faint rm-note rm-span">옷은 기본 캐릭터가 입어요. 평소 모습을 고르면 우리 아이 캐릭터로 돌아와요.</p>}
             </>}
           </div>
-          <p className="faint rm-note">{!eventOn() ? `하루 체크를 한 날마다 오늘의 상자가 와요${winterOn() ? ` · 겨울 소품·벽은 ${md(WINTER_END)}까지` : ""} · 받은 건 계속 남아요` : !done ? `하루 체크를 한 날마다 오늘의 상자가 와요 · 방을 다 채우면 그다음엔 크리스마스 옷이 나와요 · ${md(EVENT_END)}까지` : clothesLeft ? `방 완성! 이제 상자에서 크리스마스 옷이 나와요 · 남은 옷 ${clothesLeft}벌 · ${md(EVENT_END)}까지` : "다 모았어요! 받은 건 이벤트가 끝나도 계속 남아요."}</p>
+          <p className="faint rm-note">{!eventOn() ? `하루 체크를 한 날마다 오늘의 상자가 와요${winterOn() ? ` · 겨울 소품·벽·새해 옷은 ${md(WINTER_END)}까지` : ""} · 받은 건 계속 남아요` : !done ? `하루 체크를 한 날마다 오늘의 상자가 와요 · 방을 다 채우면 그다음엔 크리스마스 옷이 나와요 · ${md(EVENT_END)}까지` : clothesLeft ? `방 완성! 이제 상자에서 크리스마스 옷이 나와요 · 남은 옷 ${clothesLeft}벌 · ${md(EVENT_END)}까지` : "다 모았어요! 받은 건 이벤트가 끝나도 계속 남아요."}</p>
           <button type="button" className="link-btn rm-hide" onClick={() => { setRoom(dog.id, { hidden: true }); toast("방을 숨겼어요. 설정 › 화면에서 다시 켤 수 있어요", { ico: "house" }); onClose(); }}>방 숨기기</button>
           {done && !room.doneSeen && <button type="button" className="btn-primary" onClick={onDone}>완성 선물 받기</button>}
         </div>
@@ -443,7 +443,7 @@ export function WinterSheet({ dog, custom, onClose }) {
           <div className="rm-preview big"><RoomScene room={look} small><img className="rm-preview-dog" src={dressedPoster(look, custom)} alt="" /></RoomScene></div>
           <span className="subtle" style={{ textAlign: "center" }}>소품은 그대로, 벽·러그만 바뀌어요. 꾸미기에서 언제든 바꿀 수 있어요.</span>
           <div className="rm-grid">
-            {[...SEASON_CLOTHES, { id: "", name: "옷은 그대로" }].map((c) => (
+            {[...SEASON_CLOTHES.filter((c) => !c.box), { id: "", name: "옷은 그대로" }].map((c) => (
               <button key={c.id || "none"} type="button" className={`rm-tile${wear === c.id ? " on" : ""}`} aria-pressed={wear === c.id} onClick={() => setWear(c.id)}>
                 {c.img ? <img src={c.img} alt="" /> : <span className="rm-sw rm-none" />}{c.name}
               </button>

@@ -56,6 +56,10 @@ export const CLOTHES = [
 export const SEASON_CLOTHES = [
   { id: "hanbok-girl", name: "한복 (치마)" },
   { id: "hanbok-boy", name: "한복 (조끼)" },
+  // 12/9 사용자 "1월 1일에 풀 것만": 새해 3벌은 1월 '겨울' 상자에서(한복 두 벌은 1/1 선물). 2027 = 정미년 양띠. 설날 6벌은 그림만(점검/캐릭터-시험/새해-옷)
+  { id: "ny-sheep", name: "양띠 모자", box: true },
+  { id: "ny-party", name: "새해 파티", box: true },
+  { id: "ny-sunrise", name: "해돋이 털모자", box: true },
 ].map((c) => ({ ...c, slot: "clothes", season: "winter", img: `/room/outfits/${c.id}.webp` }));
 export const SANTA = { id: "santa", name: "산타 옷", img: "/room/pom-santa.webp" };
 export const itemOf = (id) => ITEMS.find((i) => i.id === id) || CLOTHES.find((c) => c.id === id) || SEASON_CLOTHES.find((c) => c.id === id) || (id === "santa" ? SANTA : null);
@@ -171,7 +175,7 @@ export function boxToday(dogId, today = todayKey()) {
   if (!(ev || slotsOn()) || !checkedOn(dogId, today)) return null;
   if (r.box?.day === today && r.box.cands?.length) return r.box.got ? null : r.box;
   const notOwn = (list) => list.map((i) => i.id).filter((id) => !r.own.includes(id));
-  const winter = winterOn(today) ? notOwn([...WALLS, ...DECOR].filter((x) => x.season === "winter" && !WINTER_GIFTS.includes(x.id))) : [];
+  const winter = winterOn(today) ? notOwn([...WALLS, ...DECOR, ...SEASON_CLOTHES].filter((x) => x.season === "winter" && !WINTER_GIFTS.includes(x.id))) : [];
   const pool = [...(ev ? notOwn(isDone(r) ? CLOTHES : ITEMS) : []), ...winter, ...(slotsOn() ? notOwn(DECOR.filter((d) => d.cat !== "xmas" && !d.season)) : [])];
   if (!pool.length) return null;
   return { day: today, pool, cands: pool.length <= 3 ? pool : [], got: "" };

@@ -127,11 +127,13 @@ assert.ok(R.DECOR.filter((d) => d.season === "winter").every((d) => !R.CLOTHES.s
 { const ids = [...R.ITEMS, ...R.CLOTHES, ...R.SEASON_CLOTHES, ...R.DECOR, ...R.WALLS, ...R.RUGS, ...R.FLOORS].map((x) => x.id); for (const x of [...R.SEASON_CLOTHES, ...R.DECOR, ...R.WALLS, ...R.RUGS].filter((x) => x.season)) assert.equal(ids.filter((id) => id === x.id).length, 1, `겨울 id ${x.id}가 다른 것과 겹침`); }
 check("2027-01-03");
 const wb = R.boxToday("d1", "2027-01-03");
-const wn = R.DECOR.filter((d) => d.season === "winter").length + R.WALLS.filter((w) => w.season === "winter").length - 1;
+const wn = R.DECOR.filter((d) => d.season === "winter").length + R.WALLS.filter((w) => w.season === "winter").length - 1 + R.SEASON_CLOTHES.filter((c) => c.box).length;
 assert.ok(wb && R.DECOR.filter((d) => d.season === "winter").every((d) => wb.pool.includes(d.id)), "1월 상자 = 겨울 소품");
 assert.ok(!wb.pool.includes("w2-cream") && wb.pool.includes("w4-forest"), "크림 판넬은 선물이라 상자에 없음, 다른 겨울 벽은 상자");
 assert.equal(wb.pool.filter((id) => R.thingOf(id)?.season === "winter").length, wn);
 assert.equal(R.thingOf("w4-forest").img, "/room/x/wt-w4-forest.webp", "벽은 작은 그림으로");
+assert.ok(["ny-sheep", "ny-party", "ny-sunrise"].every((id) => wb.pool.includes(id)) && !wb.pool.includes("hanbok-girl"), "새해 옷 3벌은 1월 상자, 한복은 선물이라 상자에 없음");
+assert.equal(R.isClothes("ny-sheep"), true); assert.equal(R.outfitVideo("ny-party").thinking, "/room/outfits/ny-party-thinking.mp4");
 assert.equal(R.isClothes("hanbok-girl"), true); assert.equal(R.outfitVideo("hanbok-boy").idle, "/room/outfits/hanbok-boy-idle.mp4");
 assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: [] }, "2027-03-05"), false, "철 지나면 안 가진 겨울 물건은 목록에서 빠짐");
 assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: ["j-sled"] }, "2027-03-05"), true, "받은 건 계속");
