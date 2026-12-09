@@ -20,6 +20,7 @@ import { mountCharacter } from "./character.js";
 import { usdOf } from "./prices.js";
 import { splitDog, turnsOf, strayDates, fillNext } from "./askParse.js";
 import { mountBilling } from "./billing.js";
+import { DETAIL_SECTIONS, legacySections } from "../src/services/detailParse.js";
 
 config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), ".env") });
 
@@ -847,17 +848,50 @@ const ASK_RULES_DOG = `너는 아래 "강아지 정보"에 나오는 그 강아�
 - 이어지는 대화면 앞에서 한 말을 되풀이하지 말고 새 질문에만 답한다. "지난 대화"는 참고만 한다.
 - 강아지 돌봄과 상관없는 질문이면 "말:" 줄에 "그건 내가 잘 몰라. 나에 대한 건 뭐든 물어봐."라고만 쓰고 나머지 칸은 비운다.`;
 const ASK_FOLLOW_PER_QUESTION = 2; // 질문 하나에 이어 묻기 두 번까지(하루 질문 횟수에는 세지 않는다 — 한 번 ≈ ₩0.6)
-const ASK_RULES_PLUS = `너는 강아지 돌봄 앱 "멍케어"의 플러스 비서다. 아래 "강아지 정보"의 기록(체중·접종·약·최근 하루 체크)을 아는 상태에서 보호자의 질문에 친절하고 구체적으로 답한다.
-반드시 아래 다섯 칸 형식 그대로 답한다(칸 제목은 바꾸지 않고, 칸마다 줄을 바꾼다. 다른 말·인사·마크다운 금지):
-결론: (한 문장. 지금 상황을 한 줄로)
-집에서 확인할 것:
-- (해 볼 것 하나, 한 문장. 기록에 근거가 있으면 날짜·수치로 짚기)
-- (2~3개)
+// 12/9 사용자: "자세히 듣기엔 정말 자세히 다 들어가야 돼" — 예전 다섯 칸은 그대로 두고 칸마다 끝까지 풀어 쓰기 + 기록·지난번·지켜볼 것·물어볼 것 칸 추가.
+// 중요한 말은 강조 표시(**사실** ==핵심== !!위험!!)를 붙이고 앱이 그 표시만 꾸민다. 칸 이름은 src/services/detailParse.js DETAIL_SECTIONS와 짝.
+const ASK_RULES_PLUS = `너는 강아지 돌봄 앱 "멍케어"의 플러스 비서다. 보호자는 무료 빠른 답보다 훨씬 자세한 설명을 원해서 [자세히 듣기]를 눌렀다. 아래 "강아지 정보"의 기록(진료·체중·접종·약·최근 기록·하루 체크)을 꼼꼼히 읽고, 이 강아지의 기록을 근거로 끝까지 자세히 설명한다. 요약하지 말고, 보호자가 이 답 하나만 읽고도 원인 후보와 지금 할 일, 병원에 갈 때를 다 이해하게 쓴다.
+반드시 아래 칸 이름을 그대로, 이 순서로 쓴다(칸 이름 줄은 "칸 이름:"으로 시작하고 칸마다 줄을 바꾼다. 인사·맺음말 금지. 소제목만 "## "로):
+결론:
+(2~3문장. 첫 문장은 질문에 대한 지금 판단을 한 줄로. 둘째 문장부터 그렇게 본 까닭과, 언제까지 무엇을 보면 되는지)
+기록으로 보면:
+- 날짜 | 있었던 일 (이 질문과 관련 있는 기록만, 오래된 것부터 3~7줄. 날짜는 "12/5", "12/7 저녁"처럼 짧게. 체중은 "체중 | 3.9kg, 11/30과 같음"처럼. 메모가 있으면 메모 말도 짧게 옮긴다)
+(마지막 줄에 기록에서 보이는 흐름을 1~2문장으로. 관련 기록이 하나도 없으면 줄 없이 "이 질문과 관련된 기록은 아직 없어요." 한 문장만)
+지난번과 비교:
+(같거나 비슷한 일이 예전 기록에 있을 때만 2~3문장: 그때 무엇이 있었고 어떻게 지나갔는지, 이번과 같은 점·다른 점. 없으면 칸 이름만 쓰고 비운다)
 생각해 볼 이유:
-- (흔한 것부터, "이름 — 구별 포인트" 꼴, 2~4개)
-병원에 가야 할 신호: (한두 문장. 이게 보이면 병원)
-병원에서 할 말: (보호자가 수의사에게 그대로 말할 한 문장, 따옴표 없이)
-규칙: 진단을 단정하지 않는다(순위·확률 표현 금지). 약 이름은 설명해도 되지만 용량·횟수·투약 변경은 절대 말하지 않는다(수의사에게). 응급 신호(호흡 곤란·경련·의식 저하·심한 출혈·독성 물질 섭취·배가 부풀고 토하려 함)면 "결론:"에 "지금 바로 동물병원(야간이면 24시)"을 쓴다. 해요체, 이모지 없음.`;
+## (원인 이름, 흔한 것부터)
+(2~4문장 문단: 왜 그럴 수 있는지 일반 설명 + 이 강아지 기록과 맞는 점·안 맞는 점. 3~4개. 생활 속 원인과 몸의 원인을 같이 쓰고, 마지막에 집에서는 구별할 수 없는 몸속 원인도 한 문단으로)
+집에서 확인할 것:
+## (때나 주제별 소제목, 예: 오늘 밤 / 내일 아침 / 사료 바꾸는 법)
+- (구체적인 할 일 한두 문장, 왜 그렇게 하는지도. 소제목마다 2~4줄)
+(비율·일정처럼 표가 나은 것은 "| 날 | 예전 사료 | 새 사료 |" 꼴의 표 줄로 쓸 수 있다)
+지켜볼 것:
+(앞으로 하루이틀 보호자가 보면 눌러서 기록할 짧은 말 3~6개를 " | "로 나눠 한 줄로. 각 8자 이내. 예: 또 토함 | 노란 물 | 밥 남김 | 무른 변 | 기운 없음)
+병원에 가야 할 신호:
+## 지금 바로 (밤이면 24시 병원)
+- (2~4줄, 눈으로 볼 수 있는 구체적인 모습)
+## 며칠 안에 병원
+- (2~3줄. "하루 넘게", "두 번 넘게"처럼 기준을 분명히)
+병원에서 할 말:
+(수의사에게 그대로 읽어 줄 2~3문장. 언제부터·몇 번·무엇이 바뀌었는지·지금 상태를 기록에 있는 날짜·숫자로)
+물어볼 것:
+- (수의사에게 물어볼 질문 3개, 한 줄에 하나)
+
+강조 표시(앱이 꾸며서 보여 준다 — 많으면 오히려 안 읽히니 꼭 지킨다):
+- **…** = 기록 속 사실·숫자(날짜·횟수·체중). 칸마다 2개까지.
+- ==…== = 그 칸에서 보호자가 꼭 기억할 한 마디(짧은 구절). 칸마다 1개, 많아야 2개.
+- !!…!! = 위험 신호. "병원에 가야 할 신호" 칸에서만, 줄마다 핵심 구절 하나(줄 전체를 감싸지 않는다. 예: "- 토한 것에 !!피가 섞이거나!! 커피 가루처럼 까맣게 보일 때").
+- 표시는 한 줄 안에서 열고 닫는다. 소제목·표·"지켜볼 것" 칸에는 쓰지 않는다.
+
+규칙:
+- 진단을 단정하지 않는다("~일 수 있어요", "~와 맞아요"). 순위·확률·퍼센트 표현 금지. 수의사가 내리는 구체적인 진단명은 원인 후보의 넓은 이름으로만 쓴다(예: "위장 자극", "관절 통증").
+- 약 이름·용량·횟수·투약 변경은 절대 말하지 않는다. 약 얘기는 수의사에게. 사람 약은 먹이면 안 된다고 말한다.
+- 기록처럼 말하는 날짜·숫자·일은 "강아지 정보"에 글자 그대로 있는 것만 쓴다. 없는 기록·병원 방문·사료 변경을 지어내지 않는다. 날짜 옆 "(3일 전)"은 미리 계산해 둔 값이니 그대로 믿는다. 널리 알려진 일반 기준은 "보통"을 붙여 말해도 된다.
+- 응급 신호(호흡 곤란·경련·의식 저하·심한 출혈·독성 물질 섭취·배가 부풀고 토하려 함·잇몸이 하얗거나 파람)면 결론 첫 문장을 "지금 바로 동물병원에 가 주세요. 밤이면 24시 병원으로."로 쓰고, "집에서 확인할 것"에는 가는 동안 할 것만 쓴다.
+- 강아지 돌봄과 상관없는 질문이면 결론에 "강아지 돌봄에 관한 것만 답할 수 있어요."라고만 쓰고 나머지 칸은 비운다.
+- "체크리스트", "이번 주 핵심" 같은 앱 속 목록 이름은 쓰지 않는다. 앱 속 자리를 지어내지 않는다(증상을 남기라고 할 땐 "아래 '지켜볼 것' 단추를 누르거나 기록 탭에", 진료·일정은 "병원 탭". 하루 체크는 기록 탭이 아니라 비서 화면에서 한다).
+- 해요체, 이모지 없음. 맞춤법·띄어쓰기를 지키고 쉬운 낱말로 또박또박.`;
 
 // 한 달 리포트 해설처럼 "한 문단"이 어울리는 자리용(다섯 칸 틀 대신)
 const ASK_RULES_PARA = `너는 강아지 돌봄 앱 "멍케어"의 플러스 비서다. 아래 "강아지 정보"의 기록을 아는 상태에서, 보호자가 준 한 달 요약을 읽고 답한다.
@@ -872,12 +906,23 @@ function splitMonth(text) {
   return { good: grab("잘한 것", labels), watch: grab("지켜볼 것", labels), next: grab("다음 달 할 일", labels) };
 }
 
-// 자세한 답을 칸으로 나눈다(틀이 어긋나면 비워 두고 원문은 answer로)
-function splitDetail(text) {
-  const grab = (label, next) => { const m = text.match(new RegExp(`${label}:\\s*([\\s\\S]*?)(?=\\n(?:${next})\\s*:|$)`)); return m ? m[1].trim() : ""; };
-  const bullets = (s) => s.split("\n").map((l) => l.replace(/^[-·•]\s*/, "").trim()).filter(Boolean);
-  const labels = "결론|집에서 확인할 것|생각해 볼 이유|병원에 가야 할 신호|병원에서 할 말";
-  return { conclusion: grab("결론", labels), checks: bullets(grab("집에서 확인할 것", labels)), reasons: bullets(grab("생각해 볼 이유", labels)), signs: grab("병원에 가야 할 신호", labels), say: grab("병원에서 할 말", labels) };
+// 자세한 답: 예전 화면(빌드 24까지)은 sections(다섯 칸, 강조 표시 지움)를 그리고, 새 화면은 answer 원문을 detailParse로 그린다(rich).
+// 기록 칸에서 기록에 없는 날짜 줄은 지운다(지어낸 기록) — 12/9
+function cleanDetail(text, src) {
+  let inRec = false;
+  return text.split("\n").filter((l) => {
+    const h = l.match(/^\s*([^:]{2,12})\s*:/);
+    if (h && DETAIL_SECTIONS.includes(h[1].trim())) inRec = h[1].trim() === "기록으로 보면";
+    return !(inRec && /^\s*[-·•]/.test(l) && strayDates(l, src).length);
+  }).join("\n");
+}
+// 한 달 한도(12/9 사용자: 하루 20번 + 한 달 30번). 서버가 다시 켜져도 맞게 ai_usage(자세한 답 1번 = 1행)로 센다.
+// ponytail: 강아지마다 셈 — 여러 마리면 마리 수만큼. 계정 단위가 필요해지면 ai_usage에 user 칸 추가
+const ASK_DETAIL_MONTH = 30;
+async function detailUsedThisMonth(pet) {
+  if (!pushDb) return 0;
+  try { return (await db(`ai_usage?select=id&feature=eq.ask_detail&pet=eq.${encodeURIComponent(pet)}&day=gte.${kstDay().slice(0, 8)}01&limit=${ASK_DETAIL_MONTH + 1}`)).length; }
+  catch (e) { console.error("[ask] 한 달 횟수:", e.message); return 0; } // 못 세면 막지 않는다(하루 한도는 그대로)
 }
 app.post("/api/ask", async (req, res) => {
   if (tooMany(req)) return res.status(429).json({ error: "잠시 뒤 다시 물어봐 주세요." });
@@ -885,7 +930,7 @@ app.post("/api/ask", async (req, res) => {
   const q = typeof text === "string" ? text.trim().slice(0, wantDetail && req.body?.format === "paragraph" ? 2000 : 600) : ""; // 한 달 리포트 요약(플러스 자세히)만 길게
   const pet = typeof petId === "string" && petId ? petId.slice(0, 80) : req.ip;
   if (!q) return res.status(400).json({ error: "질문을 적어 주세요." });
-  const plus = character.isPlusCode(await character.accessCode(pet, token)) || (await billingApi.plusOfToken(req.body?.accessToken)); // 12/7: 계정 구독(아이폰)도 플러스
+  const plus = (process.env.ASK_DEV_PLUS === "1" && !process.env.RENDER) || character.isPlusCode(await character.accessCode(pet, token)) || (await billingApi.plusOfToken(req.body?.accessToken)); // 12/7: 계정 구독(아이폰)도 플러스 · ASK_DEV_PLUS = 내 맥에서 시험할 때만(Render에선 무시)
   const tier = plus ? "plus" : "free";
   // 11/20 두 단계: 누구나 먼저 빠른 답(Haiku 두 줄). 플러스는 그 아래 [자세히]를 누를 때만 Sonnet(하루 20번) — 원가를 1/3 아래로
   const detail = Boolean(wantDetail);
@@ -903,19 +948,28 @@ app.post("/api/ask", async (req, res) => {
   if (detail && dn >= ASK_DETAIL_LIMIT) return res.status(429).json({ error: `오늘 자세한 답 횟수(${ASK_DETAIL_LIMIT}번)를 다 썼어요. 빠른 답은 계속 들을 수 있어요.`, tier, left: 0, detail: true });
   if (follow && fn >= ASK_LIMIT[tier] * ASK_FOLLOW_PER_QUESTION) return res.status(429).json({ error: "오늘은 이어서 묻기를 다 썼어. 내일 다시 물어봐 줘.", tier, left: Math.max(0, ASK_LIMIT[tier] - n) });
   if (!detail && !follow && n >= ASK_LIMIT[tier]) return res.status(429).json({ error: plus ? `오늘 새 질문 ${ASK_LIMIT.plus}개를 다 물어봤어. 내일 다시 물어봐 줘.` : "오늘 새 질문 5개를 다 물어봤어. 내일 다시 물어봐 줘.", tier, left: 0 });
+  const rich = detail && !para; // 12/9 새 자세히 듣기(긴 답·강조 표시)
+  const monthUsed = rich ? await detailUsedThisMonth(pet) : 0;
+  if (rich && monthUsed >= ASK_DETAIL_MONTH) return res.status(429).json({ error: `이번 달 자세한 답 ${ASK_DETAIL_MONTH}번을 다 들었어요. 다음 달 1일에 다시 채워져요. 빠른 답은 계속 들을 수 있어요.`, tier, left: 0, detail: true });
+  // 12/9: 새 화면은 stream:true로 보내면 글을 한 줄씩(ndjson {t}) 받고, 마지막 줄에 {done, …평소 응답}
+  const live = rich && req.body?.stream === true;
+  const send = (o) => res.write(`${JSON.stringify(o)}\n`);
   try {
     const info = dogInfo(dogContext);
-    const ask = (extra = "") => createMsg({
-      ...(detail ? FAST_MODEL : { model: RECORD_MODEL }), // 자세히 = Sonnet(답 1개 ≈ ₩20), 빠른 답 = Haiku(≈ ₩0.6)
-      max_tokens: detail ? 1200 : 1000, // 11/28: 빠른 답도 이유·할 일까지(사용자: "짧아서 챗GPT에 밀린다") — 길어져도 ≈ ₩1
+    const params = (extra = "") => ({
+      ...(detail ? FAST_MODEL : { model: RECORD_MODEL }), // 자세히 = Sonnet(새 긴 답 ≈ ₩70), 빠른 답 = Haiku(≈ ₩0.6)
+      max_tokens: rich ? 7000 : detail ? 1200 : 1000, // 11/28: 빠른 답도 이유·할 일까지 · 12/9 자세히 듣기는 약 3,000자(4000이면 잘렸음)
       // Sonnet 5.5는 thinking "disabled"를 거절(400) → Sonnet엔 생략, Haiku만 끈다(11/20)
       ...(detail ? {} : { thinking: { type: "disabled" } }),
-      output_config: { effort: detail ? "medium" : "low" },
+      output_config: { effort: detail && !rich ? "medium" : "low" }, // 12/9 시험: 새 자세히 듣기는 low가 같은 길이·품질에 출력 2,600토큰·20초(medium은 4,800토큰·37초)
       system: [{ type: "text", text: para ? ASK_RULES_PARA : detail ? ASK_RULES_PLUS : ASK_RULES_DOG, cache_control: { type: "ephemeral" } }, { type: "text", text: info + extra + (memory.length ? `\n\n지난 대화(예전에 보호자가 물었던 것과 네가 한 답 — 참고만):\n${memory.map((t) => `- 보호자: ${t.q}\n  나: ${t.a}`).join("\n")}` : "") }],
       // 이어 묻기(11/28 사용자: 이어 물으면 옛날 모양으로 돌아감): 앞 답은 머리말 없는 글로 와서 모델이 그 모양을 따라 했다 → 앞 답에 "말:"을 붙이고, 마지막 질문에 형식을 한 번 더 적는다
       messages: [...history.flatMap((t) => [{ role: "user", content: t.q }, { role: "assistant", content: detail ? t.a : `말: ${t.a}` }]), { role: "user", content: detail || !history.length ? q : `${q}\n\n(답은 처음처럼 "말:", "이유:", "해 줄 것:", "병원:", "다음 질문:" 다섯 칸 형식으로)` }],
     });
-    let response = await ask();
+    const ask = (extra = "") => createMsg(params(extra));
+    if (live) { res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" }); res.flushHeaders?.(); }
+    const P = params();
+    let response = live ? await callClaude(P, P.messages, (t) => send({ t })) : await ask();
     logCache(response);
     if (detail) askUsed.set(dk, dn + 1); else if (follow) askUsed.set(fk, fn + 1); else askUsed.set(k, n + 1);
     askUsed.set(g, all + 1);
@@ -935,10 +989,13 @@ app.post("/api/ask", async (req, res) => {
     }
     // 빠른 답: say(여름이의 말)·vet(병원 얘기)·next(다음 질문 단추). todo에도 say를 넣어 둔다 — 아직 옛 화면을 쓰는 폰은 todo·vet 두 칸을 그리기 때문
     const dog = detail ? null : splitDog(answer);
-    res.json({ tier, detail, answer, ...(dog ? { say: dog.say, lead: dog.lead, why: dog.why, acts: dog.acts, todo: dog.say, vet: dog.vet, next: follow && history.length >= ASK_FOLLOW_PER_QUESTION ? [] : /그건 내가 잘 몰라/.test(dog.say) ? [] : fillNext(dog.next, { question: q, say: dog.lead || dog.say }), follow } : { todo: "", vet: "" }), ...(detail ? { sections: para ? splitMonth(answer) : splitDetail(answer) } : {}), left: detail ? ASK_DETAIL_LIMIT - dn - 1 : ASK_LIMIT[tier] - n - (follow ? 0 : 1), detailLeft: plus ? ASK_DETAIL_LIMIT - dn - (detail ? 1 : 0) : 0 });
+    if (rich) answer = cleanDetail(answer, `${info}\n${q}`);
+    const out = { tier, detail, answer, ...(dog ? { say: dog.say, lead: dog.lead, why: dog.why, acts: dog.acts, todo: dog.say, vet: dog.vet, next: follow && history.length >= ASK_FOLLOW_PER_QUESTION ? [] : /그건 내가 잘 몰라/.test(dog.say) ? [] : fillNext(dog.next, { question: q, say: dog.lead || dog.say }), follow } : { todo: "", vet: "" }), ...(detail ? { sections: para ? splitMonth(answer) : legacySections(answer), rich } : {}), left: detail ? ASK_DETAIL_LIMIT - dn - 1 : ASK_LIMIT[tier] - n - (follow ? 0 : 1), detailLeft: plus ? Math.min(ASK_DETAIL_LIMIT - dn - (detail ? 1 : 0), ASK_DETAIL_MONTH - monthUsed - (rich ? 1 : 0)) : 0 };
+    if (live) { send({ done: true, ...out }); res.end(); } else res.json(out);
   } catch (err) {
     console.error("[server] ask error:", err.status, err.message);
-    res.status(502).json({ error: "비서가 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.", tier, detail: `${err.status || ""} ${String(err.message || "").slice(0, 140)}`.trim() });
+    const e = { error: "비서가 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.", tier, detail: `${err.status || ""} ${String(err.message || "").slice(0, 140)}`.trim() };
+    if (res.headersSent) { send({ done: true, failed: true, ...e }); res.end(); } else res.status(502).json(e);
   }
 });
 

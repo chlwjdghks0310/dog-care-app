@@ -36,6 +36,7 @@ import { todayKey } from "../utils/date";
 import { calculateAge, formatAge } from "../utils/age";
 import { getStage } from "../services/stageGuide";
 import VoiceButton from "../components/VoiceButton";
+import DetailRich from "../components/DetailRich";
 import { getTodaySummary } from "../services/todaySummary";
 import { getFirstSteps, markFirstSteps } from "../services/firstSteps";
 import { characterOutputs, getCharacter, refreshJob, isWorking } from "../services/character";
@@ -880,7 +881,8 @@ function AssistantAnswer({ dog, said, history, memory, active, onAsk, onAnswered
   }, [dog.id, said]); // eslint-disable-line react-hooks/exhaustive-deps -- history·memory는 질문을 보낼 때 정해진 값
   const saidRef = useRef(said);
   useEffect(() => { saidRef.current = said; }, [said]);
-  const askMore = () => { const q = said; setMore("loading"); thinking.current?.(true); askAssistant(dog, q, { detail: true }).then((a) => saidRef.current === q && setMore(a)).catch((e) => saidRef.current === q && setMore({ error: e.message })).finally(() => thinking.current?.(false)); }; // 그사이 질문이 바뀌면 버림
+  // 12/9: 글이 오는 대로 한 칸씩 보여 준다({ live, answer }) — 그사이 질문이 바뀌면 버림
+  const askMore = () => { const q = said; setMore("loading"); thinking.current?.(true); askAssistant(dog, q, { detail: true, onText: (t) => saidRef.current === q && setMore({ live: true, answer: t }) }).then((a) => saidRef.current === q && setMore(a)).catch((e) => saidRef.current === q && setMore({ error: e.message })).finally(() => thinking.current?.(false)); };
   const openPlus = () => (trackAct("plus_from_ask"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })));
   if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{josa(dog.name, "이가", "가")} 기록을 떠올리는 중…</p>;
   if (res.error) return <p className="info-lead">{res.error}</p>;
@@ -918,9 +920,9 @@ function AssistantAnswer({ dog, said, history, memory, active, onAsk, onAnswered
       )}
       {!res.follow && <span className="faint asst-left">오늘 새 질문 {Math.max(0, res.left)}번 더 · 이어서 묻는 건 두 번까지 세지 않아요</span>}
       {!plus && <button type="button" className="link-btn" onClick={openPlus}>더 자세한 답은 멍케어 플러스에서</button>}
-      {plus && !more && (res.detailLeft > 0 ? <button type="button" className="btn-ghost small asst-more" onClick={askMore}><Ico name="chatHeart" size={15} /> 자세히 듣기 <span className="faint">· 오늘 {res.detailLeft}번 남음</span></button> : <span className="faint">오늘 자세한 답 횟수를 다 썼어요. 빠른 답은 계속 들을 수 있어요.</span>)}
+      {plus && !more && (res.detailLeft > 0 ? <button type="button" className="btn-ghost small asst-more" onClick={askMore}><Ico name="chatHeart" size={15} /> 자세히 듣기 <span className="faint">· {res.detailLeft}번 남음</span></button> : <span className="faint">자세한 답 횟수를 다 썼어요(하루 20번 · 한 달 30번). 빠른 답은 계속 들을 수 있어요.</span>)}
       {more === "loading" && <p className="faint" style={{ margin: 0 }}><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={14} /></span>기록을 읽고 자세히 적는 중이에요…</p>}
-      {more && more !== "loading" && (more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p> : <DetailAnswer a={more} />)}
+      {more && more !== "loading" && (more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p> : more.live || more.rich ? <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} /> : <DetailAnswer a={more} />)}
     </div>
   );
 }

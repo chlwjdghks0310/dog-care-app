@@ -78,7 +78,26 @@ export async function recordFromText(dog, text, { signal } = {}) {
 }
 
 // 멍케어 비서(11/17): 질문에 우리 아이 기록을 아는 비서가 답한다. 무료는 두 칸(todo/vet), 플러스(MC-PLUS 코드)는 자세한 답(answer). 한도를 넘으면 status 429.
-export async function askAssistant(dog, text, { signal, detail = false, format, history, memory } = {}) {
+// 12/9: 자세히 듣기는 onText를 주면 글을 한 줄씩 받는다(서버 ndjson {t} … {done}). onText(지금까지 온 글 전체)
+async function readLive(res, onText) {
+  const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ""; let acc = ""; let done = null;
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      const o = JSON.parse(line);
+      if (o.done) done = o; else if (o.t) { acc += o.t; onText(acc); }
+    }
+    if (end) break;
+  }
+  if (!done) throw new Error("답을 받다가 끊겼어요. 다시 눌러 주세요.");
+  return done;
+}
+
+export async function askAssistant(dog, text, { signal, detail = false, format, history, memory, onText } = {}) {
   await ensureAIConsent();
   const { getCharacter } = await import("./character");
   const token = getCharacter(dog.id)?.token;
@@ -88,12 +107,14 @@ export async function askAssistant(dog, text, { signal, detail = false, format, 
   const res = await fetch(`${API_BASE}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...trackHeaders() },
-    body: JSON.stringify({ dogContext: { ...toDogContext(dog), memory: safeMemory(dog) }, text, petId: dog.id, detail, ...(format && { format }), ...(token && { token }), ...(accessToken && { accessToken }), ...(history?.length && { history }), ...(memory?.length && { memory }) }), // history: 이어 묻기(앞의 질문·답), memory: 지난 대화(참고)
+    body: JSON.stringify({ dogContext: { ...toDogContext(dog), memory: safeMemory(dog) }, text, petId: dog.id, detail, ...(format && { format }), ...(token && { token }), ...(accessToken && { accessToken }), ...(history?.length && { history }), ...(memory?.length && { memory }), ...(detail && onText && !format && { stream: true }) }), // history: 이어 묻기(앞의 질문·답), memory: 지난 대화(참고)
     signal,
   }).catch((e) => { throw e.name === "AbortError" ? e : new Error("인터넷에 연결하지 못했어. 연결되면 다시 물어봐 줘."); });
-  const data = await res.json().catch(() => ({}));
+  const live = res.ok && onText && /ndjson/.test(res.headers.get("content-type") || "");
+  const data = live ? await readLive(res, onText).catch((e) => ({ failed: true, error: e.message })) : await res.json().catch(() => ({}));
+  if (data.failed) throw new Error(data.error || "비서가 답을 만들지 못했어요.");
   if (!res.ok) throw Object.assign(new Error((data.error || "비서가 답을 만들지 못했어요.") + (data.detail ? ` (원인: ${data.detail})` : "")), { status: res.status, tier: data.tier });
-  return { tier: data.tier === "plus" ? "plus" : "free", detail: Boolean(data.detail), answer: String(data.answer || ""), say: String(data.say || ""), lead: String(data.lead || ""), why: strList(data.why), acts: strList(data.acts), next: Array.isArray(data.next) ? data.next.filter((q) => typeof q === "string").slice(0, 2) : [], follow: Boolean(data.follow), todo: String(data.todo || ""), vet: String(data.vet || ""), sections: data.sections || null, left: Number(data.left ?? 0), detailLeft: Number(data.detailLeft ?? 0) };
+  return { tier: data.tier === "plus" ? "plus" : "free", detail: Boolean(data.detail), answer: String(data.answer || ""), say: String(data.say || ""), lead: String(data.lead || ""), why: strList(data.why), acts: strList(data.acts), next: Array.isArray(data.next) ? data.next.filter((q) => typeof q === "string").slice(0, 2) : [], follow: Boolean(data.follow), todo: String(data.todo || ""), vet: String(data.vet || ""), sections: data.sections || null, rich: Boolean(data.rich), left: Number(data.left ?? 0), detailLeft: Number(data.detailLeft ?? 0) };
 }
 
 // 사진 분석도 실패하면 대체 결과 없이 에러를 그대로 알린다(건강 관련 허위 안심/허위 경고 위험).

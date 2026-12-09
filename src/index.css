@@ -2689,3 +2689,36 @@ input[type="time"], select { min-height: 36px; }
 .pw-banner { display: flex; gap: 10px; align-items: center; border: 1.6px solid var(--warm); background: var(--warm-bg); border-radius: 16px; padding: 10px 12px; font-size: 13px; line-height: 1.45; } .pw-banner b { display: block; color: var(--warm-strong); } .pw-banner > .ico-sk { flex: 0 0 auto; }
 .pw-banner button { margin-left: auto; flex: 0 0 auto; border: 1.6px solid var(--warm); background: var(--surface); color: var(--text); border-radius: 12px; padding: 8px 10px; font: inherit; font-weight: 800; font-size: 12.5px; min-height: 40px; }
 @media (max-height: 700px) { .pw-hero img { width: 76px; height: 76px; margin: -4px 0 -4px; } .pw-hero .h1 { font-size: 26px; } .pw-ben { gap: 6px; padding: 10px 14px; } }
+
+/* 자세히 듣기 새 화면(12/9, components/DetailRich) — 긴 글 읽기 좋게: 결론 첫 문장 크게, 노란 밑줄 = 꼭 기억할 말, 살구 밑줄 = 병원 신호, 굵게 = 기록 속 사실 */
+.dr { gap: 2px; }
+.dr-sec { padding: 12px 10px 10px; border-top: 1px solid var(--border); }
+.dr > .chip + .dr-sec { border-top: 0; }
+.dr-sec h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 16px; font-weight: 800; color: var(--accent-strong); }
+.dr-sec p, .dr-ul { margin: 0 0 6px; font-size: 15px; line-height: 1.7; }
+.dr-ul { padding-left: 18px; } .dr-ul li { margin: 3px 0; }
+.dr-lead { display: block; font-size: 17px; line-height: 1.55; font-weight: 700; margin-bottom: 4px; }
+.dr-h { margin: 10px 0 2px; font-size: 15px; font-weight: 800; }
+.dr-sec b { font-weight: 800; }
+.dr-hl { background: linear-gradient(transparent 58%, #ffe27a 58%); color: inherit; font-weight: 800; padding: 0 1px; }
+.dr-warn { background: linear-gradient(transparent 58%, #ffc9b0 58%); color: inherit; font-weight: 800; padding: 0 1px; }
+[data-theme="dark"] .dr-hl { background: linear-gradient(transparent 58%, #6b5310 58%); }
+[data-theme="dark"] .dr-warn { background: linear-gradient(transparent 58%, #6b3220 58%); }
+.dr-new, .dr-sign { border-top: 0; border-radius: 14px; padding: 12px; margin: 6px 0; }
+.dr-new { background: var(--accent-soft); }
+.dr-sign { background: var(--warm-bg); } .dr-sign h4 { color: var(--warm); }
+.dr-con { padding-top: 4px; }
+.dr-tl { display: grid; grid-template-columns: 5em 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 14.5px; line-height: 1.5; }
+.dr-tl time { font-weight: 800; color: var(--text-soft); white-space: nowrap; font-size: 13.5px; }
+.dr-tl + p { margin-top: 8px; }
+.dr-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 8px; }
+.dr-table th, .dr-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+.dr-table th { font-size: 12.5px; color: var(--text-soft); }
+.dr-sub { font-size: 13.5px !important; color: var(--text-soft); }
+.dr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dr-chip { min-height: 36px; padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--accent-strong); color: var(--accent-strong); background: var(--surface); font: inherit; font-size: 14px; font-weight: 700; }
+.dr-chip:active { transform: scale(.96); }
+.dr-chip:disabled { opacity: .5; }
+.dr-caret { display: inline-block; width: 8px; height: 16px; background: var(--accent-strong); vertical-align: -2px; border-radius: 2px; animation: dr-blink 1s steps(2) infinite; }
+@keyframes dr-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dr-caret { animation: none; } }
