@@ -66,6 +66,8 @@ export function placeOf(at, g) {
 }
 // 자리(슬롯) 방식(12/4 밤 시안): 자리 + 물건 → 화면 위치. 크기는 강아지 키 단위·깊이별, 강아지 기둥을 침범하지 않게 바깥으로 밀고, 벽 높이를 넘지 않게 줄임
 const INNER = { B: 0.12, M: 0.2, F: 0.3 };
+const F_Z = 0.85; // 12/9 앞 줄 깊이 .95·.85·.78 중 .85 — 가운데 줄과 틈 7.7%→붙고 단추 줄에서 떨어짐(shots/fz-cmp.jpg)
+const OUT = { B: 0.2, F: 0.1 }; // 12/9 시험 0·.12/.05·.2/.1·.28/.15 중 .2/.1 (점검/방꾸미기-시안/바닥소품/shots/out-cmp.jpg)
 const MAXW = { B: 0.4, M: 0.32, F: 0.22 }; // 자리 줄마다 최대 폭(화면 폭 비율, 자료 4-2의 B30·M24·F16%보다 조금 크게 — 우리 방은 강아지가 커서) // 가운데에서 이만큼(화면 폭 비율)은 비움 — 뒤일수록 강아지 뒤에 살짝 숨어도 됨
 export function placeSlot(slot, item, g) {
   const half = g.W / 2;
@@ -74,7 +76,7 @@ export function placeSlot(slot, item, g) {
     let h = item.h * g.dogH, w = h / item.ar;
     const maxW = g.W * (slot.size === "big" ? 0.3 : 0.17); if (w > maxW) { w = maxW; h = w * item.ar; }
     let bottomY = g.railY - slot.up * g.dogH;
-    const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { if (maxH < h * 0.6) return null; h = maxH; w = h / item.ar; } // 너무 작아지면 숨김(12/9: 10px짜리 그림 + 못만 벽에 떠 있었음)
+    const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { if (maxH < h * (slot.size === "big" ? 0.35 : 0.6)) return null; h = maxH; w = h / item.ar; } // 너무 작아지면 숨김(12/9: 10px짜리 그림 + 못만 벽에 떠 있었음)
     const cx = half + slot.side * slot.x * half;
     let left = clampX(cx - w / 2, w, g.W);
     // 말풍선이 벽 위를 덮으면: 먼저 바깥쪽으로 비키고 → 안 되면 말풍선 아래로 → 그래도 안 되면 숨김(SE)
@@ -89,11 +91,13 @@ export function placeSlot(slot, item, g) {
     }
     return { left, width: w, bottom: g.H - bottomY, zIndex: 2 };
   }
-  const s = depthScale(slot.z), y = g.fl + slot.z * g.F;
+  const z = ground2() && slot.row === "F" ? F_Z : slot.z, s = depthScale(z), y = g.fl + z * g.F;
   let h = item.h * g.dogH * s, w = h / item.ar;
   const maxW = MAXW[slot.row] * g.W; if (w > maxW) { w = maxW; h = w * item.ar; } // 넓적한 물건(밥그릇·방석·소파)은 폭으로 막음 — 옆 자리·강아지와 안 겹치게
   const maxH = y - g.ceil - g.dogH * 0.05; if (h > maxH) { h = maxH; w = h / item.ar; }
-  let left = half + slot.side * slot.x * half - w / 2;
+  // 12/9 자료용 배치 구도 규칙 2(운영자 먼저): 뒤·앞 줄은 화면 끝에 붙여 그림 폭의 OUT만큼 밖으로 — 가장자리에 띠처럼 남던 틈 없앰(화면 = 방을 들여다보는 창)
+  const out = ground2() ? OUT[slot.row] : undefined;
+  let left = out !== undefined ? (slot.side < 0 ? -out * w : g.W - (1 - out) * w) : half + slot.side * slot.x * half - w / 2;
   const inner = INNER[slot.row] * g.W;
   if (slot.side < 0) left = Math.max(Math.min(left, half - inner - w), -0.3 * w); // 바깥은 30%까지 화면 밖으로(방이 이어지는 느낌)
   else left = Math.min(Math.max(left, half + inner), g.W - 0.7 * w);
