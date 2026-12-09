@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, ground2 } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, ground2, decorAt, canTurn, turnOf, turnNext } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
@@ -145,13 +145,13 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
   const place = room.place;
   const blocked = place ? blockedSlots(place) : {};
   const slotEl = (slot) => {
-    const item = decorOf(place[slot.id]);
+    const item = decorAt(room, slot);
     if (!g || !item || blocked[slot.id]) return null;
     const pl = placeSlot(slot, item, g);
     if (!pl) return null;
     const onWall = slot.on !== "floor", ground = !onWall && ground2();
     return (
-      <div key={slot.id} className={`rm-at rm-slot-${slot.id}${fresh === item.id ? " rm-new" : ""}`} style={px(pl)}>
+      <div key={slot.id} className={`rm-at rm-slot-${slot.id}${fresh === item.id ? " rm-new" : ""}${item.flip ? " rm-flip" : ""}`} style={px(pl)}>
         {onWall && <img className="rm-sh" src={item.img} alt="" aria-hidden="true" />}
         {ground && <><i className="rm-ao" />{item.legs ? <img className="rm-silsh" src={item.img} alt="" aria-hidden="true" /> : <i className="rm-touch" />}</>}
         <img className="rm-img" src={item.img} alt="" />
@@ -160,13 +160,13 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
       </div>
     );
   };
-  const slotShadow = (slot) => { const item = decorOf(place[slot.id]); return g && item && slot.on === "floor" && !ground2() && !blocked[slot.id] ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
+  const slotShadow = (slot) => { const item = decorAt(room, slot); return g && item && slot.on === "floor" && !ground2() && !blocked[slot.id] ? <div key={`${slot.id}-cs`} className="rm-cs" style={px(floorShadow(placeSlot(slot, item, g)))} /> : null; };
   // 꾸미기: 자리마다 점선 상자(빈 자리 +, 찬 자리 얇은 테두리, 가려진 자리는 자물쇠 글)
   const ghost = { B: { h: 1.0, ar: 1 }, M: { h: 0.55, ar: 0.7 }, F: { h: 0.4, ar: 0.8 }, Wb: { h: 0.38, ar: 0.9 }, Ws: { h: 0.3, ar: 1 }, C: { h: 0.16, ar: 0.12 } };
   const editEl = (slot) => {
     if (!g) return null;
     const row = slot.on === "ceil" ? "C" : slot.on === "wall" ? (slot.size === "big" ? "Wb" : "Ws") : slot.row;
-    const item = decorOf(place?.[slot.id]);
+    const item = place?.[slot.id] ? decorAt(room, slot) : null;
     const pl = placeSlot(slot, item || ghost[row], g);
     if (!pl) return null;
     const top = pl.top ?? g.H - pl.bottom - pl.width * (item || ghost[row]).ar;
@@ -362,8 +362,11 @@ function SlotTray({ dogId, room, pick }) {
     toast(id ? `${decorOf(id).name}을 놓았어요` : "자리를 비웠어요", { ico: "house", action: "되돌리기", onAction: () => setRoom(dogId, { place: before }) });
   };
   const list = DECOR.filter((d) => fitsSlot(d, slot) && (d.cat !== "xmas" || room.own.includes(d.id)) && seasonOk(d, room));
+  const turn = () => { turnNext(dogId, slot.id); haptic(); };
+  const TURN_LABEL = { "": "정면", in: "안쪽 보기", out: "바깥 보기" };
   return <>
     <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>
+    {canTurn(now) && <button type="button" className="rm-span rm-turn" onClick={turn}>↻ 돌려 놓기 · 지금 <b>{TURN_LABEL[turnOf(room, slot.id)]}</b></button>}
     {list.map((d) => (room.own.includes(d.id)
       ? <button key={d.id} type="button" className={`rm-tile${now === d.id ? " on" : ""}`} aria-pressed={now === d.id} onClick={() => put(d.id)}><img src={d.img} alt="" />{d.name}</button>
       : <div key={d.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={d.img} alt="" />{d.name}</div>))}

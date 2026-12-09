@@ -2396,6 +2396,10 @@ input[type="time"], select { min-height: 36px; }
 .rm-at .rm-touch { left: 14%; right: 14%; bottom: -2%; height: 6%; background: radial-gradient(closest-side, rgba(45, 25, 10, 0.6), transparent); filter: blur(1.5px); z-index: -1; }
 .rm-at .rm-silsh { left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; transform: translateY(-1%) scaleY(0.28); filter: brightness(0) blur(6px); opacity: 0.42; z-index: -1; }
 .rm-at .rm-tint { inset: 0; background: linear-gradient(to top, rgba(90, 55, 30, 0.35), transparent 35%); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; mix-blend-mode: multiply; }
+/* 12/9 돌려 놓기: 사선 그림 좌우 뒤집기(그림·그림자·바닥색 마스크 함께) */
+.rm-at.rm-flip > .rm-img, .rm-at.rm-flip > .rm-tint, .rm-at.rm-flip > .rm-sh { transform: scaleX(-1); }
+.rm-at.rm-flip > .rm-silsh { transform: translateY(-1%) scaleY(0.28) scaleX(-1); }
+.rm-turn { justify-self: start; border: 1px solid var(--border, #e5ddd0); background: var(--card, #fff); color: inherit; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; min-height: 36px; }
 .rm-cs { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #00000052, #0000001f 60%, transparent); pointer-events: none; }
 .rm-hook { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #8b6f55; box-shadow: 0 1px 1px #0005; }
 .rm-dog { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; }

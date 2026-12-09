@@ -152,5 +152,15 @@ assert.ok(JSON.parse(localStorage.getItem("dogcare-room-v1")).x1.own.includes("w
 assert.equal(R.getRoom("새강아지").wall, "stripe", "새 사람은 기본 줄무늬 방");
 R.setRoom("x1", { wall: "wall" });
 assert.equal(R.getRoom("x1").wall, "wall", "다시 크랜베리를 고르면 그대로");
+// 12/9 돌려 놓기: 운영자만, 정면 → 안쪽 → 바깥 → 정면, 왼쪽 자리 안쪽 = 뒤집기, 물건이 바뀌면 정면으로
+localStorage.setItem("dogcare-operator-v1", "1");
+{ R.setRoom("t1", { place: { B1: "f-sofa", B2: "f-sofa" } }); const B1 = R.SLOTS.find((x) => x.id === "B1"), B2 = R.SLOTS.find((x) => x.id === "B2");
+  assert.equal(R.decorAt(R.getRoom("t1"), B1).img, "/room/x2/f-sofa.webp", "기본 정면");
+  R.turnNext("t1", "B1"); let r = R.getRoom("t1"); assert.equal(R.turnOf(r, "B1"), "in"); assert.equal(R.decorAt(r, B1).flip, true, "왼쪽 안쪽 = 뒤집기"); assert.equal(R.decorAt(r, B1).img, "/room/x2a/f-sofa.webp");
+  R.turnNext("t1", "B2"); r = R.getRoom("t1"); assert.equal(R.decorAt(r, B2).flip, false, "오른쪽 안쪽 = 그대로(그림이 왼쪽을 봄)");
+  R.turnNext("t1", "B1"); assert.equal(R.turnOf(R.getRoom("t1"), "B1"), "out"); R.turnNext("t1", "B1"); assert.equal(R.turnOf(R.getRoom("t1"), "B1"), "");
+  R.turnNext("t1", "B1"); R.setRoom("t1", { place: { ...R.getRoom("t1").place, B1: "d-house" } }); assert.equal(R.turnOf(R.getRoom("t1"), "B1"), "", "물건 바뀌면 정면");
+  assert.equal(R.canTurn("f-plant"), false); }
+localStorage.removeItem("dogcare-operator-v1");
 delete globalThis.Capacitor; globalThis.Date = RealDate;
 console.log("room ok");

@@ -292,6 +292,22 @@ export const ground2 = () => operator();
 // 그 깊이만큼 벽 속에 박힌 셈 → 뒤 줄(B)에선 그림 높이 × deep만큼 내려서 뒤쪽 밑면이 벽선에 닿게. 정면 그림(옷장·집·책장)은 0
 const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12 };
 export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; if (!ground2()) return d; const n = FLOOR2[id], deep = DEEP[id] || 0; return n ? { ...d, ...n, deep, img: `/room/x2/${id}.webp` } : deep ? { ...d, deep } : d; };
+// 12/9 사용자 "사선·정면 둘 다 고를 수 있게, 섞이면 예쁨": 기본은 정면, [돌려 놓기]로 사선(안쪽 보기 · 바깥 보기).
+// 사선 그림은 모두 왼쪽을 보게 그려져 있어 좌우로 뒤집어 씀 — 왼쪽 자리에서 '안쪽'(강아지 쪽) = 뒤집기. room.turn = { 자리: "물건:in|out" }(물건이 바뀌면 무시)
+export const ANGLED = { "f-sofa": { ar: 0.706, deep: 0.22 }, "j-sled": { ar: 0.603, deep: 0.22 }, "d-bowls": { ar: 0.573 }, "d-house": { ar: 0.917, deep: 0 } };
+export const canTurn = (id) => ground2() && Boolean(ANGLED[id]);
+export const turnOf = (room, slotId) => { const [id, t] = (room?.turn?.[slotId] || "").split(":"); return id && id === room?.place?.[slotId] ? t : ""; };
+export function decorAt(room, slot) {
+  const id = room?.place?.[slot.id], d = decorOf(id), t = turnOf(room, slot.id), a = t && canTurn(id) && ANGLED[id];
+  return d && a ? { ...d, ar: a.ar, deep: a.deep, img: `/room/x2a/${id}.webp`, flip: (t === "in") === (slot.side < 0) } : d;
+}
+// 정면 → 안쪽 보기 → 바깥 보기 → 정면
+export function turnNext(dogId, slotId) {
+  const r = getRoom(dogId), id = r.place?.[slotId];
+  if (!canTurn(id)) return r;
+  const next = { "": "in", in: "out", out: "" }[turnOf(r, slotId)];
+  return save(dogId, { ...r, turn: { ...(r.turn || {}), [slotId]: next ? `${id}:${next}` : "" } });
+}
 // 상자·목록에 보일 이름·그림(소품·옷·벽·러그 어느 것이든). 벽은 작은 그림(thumb)
 export const thingOf = (id) => { const x = itemOf(id) || decorOf(id) || SEASON_CLOTHES.find((c) => c.id === id) || WALLS.find((w) => w.id === id) || RUGS.find((w) => w.id === id); return x ? { ...x, img: x.thumb || x.img } : null; };
 // 12/4 밤 사용자 "추천대로, 내 계정엔 적용": 운영자 폰 먼저 → 1월 1.0.4에 SLOTS_OPEN = true(모두)
