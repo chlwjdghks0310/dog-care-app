@@ -17,6 +17,7 @@ const FEATURE = { ask: "비서 빠른 답", ask_detail: "비서 자세히", chat
 const ACT = { check: "하루 체크", task: "100일 과제", record: "기록 저장", vet: "병원용 기록", month: "한 달 리포트", report: "이번 주 리포트", week: "이번 주", guide: "월령별 가이드", puppy: "퍼피 100일", feeding: "사료 계산기", budget: "가계부", health: "건강 체크", weight: "체중", gallery: "갤러리", plus: "플러스 화면", character: "캐릭터 화면", room: "방 상자 열기", room_edit: "방 꾸미기 창", room_done: "크리스마스 방 완성", outfit: "우리 아이 산타 옷 요청" };
 const md = (d) => String(d).slice(5, 10).replace("-", "/");
 const pct = (v, all) => (v == null ? "—" : `${n(v)}${n(all) ? ` (${Math.round((n(v) / n(all)) * 100)}%)` : ""}`);
+const daysAgo = (d) => Math.round((Date.parse(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) - Date.parse(d)) / 86400e3); // 오늘(한국) − d, 둘째 주가 아직 안 끝난 날은 "—"
 const ratio = (a, b) => (n(b) ? `${Math.round((n(a) / n(b)) * 100)}%` : "—");
 const krw = (v) => `₩${Math.round(n(v)).toLocaleString()}`;
 const usd = (v) => `$${n(v).toFixed(2)}`;
@@ -459,7 +460,7 @@ function Funnel() {
         <Note>기기가 각각 100대는 넘어야 10%p 넘는 차이를 믿을 만해요. 그 전엔 방향만 보세요. 출시(12/2)·홍보 날짜가 겹쳐 들어온 사람 자체가 달라질 수 있어요.</Note>
       </Card>
       <Card title="처음 연 날별 흐름">
-        <Table cols={[["처음 연 날", (r) => md(r.d0)], ["기기", (r) => n(r.users)], ["이름 화면", (r) => n(r.setup) || ""], ["등록", (r) => pct(r.dog, r.users)], ["AI", (r) => n(r.ai0) || ""], ["체크", (r) => n(r.check0) || ""], ["방(7일)", (r) => n(r.room7) || ""], ["다음 날", (r) => n(r.d1) || ""], ["7일 안", (r) => n(r.d7) || ""]]} rows={rows.slice(0, 30)} />
+        <Table cols={[["처음 연 날", (r) => md(r.d0)], ["기기", (r) => n(r.users)], ["이름 화면", (r) => n(r.setup) || ""], ["등록", (r) => pct(r.dog, r.users)], ["AI", (r) => n(r.ai0) || ""], ["체크", (r) => n(r.check0) || ""], ["방(7일)", (r) => n(r.room7) || ""], ["다음 날", (r) => n(r.d1) || ""], ["7일 안", (r) => n(r.d7) || ""], ["첫날 기록", (r) => pct(r.rec0, r.users)], ["8~14일 기록", (r) => (daysAgo(r.d0) < 14 ? "—" : pct(r.rec2w, r.users))]]} rows={rows.slice(0, 30)} />
       </Card>
     </>
   );
