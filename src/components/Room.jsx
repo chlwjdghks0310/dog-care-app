@@ -74,7 +74,7 @@ export function placeSlot(slot, item, g) {
     let h = item.h * g.dogH, w = h / item.ar;
     const maxW = g.W * (slot.size === "big" ? 0.3 : 0.17); if (w > maxW) { w = maxW; h = w * item.ar; }
     let bottomY = g.railY - slot.up * g.dogH;
-    const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { h = Math.max(maxH, 10); w = h / item.ar; }
+    const maxH = bottomY - g.ceil - g.dogH * 0.12; if (h > maxH) { if (maxH < h * 0.6) return null; h = maxH; w = h / item.ar; } // 너무 작아지면 숨김(12/9: 10px짜리 그림 + 못만 벽에 떠 있었음)
     const cx = half + slot.side * slot.x * half;
     let left = clampX(cx - w / 2, w, g.W);
     // 말풍선이 벽 위를 덮으면: 먼저 바깥쪽으로 비키고 → 안 되면 말풍선 아래로 → 그래도 안 되면 숨김(SE)
