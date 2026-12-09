@@ -285,7 +285,7 @@ export const DECOR = [
 ];
 // 12/9 바닥 소품 다시 그리기(하나씩 시행착오, 점검/방꾸미기-시안/바닥소품/) — 운영자 폰에만 먼저: 같은 방 카메라로 다시 그린 그림(public/room/x2) + 바닥 그늘 3겹(Room.jsx)
 // ar = 새 그림 세로/가로, legs = 다리 있는 소품(타원 대신 소품 모양 그림자)
-export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.919 }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
+export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.919 }, "f-bookshelf": { ar: 1.634 }, "d-closet": { ar: 1.034, legs: true }, "d-potty": { ar: 0.622 }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
   "f-sofa": { ar: 0.534, h: 0.95, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.37, h: 0.3, legs: true } };
 export const ground2 = () => operator();
 // 12/9 사용자 "뒤 자리에 계단·소파·썰매는 떠 있는 느낌(옷장·집은 괜찮음)": 위에서 본 그림은 윗면(깊이)이 보이는데 밑면을 벽선에 맞추면
@@ -294,7 +294,7 @@ const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2,
 export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; if (!ground2()) return d; const n = FLOOR2[id], deep = DEEP[id] || 0; return n ? { ...d, ...n, deep, img: `/room/x2/${id}.webp` } : deep ? { ...d, deep } : d; };
 // 12/9 사용자 "사선·정면 둘 다 고를 수 있게, 섞이면 예쁨": 기본은 정면, [돌려 놓기]로 사선(안쪽 보기 · 바깥 보기).
 // 사선 그림은 모두 왼쪽을 보게 그려져 있어 좌우로 뒤집어 씀 — 왼쪽 자리에서 '안쪽'(강아지 쪽) = 뒤집기. room.turn = { 자리: "물건:in|out" }(물건이 바뀌면 무시)
-export const ANGLED = { "f-sofa": { ar: 0.706, deep: 0.22 }, "j-sled": { ar: 0.603, deep: 0.22 }, "d-bowls": { ar: 0.573 }, "d-house": { ar: 0.917, deep: 0 } };
+export const ANGLED = { "f-sofa": { ar: 0.706, deep: 0.22 }, "j-sled": { ar: 0.603, deep: 0.22 }, "d-bowls": { ar: 0.573 }, "d-house": { ar: 0.917, deep: 0 }, "f-bookshelf": { ar: 1.632 }, "d-closet": { ar: 1.03 }, "d-potty": { ar: 0.502 } };
 export const canTurn = (id) => ground2() && Boolean(ANGLED[id]);
 export const turnOf = (room, slotId) => { const [id, t] = (room?.turn?.[slotId] || "").split(":"); return id && id === room?.place?.[slotId] ? t : ""; };
 export function decorAt(room, slot) {
