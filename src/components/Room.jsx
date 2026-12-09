@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
@@ -403,4 +403,54 @@ function DressButton({ dogId }) {
     finally { setBusy(false); bump((n) => n + 1); }
   };
   return <button type="button" className="btn-primary" style={{ width: "100%" }} disabled={busy} onClick={go}>{busy ? "보내는 중…" : "우리 아이 캐릭터에 입히기 · 10분쯤"}</button>;
+}
+
+// 겨울 집 알림(12/9): 비서 말풍선 → [꾸며 볼래] → 미리보기(한복 두 벌 중 고르기 · 안 입기) → [이대로 할게](되돌리기)
+export function WinterAsk({ dog, onOpen, onLater }) {
+  return (
+    <span className="summary award-notice">
+      <span className="summary-open">새해 선물 왔어! 겨울 집으로 꾸며 볼래?</span>
+      <span className="an-card">
+        <img src="/room/x/wt-w2-cream.webp" alt="" />
+        <span><b>겨울 집 선물</b><small>크림 판넬 벽 · 니트 러그 · 한복 두 벌</small></span>
+      </span>
+      <span className="an-actions">
+        <button type="button" className="btn-primary" onClick={onOpen}>꾸며 볼래</button>
+        <button type="button" className="btn-ghost" onClick={() => (markWinterAsked(dog.id, "later"), onLater())}>나중에</button>
+      </span>
+    </span>
+  );
+}
+export function WinterSheet({ dog, custom, onClose }) {
+  const room = useRoom(dog.id);
+  const [wear, setWear] = useState(SEASON_CLOTHES[0].id);
+  const look = { ...room, ...WINTER_SET, outfit: wear || room.outfit }; // "" = 입던 옷 그대로
+  const apply = () => {
+    const before = { wall: room.wall, rug: room.rug, outfit: room.outfit };
+    setRoom(dog.id, { ...WINTER_SET, outfit: wear || room.outfit });
+    markWinterAsked(dog.id, "yes"); trackAct("winter_on"); hapticSuccess();
+    toast("겨울 집으로 꾸몄어요", { action: "되돌리기", onAction: () => setRoom(dog.id, before) });
+    onClose();
+  };
+  const close = () => (markWinterAsked(dog.id, "later"), onClose());
+  return createPortal(
+    <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="es-sheet rm-sheet" role="dialog" aria-label="겨울 집 미리보기">
+        <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={close}>✕</button><div className="es-title">겨울 집 미리보기</div><span style={{ width: 36 }} /></div>
+        <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
+          <div className="rm-preview big"><RoomScene room={look} small><img className="rm-preview-dog" src={dressedPoster(look, custom)} alt="" /></RoomScene></div>
+          <span className="subtle" style={{ textAlign: "center" }}>소품은 그대로, 벽·러그만 바뀌어요. 꾸미기에서 언제든 바꿀 수 있어요.</span>
+          <div className="rm-grid">
+            {[...SEASON_CLOTHES, { id: "", name: "옷은 그대로" }].map((c) => (
+              <button key={c.id || "none"} type="button" className={`rm-tile${wear === c.id ? " on" : ""}`} aria-pressed={wear === c.id} onClick={() => setWear(c.id)}>
+                {c.img ? <img src={c.img} alt="" /> : <span className="rm-sw rm-none" />}{c.name}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={apply}>이대로 할게</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }

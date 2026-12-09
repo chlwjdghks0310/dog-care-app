@@ -58,7 +58,7 @@ export const SEASON_CLOTHES = [
   { id: "hanbok-boy", name: "한복 (조끼)" },
 ].map((c) => ({ ...c, slot: "clothes", season: "winter", img: `/room/outfits/${c.id}.webp` }));
 export const SANTA = { id: "santa", name: "산타 옷", img: "/room/pom-santa.webp" };
-export const itemOf = (id) => ITEMS.find((i) => i.id === id) || CLOTHES.find((c) => c.id === id) || (id === "santa" ? SANTA : null);
+export const itemOf = (id) => ITEMS.find((i) => i.id === id) || CLOTHES.find((c) => c.id === id) || SEASON_CLOTHES.find((c) => c.id === id) || (id === "santa" ? SANTA : null);
 export const isClothes = (id) => CLOTHES.some((c) => c.id === id) || SEASON_CLOTHES.some((c) => c.id === id);
 // 기본 캐릭터가 옷을 입은 영상(우리 아이 캐릭터와 같은 위·아래 쌓기 방식)
 export const outfitVideo = (id) => (id === "santa"
@@ -144,6 +144,11 @@ function save(dogId, room) {
   return room;
 }
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
+// 겨울 집 알림(12/9 사용자: 방은 저절로 안 바꾸고 알려 주고 고르게 — 새로 온 사람도 첫 체크 뒤 바로). 강아지마다 한 번, [나중에]면 다시 안 물음
+const WINTER_ASK = "dogcare-winter-ask-v1";
+export const WINTER_SET = { wall: "w2-cream", rug: "knit" };
+export const winterAskPending = (dogId) => { if (!winterOn()) return false; const r = getRoom(dogId); return !r.hidden && !WALLS.find((w) => w.id === r.wall)?.season && !readJSON(WINTER_ASK, {})[dogId]; };
+export const markWinterAsked = (dogId, v) => writeJSON(WINTER_ASK, { ...readJSON(WINTER_ASK, {}), [dogId]: v });
 
 // 방 화면(12/4 말풍선 1안): 운영자 폰에 먼저, 사용자 확인 뒤 true로 바꿔 모두에게
 export const SCENE_OPEN = true; // 12/4 밤 사용자: "지금이 원하는 느낌" → 1.0.3(빌드 18)·웹 모두에게

@@ -19,8 +19,8 @@ import { getRecords, deleteRecord } from "../services/records";
 import { isEmergency, findInfo, looksLikeQuestion } from "../services/infoSearch";
 import { EMERGENCY } from "../data/emergency";
 import DogAvatarVideo from "../components/DogAvatarVideo";
-import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed } from "../components/Room";
-import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn } from "../services/room";
+import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed, WinterAsk, WinterSheet } from "../components/Room";
+import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn, winterAskPending } from "../services/room";
 import ThinkingBubble from "../components/ThinkingBubble";
 import SpeechBubble, { SceneBubble } from "../components/SpeechBubble";
 import { rememberChat, recentTalk } from "../services/chatMemory";
@@ -436,6 +436,10 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
             <SpeechBubble key="notify">
               <NotifyAsk dog={dog} onDone={() => refresh((n) => n + 1)} />
             </SpeechBubble>
+          ) : roomVisible(dog.id) && winterAskPending(dog.id) && getDay(dog.id, todayKey()) ? (
+            <SpeechBubble key="winter">
+              <WinterAsk dog={dog} onOpen={() => setRoomSheet("winter")} onLater={() => refresh((n) => n + 1)} />
+            </SpeechBubble>
           ) : getFirstSteps(dog.id).show ? (
             <SpeechBubble key="first">
               <FirstSteps
@@ -516,6 +520,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
 
       {roomSheet === "box" && <BoxSheet dog={dog} onClose={() => setRoomSheet("")} onPlaced={placed} />}
       {roomSheet === "edit" && <DecorateSheet dog={dog} custom={customAvatar} onClose={() => setRoomSheet("")} onDone={() => setRoomSheet("done")} />}
+      {roomSheet === "winter" && <WinterSheet dog={dog} custom={customAvatar} onClose={() => (setRoomSheet(""), refresh((n) => n + 1))} />}
       {roomSheet === "done" && <RoomDoneSheet dog={dog} custom={customAvatar} onClose={() => setRoomSheet("")} />}
       {stampMoment && <StampMoment dogId={dog.id} onDone={() => { setStampMoment(false); if (!pickCelebration() && badgeEarnedToday(dog.id)) askReviewSoon(); }} />}
       {celebration?.kind === "milestone" && <MilestoneScreen dog={dog} days={celebration.days} custom={customAvatar} onClose={closeCelebration} onOpenAwards={onOpenAwards} />}
