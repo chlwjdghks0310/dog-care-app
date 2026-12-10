@@ -123,7 +123,7 @@ function useBox() {
   return [ref, box];
 }
 
-export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick, onPick, tools }) {
+export function RoomScene({ room, fresh, children, small, full, stage, hop, edit, pick, onPick, tools, hold }) {
   const s = sceneOf(room);
   const [ref, box] = useBox();
   const g = box && box.W ? sceneGeo(box, stage, s.rail, Boolean(room.place)) : null;
@@ -171,12 +171,15 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
     if (!pl) return null;
     const top = pl.top ?? g.H - pl.bottom - pl.width * (item || ghost[row]).ar;
     const st = { left: pl.left, width: pl.width, top, height: pl.width * (item || ghost[row]).ar, zIndex: 20 };
+    // 12/10 물건 먼저 고르기: 들어갈 수 있는 자리만 빛나고(손가락 44px 이상), 나머지는 흐리게
+    const can = hold && !blocked[slot.id] && fitsSlot(decorOf(hold), slot);
+    if (can) for (const [a, b] of [["left", "width"], ["top", "height"]]) if (st[b] < 44) { st[a] -= (44 - st[b]) / 2; st[b] = 44; }
     return (
       <Fragment key={`e-${slot.id}`}>
-      <button type="button" onClick={() => onPick?.(slot.id)} aria-pressed={pick === slot.id} className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}`} style={px(st)} aria-label={slot.name}>
-        {blocked[slot.id] ? <small>가려짐</small> : !item && <b>+</b>}
+      <button type="button" onClick={() => onPick?.(slot.id)} aria-pressed={pick === slot.id} aria-disabled={hold && !can ? true : undefined} className={`rm-ed${item ? " on" : ""}${pick === slot.id ? " pick" : ""}${blocked[slot.id] ? " lock" : ""}${hold ? (can ? " can" : " dim") : ""}`} style={px(st)} aria-label={can ? `${slot.name}에 놓기` : slot.name}>
+        {blocked[slot.id] ? <small>가려짐</small> : (!item || can) && <b>{can && item ? "⇄" : "+"}</b>}
       </button>
-      {tools && pick === slot.id && item && !blocked[slot.id] && <div className="rm-tools" style={px({ left: Math.min(Math.max(st.left + st.width / 2, 74), g.W - 74), top: Math.max(4, top - 44), zIndex: 30 })}>{tools(slot)}</div>}
+      {tools && !hold && pick === slot.id && item && !blocked[slot.id] && <div className="rm-tools" style={px({ left: Math.min(Math.max(st.left + st.width / 2, 74), g.W - 74), top: Math.max(4, top - 44), zIndex: 30 })}>{tools(slot)}</div>}
       </Fragment>
     );
   };
@@ -278,6 +281,15 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const [pick, setPick] = useState("");
   const a = slotMode && ground2(); // 12/10 꾸미기 A안(자료용 2026-12-09-꾸미기-화면-조작구성.md): 운영자 먼저
   const [undo, setUndo] = useState(null); // 되돌리기 한 단계 { place, turn }
+  const [hold, setHold] = useState(""); // 12/10 물건 먼저: 고른 물건 → 위 방에서 빛나는 자리를 누름
+  const drop = (sid) => {
+    const slot = SLOTS.find((x) => x.id === sid);
+    if (!fitsSlot(decorOf(hold), slot) || blockedSlots(room.place)[sid]) { toast(`${josa(decorOf(hold).name, "은", "는")} 빛나는 자리에만 들어가요`, { ico: "house" }); return; }
+    const prev = room.place[sid];
+    setUndo({ place: setPlace(dog.id, sid, hold), turn: room.turn });
+    toast(prev && prev !== hold ? `${josa(decorOf(prev).name, "은", "는")} 보관함으로 갔어요` : `${josa(decorOf(hold).name, "을", "를")} ${slot.name}에 놓았어요`, { ico: "house" });
+    setHold(""); setPick(sid); haptic();
+  };
   const back = () => { if (!undo) return; setRoom(dog.id, undo); setUndo(null); haptic(); };
   const tools = (slot) => {
     const id = room.place[slot.id], t = turnOf(room, slot.id);
@@ -309,11 +321,13 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
         {a ? <div className="es-top rm-a-top"><button type="button" className="rm-undo" disabled={!undo} onClick={back} aria-label="한 단계 되돌리기">↶ 되돌리기</button><div className="es-title">방 꾸미기</div><button type="button" className="rm-done-btn" onClick={onClose}>완료</button></div>
           : <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button><div className="es-title">방 꾸미기</div><span style={{ width: 36 }} /></div>}
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
-          <div className={`rm-preview${slotMode ? " big" : ""}${a ? " rm-a-stick" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} onPick={(id) => { setPick(id === pick && a ? "" : id); haptic(); }} tools={a ? tools : undefined}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
-          <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{name}</button>)}</div>
+          <div className={`rm-preview${slotMode ? " big" : ""}${a ? " rm-a-stick" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} hold={a && tab === "slot" ? hold : ""} onPick={(id) => { if (a && hold) return drop(id); setPick(id === pick && a ? "" : id); haptic(); }} tools={a ? tools : undefined}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene>
+            {a && hold && tab === "slot" && <div className="rm-hold"><img src={decorOf(hold).img} alt="" /><span><b>{decorOf(hold).name}</b> 놓을 자리를 골라요</span><button type="button" onClick={() => setHold("")}>취소</button></div>}</div>
+          <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => { setTab(id); setHold(""); }}>{name}</button>)}</div>
           <div className="rm-grid">
             {tab === "slot" && a && <SlotTray dogId={dog.id} room={room} pick={pick} a onChange={setUndo} />}
-            {tab === "slot" && (!a || !pick) && <Stored dogId={dog.id} room={room} fresh={fresh} onChange={a ? setUndo : undefined} onPlaced={a ? setPick : undefined} />}
+            {tab === "slot" && a && !pick && <Collection room={room} fresh={fresh} hold={hold} onHold={(id) => { setHold(id === hold ? "" : id); haptic(); }} />}
+            {tab === "slot" && !a && <Stored dogId={dog.id} room={room} fresh={fresh} />}
             {tab === "slot" && !a && <SlotTray dogId={dog.id} room={room} pick={pick} />}
             {tab === "rug" && choose(RUGS, "rug", true)}
             {tab === "wall" && choose(WALLS, "wall", true)}
@@ -342,6 +356,21 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
     document.body,
   );
 }
+// 12/10 사용자: 자리를 안 골랐을 때 = 모은 물건 전부(안 놓은 것 먼저 → 놓은 것 ✓ → 맨 밑 못 모은 것), 누르면 빛나는 자리에 놓기
+function Collection({ room, fresh, hold, onHold }) {
+  const placed = Object.fromEntries(Object.entries(room.place || {}).map(([k, v]) => [v, SLOTS.find((x) => x.id === k)]));
+  const mine = DECOR.filter((d) => room.own.includes(d.id));
+  const ordered = [...mine.filter((d) => !placed[d.id]), ...mine.filter((d) => placed[d.id])];
+  const locked = DECOR.filter((d) => !room.own.includes(d.id) && seasonOk(d, room) && (d.cat !== "xmas" || eventOn()));
+  return <>
+    <p className="rm-span rm-hint rm-col-h"><b>모은 물건 {mine.length}</b> / {mine.length + locked.length}<small className="rm-else">물건을 누르면 놓을 자리가 빛나요 · 위 방에서 자리를 먼저 눌러도 돼요</small></p>
+    {ordered.map((d) => <button key={d.id} type="button" className={`rm-tile${hold === d.id ? " on" : ""}`} aria-pressed={hold === d.id} onClick={() => onHold(d.id)}>
+      {placed[d.id] ? <span className="rm-lk rm-ok" aria-hidden="true">✓</span> : fresh.includes(d.id) && <i className="rm-st-new rm-lk">새로</i>}
+      <img src={d.img} alt="" />{d.name}<small className="rm-else">{placed[d.id] ? placed[d.id].name : "보관함"}</small></button>)}
+    {locked.length > 0 && <p className="rm-span rm-hint rm-col-h">아직 못 모은 것 {locked.length} · 하루 체크 상자에서 나와요</p>}
+    {locked.map((d) => <div key={d.id} className="rm-tile rm-lock"><span className="rm-lk">🔒</span><img src={d.img} alt="" />{d.name}</div>)}
+  </>;
+}
 // 12/5 저녁 사용자(시안 A): 갖고 있는데 안 놓은 물건을 꾸미기 맨 위에 — 누르면 맞는 빈자리에 바로(되돌리기)
 function Stored({ dogId, room, fresh, onChange, onPlaced }) {
   const ids = storedOf(room);
@@ -368,7 +397,7 @@ function Stored({ dogId, room, fresh, onChange, onPlaced }) {
 }
 function SlotTray({ dogId, room, pick, a, onChange }) {
   const slot = SLOTS.find((x) => x.id === pick);
-  if (a && !slot) return <p className="rm-span rm-hint">위 방에서 바꿀 <b>자리</b>를 눌러요 · 빈 자리는 <b>+</b></p>;
+  if (a && !slot) return null; // 자리 안 골랐을 땐 Collection이 안내
   const filled = SLOTS.filter((x) => room.place[x.id]).length;
   if (!slot) return <p className="rm-span rm-hint">위 방에서 <b>+</b> 자리를 눌러 골라요 · {filled}/{SLOTS.length}칸</p>;
   const by = blockedSlots(room.place)[slot.id];
