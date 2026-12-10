@@ -715,7 +715,7 @@ button {
 
 /* 일정 추가 시트: 아래에서 올라오는 시트 + 접히는 카드 */
 .es-backdrop { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); z-index: 120; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; }
-.es-sheet { width: calc(100% - 20px); max-width: 520px; margin-bottom: 10px; max-height: min(92vh, calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 18px)); display: flex; flex-direction: column; background: var(--bg); border-radius: 28px; animation: es-up 0.3s cubic-bezier(.2,.8,.2,1); }
+.es-sheet { width: calc(100% - 20px); max-width: 520px; margin-bottom: 10px; max-height: min(92vh, calc(var(--vvh, 100dvh) - env(safe-area-inset-top, 0px) - 18px)); display: flex; flex-direction: column; background: var(--bg); border-radius: 28px; overflow: hidden; animation: es-up 0.3s cubic-bezier(.2,.8,.2,1); }
 @keyframes es-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .es-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; }
 .es-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); font-size: 15px; color: var(--text); }
@@ -2579,7 +2579,10 @@ input[type="time"], select { min-height: 36px; }
 .rm-hint { grid-column: 1 / -1; margin: 2px 2px 0; font-size: 15px; color: var(--soft); }
 .rm-hint b { color: var(--text); }
 /* 12/10 꾸미기 A안(운영자): 미리보기를 위에 붙여 두고, 고른 자리 위에 작은 단추, 위 줄 [↶ 되돌리기]·[완료] */
-.rm-a-stick { position: sticky; top: 0; z-index: 3; }
+.rm-a-fix { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 10px; } /* 12/10 방·탭·설명 고정, 아래 칸만 스크롤 */
+.rm-a-fix .rm-preview.big .rm-small { max-height: 38vh; }
+.rm-a-fix .rm-hold { margin-top: 0; min-height: 44px; }
+.rm-a-fix + .es-scroll { padding-top: 2px; }
 .rm-tools { position: absolute; transform: translateX(-50%); display: flex; gap: 6px; white-space: nowrap; }
 .rm-tools button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: #fffffff2; color: #3a2516; font: 700 13px/1 inherit; box-shadow: 0 2px 8px #0003; }
 .rm-a-top .rm-undo, .rm-a-top .rm-done-btn { min-height: 36px; padding: 0 14px; border-radius: 99px; font: 700 15px/1 inherit; }

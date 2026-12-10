@@ -315,17 +315,27 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const now = wearing(room);
   const wear = (id) => setRoom(dog.id, { outfit: id });
   const clothesLeft = CLOTHES.filter((c) => !room.own.includes(c.id)).length;
+  // 12/10 사용자: 꾸미기 A안은 방·탭·설명 줄을 고정하고 아래 칸만 스크롤(sticky가 튀어 보였음)
+  const top = <>
+    <div className={`rm-preview${slotMode ? " big" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} hold={a && tab === "slot" ? hold : ""} onPick={(id) => { if (a && hold) return drop(id); setPick(id === pick && a ? "" : id); haptic(); }} tools={a ? tools : undefined}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene></div>
+    <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => { setTab(id); setHold(""); }}>{name}</button>)}</div>
+  </>;
+  const pickSlot = a && tab === "slot" && SLOTS.find((x) => x.id === pick);
+  const col = collect(room);
+  const head = !a || tab !== "slot" ? null : hold
+    ? <div className="rm-hold"><img src={decorOf(hold).img} alt="" /><span><b>{decorOf(hold).name}</b> 놓을 자리를 골라요</span><button type="button" onClick={() => setHold("")}>취소</button></div>
+    : pickSlot
+    ? <p className="rm-hint rm-a-title"><b>{pickSlot.name}</b> · 지금 {room.place[pickSlot.id] ? <b>{decorOf(room.place[pickSlot.id]).name}</b> : "비어 있어요"}</p>
+    : <p className="rm-hint rm-col-h"><b>모은 물건 {col.mine.length}</b> / {col.mine.length + col.locked.length}<small className="rm-else">물건을 누르면 놓을 자리가 빛나요</small></p>;
   return createPortal(
     <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="es-sheet rm-sheet" role="dialog" aria-label="방 꾸미기">
         {a ? <div className="es-top rm-a-top"><button type="button" className="rm-undo" disabled={!undo} onClick={back} aria-label="한 단계 되돌리기">↶ 되돌리기</button><div className="es-title">방 꾸미기</div><button type="button" className="rm-done-btn" onClick={onClose}>완료</button></div>
           : <div className="es-top"><button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button><div className="es-title">방 꾸미기</div><span style={{ width: 36 }} /></div>}
+        {a && <div className="rm-a-fix">{top}{head}</div>}
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
-          <div className={`rm-preview${slotMode ? " big" : ""}${a ? " rm-a-stick" : ""}`}><RoomScene room={room} small edit={slotMode && tab === "slot"} pick={pick} hold={a && tab === "slot" ? hold : ""} onPick={(id) => { if (a && hold) return drop(id); setPick(id === pick && a ? "" : id); haptic(); }} tools={a ? tools : undefined}><img className="rm-preview-dog" src={dressedPoster(room, custom)} alt="" /></RoomScene>
-            {a && hold && tab === "slot" && <div className="rm-hold"><img src={decorOf(hold).img} alt="" /><span><b>{decorOf(hold).name}</b> 놓을 자리를 골라요</span><button type="button" onClick={() => setHold("")}>취소</button></div>}</div>
-          <div className="rm-tabs" role="tablist">{(slotMode ? SLOT_TABS : TABS).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => { setTab(id); setHold(""); }}>{name}</button>)}</div>
-          <div className="rm-grid">
-            {tab === "slot" && a && <SlotTray dogId={dog.id} room={room} pick={pick} a onChange={setUndo} />}
+          {!a && top}
+          <div className="rm-grid">            {tab === "slot" && a && <SlotTray dogId={dog.id} room={room} pick={pick} a onChange={setUndo} />}
             {tab === "slot" && a && !pick && <Collection room={room} fresh={fresh} hold={hold} onHold={(id) => { setHold(id === hold ? "" : id); haptic(); }} />}
             {tab === "slot" && !a && <Stored dogId={dog.id} room={room} fresh={fresh} />}
             {tab === "slot" && !a && <SlotTray dogId={dog.id} room={room} pick={pick} />}
@@ -357,13 +367,16 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   );
 }
 // 12/10 사용자: 자리를 안 골랐을 때 = 모은 물건 전부(안 놓은 것 먼저 → 놓은 것 ✓ → 맨 밑 못 모은 것), 누르면 빛나는 자리에 놓기
-function Collection({ room, fresh, hold, onHold }) {
+function collect(room) {
   const placed = Object.fromEntries(Object.entries(room.place || {}).map(([k, v]) => [v, SLOTS.find((x) => x.id === k)]));
   const mine = DECOR.filter((d) => room.own.includes(d.id));
   const ordered = [...mine.filter((d) => !placed[d.id]), ...mine.filter((d) => placed[d.id])];
   const locked = DECOR.filter((d) => !room.own.includes(d.id) && seasonOk(d, room) && (d.cat !== "xmas" || eventOn()));
+  return { placed, mine, ordered, locked };
+}
+function Collection({ room, fresh, hold, onHold }) {
+  const { placed, ordered, locked } = collect(room);
   return <>
-    <p className="rm-span rm-hint rm-col-h"><b>모은 물건 {mine.length}</b> / {mine.length + locked.length}<small className="rm-else">물건을 누르면 놓을 자리가 빛나요 · 위 방에서 자리를 먼저 눌러도 돼요</small></p>
     {ordered.map((d) => <button key={d.id} type="button" className={`rm-tile${hold === d.id ? " on" : ""}`} aria-pressed={hold === d.id} onClick={() => onHold(d.id)}>
       {placed[d.id] ? <span className="rm-lk rm-ok" aria-hidden="true">✓</span> : fresh.includes(d.id) && <i className="rm-st-new rm-lk">새로</i>}
       <img src={d.img} alt="" />{d.name}<small className="rm-else">{placed[d.id] ? placed[d.id].name : "보관함"}</small></button>)}
@@ -417,7 +430,7 @@ function SlotTray({ dogId, room, pick, a, onChange }) {
   const TURN_LABEL = { "": "정면", in: "안쪽 보기", out: "바깥 보기" };
   const where = (id) => SLOTS.find((x) => x.id !== slot.id && room.place[x.id] === id);
   return <>
-    {a ? <p className="rm-span rm-hint rm-a-title"><b>{slot.name}</b> · 지금 {now ? <b>{decorOf(now).name}</b> : "비어 있어요"}</p> : <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>}
+    {!a && <p className="rm-span rm-hint"><b>{slot.name}</b>에 놓을 것</p>}
     {!a && canTurn(now) && <button type="button" className="rm-span rm-turn" onClick={turn}>↻ 돌려 놓기 · 지금 <b>{TURN_LABEL[turnOf(room, slot.id)]}</b></button>}
     {list.map((d) => (room.own.includes(d.id)
       ? <button key={d.id} type="button" className={`rm-tile${now === d.id ? " on" : ""}`} aria-pressed={now === d.id} onClick={() => put(d.id)}><img src={d.img} alt="" />{d.name}{a && where(d.id) && <small className="rm-else">{where(d.id).name}에 있음</small>}</button>
