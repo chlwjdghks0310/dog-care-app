@@ -29,7 +29,7 @@ import ExpenseSheet, { FixedSheet } from "../components/ExpenseSheet";
 import { josa } from "../utils/text";
 import { HOLIDAYS } from "../data/holidays";
 
-const inputStyle = { height: 40, border: "1px solid var(--border)", borderRadius: 10, padding: "0 12px", fontSize: 16, minWidth: 0 };
+const inputStyle = { height: 40, border: "1px solid var(--border)", borderRadius: 10, padding: "0 12px", fontSize: 17, minWidth: 0 };
 
 
 // 금액 입력칸을 숫자 길이만큼만(뒤의 "원"이 숫자에 붙도록). 비어 있으면 안내 문구 크기.

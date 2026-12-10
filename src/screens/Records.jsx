@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast, toastLater } from "../services/toast";
+import { hapticSuccess } from "../services/native";
 import { deleteWeightRecord, getWeightRecords } from "../services/weightLog";
 import { syncPushAlarms } from "../services/notifications";
 import WeightChart from "../components/WeightChart";
@@ -36,6 +37,7 @@ export default function Records({ dog, startNew, startType, prefill, onBack, bac
     setCalDate((rec.at || rec.measuredAt || "").slice(0, 10) || null);
     setNotice("");
     setReaction(rec.type ? rec : { ...rec, type: "weight", data: { weightKg: rec.weightKg } }); // 체중은 체중 기록 형태로 돌아온다
+    toast("기록했어요"); hapticSuccess(); // 12/10 토스식 완료 순간: 체크 한 줄 + 진동, 강아지 반응은 아래 카드
   }
 
   function handleDelete(rec) {

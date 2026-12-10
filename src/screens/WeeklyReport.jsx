@@ -143,7 +143,7 @@ function ShareCardButton({ dog }) {
           <Ico name="heartPlain" size={18} /> 함께한 {days}일 카드 만들기
         </button>
       )}
-      <p className="faint" style={{ margin: "6px 0 0", fontSize: 12.5 }}>함께 본 날·산책·몸무게·기록 수만 들어가요. 건강 기록은 넣지 않아요.</p>
+      <p className="faint" style={{ margin: "6px 0 0", fontSize: 13 }}>함께 본 날·산책·몸무게·기록 수만 들어가요. 건강 기록은 넣지 않아요.</p>
       {msg && <p className="error-text">{msg}</p>}
     </>
   );

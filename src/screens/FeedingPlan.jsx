@@ -94,7 +94,7 @@ export default function FeedingPlan({ dog, onBack, backLabel = "← 케어로" }
         {settings.times.length === 0 && <p className="subtle">아직 설정한 급여 시각이 없어요.</p>}
         {settings.times.map((t, i) => (
           <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-            <input type="time" value={t} onChange={(e) => updateTime(i, e.target.value)} style={{ flex: 1, border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 16 }} />
+            <input type="time" value={t} onChange={(e) => updateTime(i, e.target.value)} style={{ flex: 1, border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 17 }} />
             <button className="btn-ghost" style={{ padding: "6px 10px" }} onClick={() => removeTime(i)}>
               삭제
             </button>
@@ -145,7 +145,7 @@ export default function FeedingPlan({ dog, onBack, backLabel = "← 케어로" }
           onChange={(e) => {
             saveNow({ kcalPer100g: e.target.value ? Number(e.target.value) : null });
           }}
-          style={{ width: "100%", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 16 }}
+          style={{ width: "100%", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 17 }}
         />
       </div>
 
@@ -161,7 +161,7 @@ export default function FeedingPlan({ dog, onBack, backLabel = "← 케어로" }
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
           <Spoons n={plan.tablespoonsPerMeal} size={48} />
-          <span style={{ fontFamily: "var(--font-bubble)", fontSize: 18, color: "var(--ink)" }}>= 밥숟가락 {plan.tablespoonsPerMeal}개</span>
+          <span style={{ fontFamily: "var(--font-bubble)", fontSize: 17, color: "var(--ink)" }}>= 밥숟가락 {plan.tablespoonsPerMeal}개</span>
         </div>
         {plan.usedDefaultKcal && (
           <p className="faint">사료 열량을 직접 입력하지 않아 평균치로 계산했어요. 실제 제품 급여 가이드와 비교해보세요.</p>
@@ -189,7 +189,7 @@ export default function FeedingPlan({ dog, onBack, backLabel = "← 케어로" }
           {[1, 2, 3, 6].map((kg) => (
             <button key={kg} type="button" className={`seg${Number(bagKg) === kg ? " on" : ""}`} onClick={() => setBagKg(kg)}>{kg}kg</button>
           ))}
-          <input type="number" inputMode="decimal" min="0.1" max="50" step="0.1" value={bagKg} onChange={(e) => setBagKg(e.target.value)} placeholder="직접(kg)" aria-label="봉투 무게(kg)" style={{ width: 96, border: "1px solid var(--border)", borderRadius: 10, padding: "8px 10px", fontSize: 16 }} />
+          <input type="number" inputMode="decimal" min="0.1" max="50" step="0.1" value={bagKg} onChange={(e) => setBagKg(e.target.value)} placeholder="직접(kg)" aria-label="봉투 무게(kg)" style={{ width: 96, border: "1px solid var(--border)", borderRadius: 10, padding: "8px 10px", fontSize: 17 }} />
         </div>
         <button type="button" className="btn-primary" style={{ width: "100%" }} disabled={!(Number(bagKg) >= 0.1 && Number(bagKg) <= 50)} onClick={handleOpenBag}>
           오늘 새 봉투 뜯었어요
@@ -283,7 +283,7 @@ function FoodCard({ dog, settings, onUse }) {
     <div className="card" style={{ marginBottom: 14 }}>
       <div className="h2">먹이는 사료</div>
       <div style={{ display: "flex", gap: 8 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="예: 로얄캐닌 미니 인도어 어덜트" maxLength={80} aria-label="사료 이름" style={{ flex: 1, minWidth: 0, border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 16 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="예: 로얄캐닌 미니 인도어 어덜트" maxLength={80} aria-label="사료 이름" style={{ flex: 1, minWidth: 0, border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", fontSize: 17 }} />
         <button type="button" className="btn-primary" style={{ width: "auto", padding: "0 14px", whiteSpace: "nowrap" }} disabled={Boolean(busy) || !name.trim()} onClick={() => search()}>
           {busy === true ? "찾는 중…" : "정보 찾기"}
         </button>

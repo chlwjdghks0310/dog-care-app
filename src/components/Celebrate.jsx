@@ -39,7 +39,7 @@ export function StampMoment({ dogId, onDone }) {
   const [cells] = useState(() => weekCells(dogId, today));
   const s = streakOf(dogId, today);
   const close = () => { setOut(true); setTimeout(() => done.current(), 360); };
-  useEffect(() => { const h = setTimeout(() => haptic("Light"), 560); const t = setTimeout(close, 2600); return () => (clearTimeout(t), clearTimeout(h)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = setTimeout(() => haptic("Light"), 560); const t = setTimeout(close, 1800); return () => (clearTimeout(t), clearTimeout(h)); }, []); // eslint-disable-line react-hooks/exhaustive-deps · 12/10 토스식 1초대로(2.6초 → 1.8초)
   return createPortal(
     <div className={`stamp-moment${out ? " out" : ""}`} onClick={close} role="status" aria-live="polite">
       <div className="sm-box">

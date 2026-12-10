@@ -52,13 +52,13 @@ function download(rows) {
 const Tile = ({ label, value, sub, tone }) => (
   <div style={{ background: tone === "warn" ? "var(--warm-bg)" : tone === "plain" ? "var(--surface)" : "var(--accent-soft)", border: tone === "plain" ? "1px solid var(--border)" : "none", borderRadius: 12, padding: "10px 12px", minWidth: 0 }}>
     <div className="faint" style={{ fontSize: 12 }}>{label}</div>
-    <div style={{ fontSize: String(value).length > 8 ? 19 : 22, fontWeight: 800, lineHeight: 1.25, color: tone === "warn" ? "var(--warm)" : undefined, overflowWrap: "anywhere" }}>{typeof value === "number" ? value.toLocaleString() : value}</div>
-    {sub && <div className="faint" style={{ fontSize: 11.5 }}>{sub}</div>}
+    <div style={{ fontSize: String(value).length > 8 ? 19 : 22, fontWeight: 700, lineHeight: 1.25, color: tone === "warn" ? "var(--warm)" : undefined, overflowWrap: "anywhere" }}>{typeof value === "number" ? value.toLocaleString() : value}</div>
+    {sub && <div className="faint" style={{ fontSize: 12 }}>{sub}</div>}
   </div>
 );
 // 좁은 폰에선 세 칸이 비좁아 두 칸으로 접힌다(auto-fit)
 const Grid = ({ cols = 2, children }) => <div style={{ display: "grid", gridTemplateColumns: cols === 3 ? "repeat(auto-fit, minmax(150px, 1fr))" : `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>{children}</div>;
-const Note = ({ children }) => <p className="faint" style={{ margin: "6px 0 0", fontSize: 11.5, lineHeight: 1.5 }}>{children}</p>;
+const Note = ({ children }) => <p className="faint" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.5 }}>{children}</p>;
 
 // 목표 대비 타일: 목표 넘으면 초록, 못 미치면 주황, 기간이 안 지났으면 회색
 function Goal({ label, r, goal, note }) {
@@ -67,8 +67,8 @@ function Goal({ label, r, goal, note }) {
   return (
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px" }}>
       <div className="faint" style={{ fontSize: 12 }}>{label}</div>
-      <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.2, color }}>{r.pct == null ? "—" : `${r.pct}%`}</div>
-      <div className="faint" style={{ fontSize: 11.5 }}>목표 {goal}% · {r.base ? `${r.base}기기 기준` : "아직 기간이 안 지남"}{note ? ` · ${note}` : ""}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color }}>{r.pct == null ? "—" : `${r.pct}%`}</div>
+      <div className="faint" style={{ fontSize: 12 }}>목표 {goal}% · {r.base ? `${r.base}기기 기준` : "아직 기간이 안 지남"}{note ? ` · ${note}` : ""}</div>
     </div>
   );
 }
@@ -101,7 +101,7 @@ function HBars({ rows, max }) {
   return (
     <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
       {rows.map((r) => (
-        <div key={r.label} style={{ display: "grid", gridTemplateColumns: "minmax(96px, 34%) 1fr auto", gap: 8, alignItems: "center", fontSize: 12.5 }}>
+        <div key={r.label} style={{ display: "grid", gridTemplateColumns: "minmax(96px, 34%) 1fr auto", gap: 8, alignItems: "center", fontSize: 13 }}>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
           <div style={{ height: 10, background: "var(--surface-2, var(--border))", borderRadius: 5, overflow: "hidden" }}><div style={{ width: `${Math.max(2, (n(r.v) / top) * 100)}%`, height: "100%", background: r.tone === "warn" ? "var(--warm)" : "var(--accent)", borderRadius: 5 }} /></div>
           <span style={{ whiteSpace: "nowrap", textAlign: "right" }}><b>{r.text}</b>{r.sub && <span className="faint"> {r.sub}</span>}</span>
@@ -114,7 +114,7 @@ function HBars({ rows, max }) {
 function Table({ cols, rows }) {
   return (
     <div style={{ overflowX: "auto", marginTop: 6 }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, whiteSpace: "nowrap" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, whiteSpace: "nowrap" }}>
         <thead><tr>{cols.map(([label], i) => <th key={label} style={{ textAlign: i ? "right" : "left", padding: "6px 6px", borderBottom: "1px solid var(--border)", fontWeight: 600 }}>{label}</th>)}</tr></thead>
         <tbody>{rows.map((r, j) => <tr key={j}>{cols.map(([label, get], i) => <td key={label} style={{ textAlign: i ? "right" : "left", padding: "6px 6px", borderBottom: "1px solid var(--border)" }}>{get(r)}</td>)}</tr>)}</tbody>
       </table>
@@ -125,7 +125,7 @@ function Table({ cols, rows }) {
 const SECTIONS = [["glance", "한눈에"], ["people", "사용자"], ["use", "뭘 쓰나"], ["money", "돈"], ["plus", "플러스"], ["char", "캐릭터"], ["inbox", "의견·오류"]];
 const Section = ({ id, title, sub, children }) => (
   <section id={`st-${id}`} style={{ scrollMarginTop: 96, marginTop: 18 }}>
-    <div className="h2" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>{title}{sub && <span className="faint" style={{ fontWeight: 400, fontSize: 12.5 }}>{sub}</span>}</div>
+    <div className="h2" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>{title}{sub && <span className="faint" style={{ fontWeight: 400, fontSize: 13 }}>{sub}</span>}</div>
     {children}
   </section>
 );
@@ -350,7 +350,7 @@ export default function StatsDashboard({ onClose }) {
             <BetaInbox />
           </Section>
 
-          <Card title="읽는 법" style={{ fontSize: 12.5 }}>
+          <Card title="읽는 법" style={{ fontSize: 13 }}>
             <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
               <li><b>기기</b> = 사람이 아니라 브라우저 저장소 하나. 같은 사람의 아이폰 앱·사파리·맥은 각각 1기기(웹에서 앱스토어 앱으로 옮기면 새 기기로 한 번 더 세요). 하루에 몇 번 열어도 1.</li>
               <li><b>돈</b>은 서버가 AI 응답마다 적은 토큰 × 단가(server/prices.js, 11/26 공식 가격표 기준)와 캐릭터 작업의 생성비. Anthropic·Google·Runway 청구서와 몇 % 차이는 날 수 있어요.</li>
@@ -361,7 +361,7 @@ export default function StatsDashboard({ onClose }) {
           </Card>
 
           <button type="button" className="btn-primary" style={{ width: "100%", marginTop: 12 }} onClick={() => download(all)}>최근 30일 표 파일로 받기 (CSV · 엑셀)</button>
-          <p className="faint" style={{ fontSize: 11.5, textAlign: "center" }}>통계는 11/2부터, 돈·화면별 사용은 11/20부터 쌓여요.</p>
+          <p className="faint" style={{ fontSize: 12, textAlign: "center" }}>통계는 11/2부터, 돈·화면별 사용은 11/20부터 쌓여요.</p>
         </>
       )}
     </div>,
@@ -507,7 +507,7 @@ function CharacterOps() {
     <Card title="운영">
       {!data ? <p className="subtle" style={{ margin: 0 }}>불러오는 중…</p> : data.error ? <p className="subtle" style={{ margin: 0 }}>아직 표가 없어요 — supabase/character.sql을 실행해 주세요. ({data.error})</p> : (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, fontSize: 13.5 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, fontSize: 13 }}>
             <div><div className="faint">오늘 생성비</div><b>${Number(data.today_cost).toFixed(2)}</b></div>
             <div><div className="faint">출시 알림 대기</div><b>{data.waitlist}명</b></div>
             <div><div className="faint">남은 초대 코드</div><b>{data.invites_left}개</b></div>
@@ -538,17 +538,17 @@ function BetaInbox() {
           {data.feedback.length === 0 && <p className="subtle" style={{ margin: "0 0 10px" }}>아직 없어요.</p>}
           {data.feedback.map((f) => (
             <div key={f.id} style={{ borderTop: "1px solid var(--border)", padding: "8px 0" }}>
-              <div style={{ fontSize: 13.5 }}><b>{KIND[f.kind] || f.kind}</b> · <span className="faint">{when(f.created_at)} · {f.ver} · {f.path}</span></div>
+              <div style={{ fontSize: 13 }}><b>{KIND[f.kind] || f.kind}</b> · <span className="faint">{when(f.created_at)} · {f.ver} · {f.path}</span></div>
               <div style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>{f.text}</div>
               {f.shot && (open === f.id ? <img src={f.shot} alt="" style={{ width: "100%", borderRadius: 8 }} onClick={() => setOpen(null)} /> : <button type="button" className="link-btn" onClick={() => setOpen(f.id)}>스크린샷 보기</button>)}
-              <div className="faint" style={{ fontSize: 11.5 }}>{f.ua}</div>
+              <div className="faint" style={{ fontSize: 12 }}>{f.ua}</div>
             </div>
           ))}
           <div className="faint" style={{ margin: "12px 0 6px" }}>오류 {data.errors.reduce((a, e) => a + n(e.n), 0)}건 · 종류 {data.errors.length}</div>
           {data.errors.map((e) => (
-            <details key={e.msg} style={{ borderTop: "1px solid var(--border)", padding: "6px 0", fontSize: 13.5 }}>
+            <details key={e.msg} style={{ borderTop: "1px solid var(--border)", padding: "6px 0", fontSize: 13 }}>
               <summary><b>{n(e.n)}번</b> · {n(e.people)}명 · {when(e.last)} · {e.ver} — {e.msg}</summary>
-              <pre style={{ whiteSpace: "pre-wrap", fontSize: 11.5, margin: "6px 0 0" }}>{`${e.path}\n${e.stack || ""}`}</pre>
+              <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: "6px 0 0" }}>{`${e.path}\n${e.stack || ""}`}</pre>
             </details>
           ))}
         </>

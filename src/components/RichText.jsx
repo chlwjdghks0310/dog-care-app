@@ -4,7 +4,7 @@ export function renderEmphasized(text) {
   return text.split(/(\*\*.+?\*\*|\*[^*\n]+?\*)/g).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={i} style={{ color: "var(--accent-strong)", fontWeight: 800 }}>
+        <strong key={i} style={{ color: "var(--accent-strong)", fontWeight: 700 }}>
           {part.slice(2, -2)}
         </strong>
       );

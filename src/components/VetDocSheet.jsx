@@ -90,7 +90,7 @@ export default function VetDocSheet({ dog, onClose, onUse }) {
                   <b>보내기 전에 가려 주세요</b> · 영수증에 보호자 이름·전화번호·카드번호가 보이면 사진의 <b>[가리기]</b>를 눌러 칠해 주세요. 사진은 AI(Anthropic)로 보내 정리에만 쓰고 저장하지 않아요.
                 </div>
               )}
-              <p className="faint" style={{ fontSize: 12.5, margin: "6px 0 10px" }}>영수증·진료비 내역·처방전·약봉투 모두 돼요. 하루 3번까지.</p>
+              <p className="faint" style={{ fontSize: 13, margin: "6px 0 10px" }}>영수증·진료비 내역·처방전·약봉투 모두 돼요. 하루 3번까지.</p>
               {error && <p className="error-text">{error}</p>}
               <button type="button" className="btn-primary" disabled={busy || (!files.length && !said.trim())} onClick={run}>{busy ? "정리하는 중…" : "정리하기"}</button>
               {/* AI 없이도: 같은 칸을 직접 채우는 진료 기록으로(AI 동의 안 함·흐린 사진·인터넷 끊김) */}
@@ -116,7 +116,7 @@ export default function VetDocSheet({ dog, onClose, onUse }) {
               )}
               {dog && findSameVisit(getRecords(dog.id), doc) && <p className="dc-warn"><b>이미 정리한 영수증 같아요</b> · {doc.visit_date} 진료 기록이 벌써 있어요. 같은 영수증이면 [진료 기록으로 열기] 대신 닫아 주세요.</p>}
               {mismatch && <p className="dc-warn"><b>합계가 안 맞아요</b> · 항목 합 {won(sum)}, 영수증 합계 {won(doc.total)}. 빠진 항목이 있는지 사진을 확인해 주세요.</p>}
-              {doc.prescription && <p className="faint" style={{ fontSize: 12.5 }}>약은 적힌 그대로 옮겼어요. 매일 먹일 약은 약 관리에 등록하면 알림이 와요.</p>}
+              {doc.prescription && <p className="faint" style={{ fontSize: 13 }}>약은 적힌 그대로 옮겼어요. 매일 먹일 약은 약 관리에 등록하면 알림이 와요.</p>}
               {(doc.total > 0 || sum > 0) && (
                 <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 15, margin: "4px 0 12px" }}>
                   <input type="checkbox" checked={claim} onChange={(e) => setClaim(e.target.checked)} />
@@ -150,7 +150,7 @@ export default function VetDocSheet({ dog, onClose, onUse }) {
               {questions && (
                 <div className="vd-meds">
                   <div className="xs-label">진료 전에 적어 둔 물어볼 것</div>
-                  <p style={{ margin: "0 0 6px", whiteSpace: "pre-line", fontSize: 14 }}>{questions}</p>
+                  <p style={{ margin: "0 0 6px", whiteSpace: "pre-line", fontSize: 15 }}>{questions}</p>
                   <textarea rows={2} value={answers} onChange={(e) => setAnswers(e.target.value)} placeholder="들은 답을 한 줄씩 적어 두세요" aria-label="물어본 것에 들은 답" />
                 </div>
               )}

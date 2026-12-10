@@ -102,7 +102,7 @@ export default function Puppy100({ dog, onBack }) {
             </button>
           ))}
         </div>
-        <p className="faint" style={{ margin: "8px 0 0", fontSize: 12.5 }}>끝난 주 ✓ · 지금 주는 파란 테두리 · 다음 주도 눌러서 미리 볼 수 있어요</p>
+        <p className="faint" style={{ margin: "8px 0 0", fontSize: 13 }}>끝난 주 ✓ · 지금 주는 파란 테두리 · 다음 주도 눌러서 미리 볼 수 있어요</p>
       </section>
 
       <section className="card" style={{ marginBottom: 14 }}>
@@ -149,7 +149,7 @@ function WeekPeek({ index, status, onClose }) {
             {w.tasks.map((t, i) => (
               <li key={t.t}>
                 <span className="pp-dot" aria-hidden="true">{i + 1}</span>
-                <span><b>{t.t}</b><span className="faint" style={{ display: "block", fontSize: 12.5 }}>{t.why}</span></span>
+                <span><b>{t.t}</b><span className="faint" style={{ display: "block", fontSize: 13 }}>{t.why}</span></span>
               </li>
             ))}
           </ol>

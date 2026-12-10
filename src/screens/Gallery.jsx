@@ -180,7 +180,7 @@ function PhotoSheet({ photo, isCover, onClose, onCover, onDelete, dog }) {
                   <input type="date" value={at.slice(0, 10)} max={localNow().slice(0, 10)} onChange={(e) => e.target.value && setAt(setPhotoDate(dog.id, photo.recId, e.target.value) || at)} />
                 </label>
               ) : (
-                <p className="faint" style={{ fontSize: 12.5, margin: "0 0 10px" }}>{TYPES[photo.type]?.label} 기록에 붙은 사진이라 그 기록 날짜를 따라요. 날짜는 기록 탭에서 바꿔요.</p>
+                <p className="faint" style={{ fontSize: 13, margin: "0 0 10px" }}>{TYPES[photo.type]?.label} 기록에 붙은 사진이라 그 기록 날짜를 따라요. 날짜는 기록 탭에서 바꿔요.</p>
               )}
               <div className="post-edit">
                 <button type="button" onClick={() => setDeco(decoOf(dog.id, photo.recId, photo.idx))}><Ico name="sparkles" size={16} />꾸미기</button>

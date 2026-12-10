@@ -12,7 +12,7 @@ export default function InfoAccordionItem({ headline, detail }) {
         onClick={() => setOpen((v) => !v)}
         style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, width: "100%", background: "none", border: "none", padding: "12px 0", margin: "-12px 0", textAlign: "left", color: "var(--text)" }}
       >
-        <span style={{ fontWeight: 700, fontSize: 14 }}>{headline}</span>
+        <span style={{ fontWeight: 700, fontSize: 15 }}>{headline}</span>
         <span className="subtle" aria-hidden="true">{open ? "▲" : "▼"}</span>
       </button>
       {open && (

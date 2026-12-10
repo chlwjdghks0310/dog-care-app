@@ -197,12 +197,12 @@ export function DiffSheet({ dog, date, initial, noRec, startSaved = false, onClo
         <div className="es-scroll" style={{ padding: "4px 16px 18px" }}>
           {saved ? (
             <>
-              <div style={{ fontSize: 17, fontWeight: 800, margin: "6px 0 10px" }}>기록했어요</div>
+              <div style={{ fontSize: 17, fontWeight: 700, margin: "6px 0 10px" }}>기록했어요</div>
               {sig.red.length > 0 && <RedBox />}
               {sig.warn.map((w) => (
                 <p key={w.label} className="dc-warn"><b>{w.item.label} {w.label}</b> · {w.warn}</p>
               ))}
-              <p className="faint" style={{ fontSize: 12.5 }}>멍케어는 진단하지 않아요. 걱정되면 동물병원에 물어보세요.</p>
+              <p className="faint" style={{ fontSize: 13 }}>멍케어는 진단하지 않아요. 걱정되면 동물병원에 물어보세요.</p>
               <button type="button" className="btn-primary" onClick={onClose}>닫기</button>
             </>
           ) : (

@@ -781,7 +781,7 @@ function LinksSection() {
           <Ico name={ico} size={20} sticker={false} style={{ color: "var(--ico-line)", flex: "none" }} />{/* 11/14: 소식·자료 줄은 원래 선 아이콘(사용자) */}
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontWeight: 600 }}>{label}</span>
-            <span className="faint" style={{ display: "block", fontSize: 12.5 }}>{sub}</span>
+            <span className="faint" style={{ display: "block", fontSize: 13 }}>{sub}</span>
           </span>
           <span className="subtle">›</span>
         </a>
@@ -896,7 +896,7 @@ function ExportCard({ dog, onOpenVet }) {
           <button type="button" className="btn-ghost" onClick={runBackup}>전체 백업 파일(JSON)</button>
         )}
       </div>
-      <p className="faint" style={{ margin: "8px 0 0", fontSize: 12.5 }}>백업 파일엔 사진과 모든 강아지 기록이 들어 있어요. 믿을 수 있는 곳에만 보관해 주세요. 로그인 정보는 들어가지 않아요.</p>
+      <p className="faint" style={{ margin: "8px 0 0", fontSize: 13 }}>백업 파일엔 사진과 모든 강아지 기록이 들어 있어요. 믿을 수 있는 곳에만 보관해 주세요. 로그인 정보는 들어가지 않아요.</p>
       {msg && <p className="error-text">{msg}</p>}
     </div>
   );
@@ -919,7 +919,7 @@ function GalleryStrip({ dog, onOpen }) {
           <button type="button" className="pf-thumb-add" onClick={onOpen} aria-label="사진 넣기">＋</button>
         )}
       </div>
-      {!photos.length && <p className="faint" style={{ margin: "8px 0 0", fontSize: 12.5 }}>사진마다 그날의 메모·추억을 적어 둘 수 있어요</p>}
+      {!photos.length && <p className="faint" style={{ margin: "8px 0 0", fontSize: 13 }}>사진마다 그날의 메모·추억을 적어 둘 수 있어요</p>}
     </section>
   );
 }

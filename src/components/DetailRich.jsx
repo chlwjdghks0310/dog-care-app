@@ -84,7 +84,7 @@ export default function DetailRich({ dog, text, live, question }) {
       {!live && secs.some((s) => s.name === "기록으로 보면" || s.name === "물어볼 것") && (
         <button type="button" className="btn btn-primary dr-sheet" onClick={() => sendSheet(dog, question, text)}><Ico name="stethoscope" size={20} sticker /> 병원에 보여 줄 한 장 만들기</button>
       )}
-      {!live && <span className="faint" style={{ fontSize: 11.5 }}>진단이 아니에요. 약 이름·용량은 수의사에게 물어보세요.</span>}
+      {!live && <span className="faint" style={{ fontSize: 12 }}>진단이 아니에요. 약 이름·용량은 수의사에게 물어보세요.</span>}
     </div>
   );
 }

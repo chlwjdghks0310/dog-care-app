@@ -200,7 +200,7 @@ function JoinFamily() {
           autoComplete="off"
           spellCheck={false}
           maxLength={12}
-          style={{ flex: 1, minWidth: 0, fontSize: 16, letterSpacing: code ? "0.15em" : undefined }}
+          style={{ flex: 1, minWidth: 0, fontSize: 17, letterSpacing: code ? "0.15em" : undefined }}
         />
         <button type="button" className="btn-primary" disabled={busy || code.replace(/[^A-Z0-9]/g, "").length < 8} onClick={join} style={{ width: "auto", padding: "0 18px" }}>
           {busy ? "확인 중…" : "연결"}

@@ -175,7 +175,7 @@ function BadgeSheet({ b, onClose }) {
             </span>
           ))}
         </div>
-        <p className="faint" style={{ margin: 0, fontSize: 12.5 }}>{b.why}</p>
+        <p className="faint" style={{ margin: 0, fontSize: 13 }}>{b.why}</p>
       </div>
     </BottomSheet>
   );

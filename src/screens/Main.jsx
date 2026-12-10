@@ -677,7 +677,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
         <button
           type="submit"
           className="btn-primary"
-          style={{ width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: "50%", fontSize: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+          style={{ width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: "50%", fontSize: 17, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
           disabled={pending}
           aria-label="기록하기"
         >
@@ -944,7 +944,7 @@ function DetailAnswer({ a }) {
       {s.reasons?.length > 0 && <div className="ad-sec"><Ico name="search" size={18} sticker /><div><b>생각해 볼 이유</b><ol className="ad-reasons">{s.reasons.map((c, i) => <li key={i}>{c}</li>)}</ol></div></div>}
       {s.signs && <div className="ad-sec ad-sign"><Ico name="stethoscope" size={18} sticker /><div><b>병원에 가야 할 신호</b><p>{s.signs}</p></div></div>}
       {s.say && <div className="ad-say"><Ico name="chatHeart" size={16} sticker /><span>병원에서 이렇게 말해 보세요 — “{s.say}”</span></div>}
-      <span className="faint" style={{ fontSize: 11.5 }}>진단이 아니에요. 약 용량·횟수는 수의사에게 물어보세요.</span>
+      <span className="faint" style={{ fontSize: 12 }}>진단이 아니에요. 약 용량·횟수는 수의사에게 물어보세요.</span>
     </div>
   );
 }

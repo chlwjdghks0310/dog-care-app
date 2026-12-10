@@ -64,7 +64,7 @@ export default function Feedback({ onBack }) {
         )}
         <button type="button" className="btn-primary" disabled={!text.trim() || state === "sending"} onClick={send}>{state === "sending" ? "보내는 중…" : "보내기"}</button>
         {state === "error" && <p className="subtle" style={{ margin: "8px 0 0", color: "var(--danger, #c0392b)" }}>지금은 보낼 수 없어요. 잠시 뒤 다시 하거나 설정 → 문의하기로 보내 주세요.</p>}
-        <p className="faint" style={{ margin: "10px 0 0", fontSize: 12.5 }}>앱 버전·기기 종류·보던 화면이 같이 가요. 강아지 이름과 기록 내용은 안 가요.</p>
+        <p className="faint" style={{ margin: "10px 0 0", fontSize: 13 }}>앱 버전·기기 종류·보던 화면이 같이 가요. 강아지 이름과 기록 내용은 안 가요.</p>
       </div>
     </div>
   );

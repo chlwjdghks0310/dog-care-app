@@ -156,7 +156,7 @@ export default function HealthCheck({ dog, onBack }) {
       {result && (
         <div className="card">
           <div className="h2"><Ico name="scan" size={18} /> 참고 분석 (진단 아님)</div>
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, fontSize: 14.5, margin: 0 }}>{renderEmphasized(result)}</p>
+          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, fontSize: 15, margin: 0 }}>{renderEmphasized(result)}</p>
           <div className="leave-note" style={{ marginTop: 12 }}>
             <Ico name="note" size={15} /> {saved ? "이 설명을 배변 기록에 같이 남겼어요. 기록 탭에서 다시 볼 수 있어요." : "위에서 [기록 저장]을 누르면 이 설명도 같이 남아요."}
           </div>

@@ -172,7 +172,7 @@ function Extras({ dog, job, outputs, setSt, act, busy }) {
   const set = (k, patch) => setPrefs(setExtraPref(dog.id, k, patch));
   const add = (kind) => act(async () => { const j = await addExtra(dog.id, kind); if (reward.extrasLeft > 0) claimExtra(dog.id); setSt((s) => ({ ...s, job: j })); });
   const Seg = ({ k, field, opts, fmt = (v) => v }) => (
-    <div className="chip-wrap" style={{ margin: 0, gap: 4 }}>{opts.map((v) => <button key={v} type="button" className={`seg${prefs[k][field] === v ? " on" : ""}`} style={{ padding: "5px 0", fontSize: 12.5 }} aria-pressed={prefs[k][field] === v} onClick={() => set(k, { [field]: v })}>{fmt(v)}</button>)}</div>
+    <div className="chip-wrap" style={{ margin: 0, gap: 4 }}>{opts.map((v) => <button key={v} type="button" className={`seg${prefs[k][field] === v ? " on" : ""}`} style={{ padding: "5px 0", fontSize: 13 }} aria-pressed={prefs[k][field] === v} onClick={() => set(k, { [field]: v })}>{fmt(v)}</button>)}</div>
   );
   return (
     <div style={{ display: "grid", gap: 12, borderTop: "1px solid var(--border)", paddingTop: 12 }}>
@@ -200,7 +200,7 @@ function Extras({ dog, job, outputs, setSt, act, busy }) {
         );
       })}
       {pending && <p className="px-note">{job.step} · 끝나면 알림으로 알려 드려요</p>}
-      {job?.error && !pending && <p className="error-text" style={{ margin: 0, fontSize: 12.5 }}>{job.step}</p>}
+      {job?.error && !pending && <p className="error-text" style={{ margin: 0, fontSize: 13 }}>{job.step}</p>}
       {!canMake && n < 3 && <p className="px-note" style={{ margin: 0 }}>선물 캐릭터의 남은 동작은 준비되면 넣어 드려요.</p>}
     </div>
   );

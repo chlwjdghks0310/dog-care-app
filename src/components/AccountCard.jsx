@@ -118,7 +118,7 @@ function LoginMethods({ user }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {!sent ? (
             <>
-              <input className="es-input" type="email" inputMode="email" autoComplete="email" placeholder="연결할 이메일 주소" value={email} onChange={(e) => setEmail(e.target.value)} style={{ fontSize: 16 }} />
+              <input className="es-input" type="email" inputMode="email" autoComplete="email" placeholder="연결할 이메일 주소" value={email} onChange={(e) => setEmail(e.target.value)} style={{ fontSize: 17 }} />
               <button type="button" className="btn-ghost small" disabled={busy || !EMAIL_RE.test(email.trim())} onClick={sendCode}>
                 {busy ? "보내는 중…" : "인증 코드 받기"}
               </button>
@@ -338,7 +338,7 @@ export function EmailLogin({ onBack }) {
     <div className="login-buttons">
       {!sent ? (
         <>
-          <input className="es-input" type="email" inputMode="email" autoComplete="email" placeholder="이메일 주소" value={email} onChange={(e) => setEmail(e.target.value)} style={{ fontSize: 16 }} />
+          <input className="es-input" type="email" inputMode="email" autoComplete="email" placeholder="이메일 주소" value={email} onChange={(e) => setEmail(e.target.value)} style={{ fontSize: 17 }} />
           <button type="button" className="btn-primary" disabled={busy || !EMAIL_RE.test(email.trim())} onClick={sendCode}>
             {busy ? "보내는 중…" : "인증 코드 받기"}
           </button>

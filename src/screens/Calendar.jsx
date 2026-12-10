@@ -172,7 +172,7 @@ export default function Calendar({ dog, onRecordVisit, onOpenVet, onOpenBudget, 
           <div className="h2" style={{ margin: "0 0 6px" }}>{dog.name} 나이에 맞춘 추천</div>
           {suggest.map((x) => (
             <div key={x.key} className="sg-row">
-              <span style={{ flex: 1, minWidth: 0 }}><b>{x.title}</b><span className="faint" style={{ display: "block", fontSize: 12.5 }}>{x.when}</span></span>
+              <span style={{ flex: 1, minWidth: 0 }}><b>{x.title}</b><span className="faint" style={{ display: "block", fontSize: 13 }}>{x.when}</span></span>
               <button type="button" className="btn-ghost small" onClick={() => setSheet({ start: x.date, event: x.event })}>일정 넣기</button>
             </div>
           ))}

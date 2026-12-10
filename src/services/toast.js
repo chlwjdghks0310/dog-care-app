@@ -6,7 +6,7 @@ import { haptic } from "./native";
 export function toast(text, { ico = "check", action, onAction, ms } = {}) {
   if (typeof window === "undefined") return;
   haptic(); // 스토어 앱: 저장·삭제 확인에 짧은 진동
-  window.dispatchEvent(new CustomEvent("dogcare-toast", { detail: { text, ico, action, onAction, ms: ms || (action ? 4500 : 1800) } }));
+  window.dispatchEvent(new CustomEvent("dogcare-toast", { detail: { text, ico, action, onAction, ms: ms || (action ? 5000 : 3000) } }));
 }
 // 입력칸처럼 연달아 저장될 때: 마지막 저장 뒤 한 번만
 let debounceTimer = null;

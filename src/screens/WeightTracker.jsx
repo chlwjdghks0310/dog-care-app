@@ -195,7 +195,7 @@ export default function WeightTracker({ dog, onUpdateDog, onBack }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 24,
+              fontSize: 22,
               color: "var(--accent-strong)",
             }}
           >
@@ -225,11 +225,11 @@ export default function WeightTracker({ dog, onUpdateDog, onBack }) {
         ) : (
           <>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
-              <span style={{ fontSize: 28, fontWeight: 800 }}>{latest.weightKg}kg</span>
+              <span style={{ fontSize: 28, fontWeight: 700 }}>{latest.weightKg}kg</span>
               {changeSummary?.deltaKg != null && (
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: 600,
                     color: "var(--text-soft)", // 늘거나 줄었다는 것만으로 좋고 나쁨을 정하지 않는다
                   }}
@@ -328,7 +328,7 @@ export default function WeightTracker({ dog, onUpdateDog, onBack }) {
                 </button>
               ))}
             </div>
-            <button className="btn-ghost" style={{ padding: "4px 10px", fontSize: 12.5 }} onClick={() => setShowRecordList((v) => !v)}>
+            <button className="btn-ghost" style={{ padding: "4px 10px", fontSize: 13 }} onClick={() => setShowRecordList((v) => !v)}>
               수정
             </button>
           </div>

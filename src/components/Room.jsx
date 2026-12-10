@@ -260,7 +260,7 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
             <div className="rm-grid">{box.cands.map((_, i) => <button key={i} type="button" className="rm-tile rm-closed" onClick={open} aria-label={`상자 ${i + 1} 열기`}><span className="rm-giftbox" aria-hidden="true">🎁</span>상자 {i + 1}</button>)}</div>
           </>}
           {phase === "got" && <>
-            <div className="rm-got"><img src={imgOf(got)} alt="" /><b>{nameOf(got)}</b><span className="subtle">상자에서 나왔어요!</span></div>
+            <div className="rm-got"><img src={imgOf(got)} alt="" /><b>{josa(nameOf(got), "을", "를")} 받았어요</b><span className="subtle">오늘의 상자에서 나왔어요</span></div>
             <button type="button" className="btn-primary" onClick={() => onPlaced(got)}>{isClothes(got) ? "입혀 보기" : "방에 놓기"}</button>
           </>}
         </div>

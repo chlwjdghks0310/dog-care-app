@@ -146,7 +146,7 @@ export default function ExpenseSheet({ dog, categories, expenses, initial, onClo
               </div>
               {claim === "paid" && (
                 <div className="xs-amount">
-                  <input className="es-input" value={claimPaidText} onChange={(e) => setClaimPaidText(commas(e.target.value))} inputMode="numeric" placeholder="받은 보험금" aria-label="받은 보험금" style={{ fontSize: 16 }} />
+                  <input className="es-input" value={claimPaidText} onChange={(e) => setClaimPaidText(commas(e.target.value))} inputMode="numeric" placeholder="받은 보험금" aria-label="받은 보험금" style={{ fontSize: 17 }} />
                   <span>원</span>
                 </div>
               )}
