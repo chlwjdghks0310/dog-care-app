@@ -152,6 +152,7 @@ app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
   const s = clean(b.s) || (b.e === "first_open" && store ? (store === "ios" ? "appstore" : "playstore") : "");
   if (b.e === "page") track(`page:${["guide", "resources"].includes(b.p) ? b.p : "intro"}`, s, v, ["web"]);
   else if (b.e === "cta") track("cta_app", s, v, ["web"]);
+  else if (b.e === "store") track("cta_store", s, v, ["web"]); // 12/10 홈페이지 App Store 버튼
   else if (b.e === "download") track("guide_download", s, v, ["web"]);
   else if (b.e === "first_open") track(store ? `app_first_open_${store}` : b.i ? "app_first_open_installed" : "app_first_open", s, null, null);
   else if (b.e === "act" && ACTS.has(b.a)) track(`act:${b.a}`, "", v, [`act_${b.a}`]); // 핵심 행동(하루에 기기마다 한 번)

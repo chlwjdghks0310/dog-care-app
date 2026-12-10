@@ -37,6 +37,7 @@
     if (!a) return;
     var href = a.getAttribute("href");
     if (/^\/\?app/.test(href)) send("cta");
+    else if (/apps\.apple\.com/.test(href)) send("store"); // 12/10 App Store 버튼
     else if (/\.pdf(\?|$)/.test(href)) send("download");
   });
 })();
