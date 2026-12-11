@@ -110,7 +110,9 @@ export const FLOORS = [
   { id: "mat", name: "강아지 매트", img: "/room/x/fl-mat.webp" }, // 12/4 밤 시안: 오늘의집 강아지 매트 판매 1위
   { id: "checker", name: "체크 타일", img: "/room/x/fl-checker.webp" },
   { id: "terrazzo", name: "테라조", img: "/room/x/fl-terrazzo.webp" },
-  { id: "carpet", name: "카펫", img: "/room/x/fl-carpet.webp?v=2" }, // 12/11 다시: 굵은 털이 원근에 눌려 자갈처럼 보여서 → 고운 결 + 은은한 마름모 무늬
+  // 12/11 다시: 굵은 털이 원근에 눌려 자갈처럼 보여서 → 고운 결. 사용자 "민무늬랑 마름모 둘 다"(민무늬는 밝기 기울기 빼고 이음매 없이 다듬음)
+  { id: "carpet", name: "마름모 카펫", img: "/room/x/fl-carpet.webp?v=2" },
+  { id: "carpet-plain", name: "민무늬 카펫", img: "/room/x/fl-carpet-plain.webp" },
 ];
 export const RUGS = [
   { id: "rug", name: "크리스마스 러그", img: "/room/rug.webp", xmas: true },
