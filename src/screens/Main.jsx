@@ -951,7 +951,6 @@ function AssistantAnswer({ dog, said, sick, history, memory, active, onAsk, onAn
       {more === "loading" || !more ? <p className="faint" style={{ margin: 0 }}><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={14} /></span>아픈 동안 적은 기록을 하나씩 읽는 중이에요…</p>
         : more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p>
         : <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} question={said} />}
-      {res?.sick && !more?.error && <span className="faint asst-note">진단이 아니에요 · 걱정되면 동물병원에 물어보세요</span>}
     </div>
   );
   if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{josa(dog.name, "이가", "가")} 기록을 떠올리는 중…</p>;

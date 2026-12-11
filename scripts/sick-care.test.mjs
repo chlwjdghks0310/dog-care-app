@@ -26,7 +26,7 @@ sc.answerSick("d1", "2026-12-16", 3, "same");
 assert.equal(recs("d1").length, before, "'아직 조금'은 새 증상 기록을 만들지 않음");
 assert.equal(dc.getDay("d1", "2026-12-16").note, sc.SAME_NOTE);
 assert.equal(sc.sickAskFor("d1", "2026-12-16"), null, "답한 날은 다시 안 물음");
-assert.equal(sc.aiQuestionOf("d1", "2026-12-16"), "13일부터 토함, 설사(16일엔 조금). 오늘로 4일째야. 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.");
+assert.equal(sc.aiQuestionOf("d1", "2026-12-16"), "13일부터 이런 모습이 있었어: 토함, 설사. 16일에 어떠냐고 물었을 땐 \"아직 조금 그래\"라고 했어. 오늘로 4일째야. 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.");
 assert.equal(sc.aiAllowed("d1"), true, "첫 아픈 기간 = 비서 판단 맛보기");
 sc.markAiUsed("d1", "2026-12-16");
 assert.equal(sc.aiAllowed("d1"), false, "맛보기는 한 번");

@@ -169,8 +169,9 @@ export function aiQuestionOf(dogId, today) {
   const ep = read()[dogId]?.ep;
   if (!ep) return "";
   const n = dayOf(today) - dayOf(ep.start);
-  const said = [ep.a.d3 && `${md(ep.a.d3)}엔 ${WORD[ep.a[3]]}`, ep.a.d7 && `${md(ep.a.d7)}엔 ${WORD[ep.a[7]]}`].filter(Boolean).join(", ");
-  return `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")}${said ? `(${said})` : ""}. 오늘로 ${n + 1}일째야. 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.`;
+  const SAID = { healed: "다 나았어", same: "아직 조금 그래", worse: "더 심해졌어" }; // 보호자가 고른 말 그대로(12/11 견본: "16일엔 조금"을 '16일에 조금 토함'으로 읽었음)
+  const said = [ep.a.d3 && `${md(ep.a.d3)}에 어떠냐고 물었을 땐 "${SAID[ep.a[3]]}"라고 했어`, ep.a.d7 && `${md(ep.a.d7)}엔 "${SAID[ep.a[7]]}"라고 했어`].filter(Boolean).join(", ");
+  return `${md(ep.start)}부터 이런 모습이 있었어: ${Object.values(ep.picks).join(", ")}.${said ? ` ${said}.` : ""} 오늘로 ${n + 1}일째야.${getDay(dogId, today)?.status === "usual" && !ep.a.d3 && !ep.a.d7 ? " 오늘은 평소 같다고 체크했어." : ""} 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.`;
 }
 export const sheetQuestionOf = (ep) => `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")} — 집에서 어떻게 지켜보면 될까요?`;
 export const sheetAllowed = (dogId, ep) => { const mine = read()[dogId] || {}; return isPlus(dogId) || mine.taste === ep.start; };
