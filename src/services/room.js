@@ -291,7 +291,9 @@ export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.
   "j-blanket": { ar: 0.906 }, "j-snowman": { ar: 1.216 }, "j-yarn": { ar: 1.025 }, "j-cocoa": { ar: 0.678 }, "j-firewood": { ar: 0.991 }, "j-boots": { ar: 0.866 },
   // 12/11 남은 바닥 소품 7개(계단은 옆모습이 계단으로 안 읽혀 비스듬한 그대로, 울타리는 네모 울타리로, 조명은 휘어진 기둥이 구석 자리에서 화면 밖으로 나가 곧은 기둥으로)
   "d-stairs": { ar: 0.917 }, "d-fence": { ar: 0.644 }, "d-water": { ar: 0.781 }, "d-tent": { ar: 1.155 }, "f-lamp": { ar: 4.145, h: 1.6, out: 0 }, "tree": { ar: 1.683 }, "gifts": { ar: 1.786 } };
-export const ground2 = () => operator();
+// 12/11 준비: 새 꾸미기(물건 먼저 고르기·돌려 놓기)와 다시 그린 바닥 소품 13+8개 — 모두에게 여는 날 true(지금은 운영자 폰만)
+export const ROOM2_OPEN = false;
+export const ground2 = () => ROOM2_OPEN || operator();
 // 12/9 사용자 "뒤 자리에 계단·소파·썰매는 떠 있는 느낌(옷장·집은 괜찮음)": 위에서 본 그림은 윗면(깊이)이 보이는데 밑면을 벽선에 맞추면
 // 그 깊이만큼 벽 속에 박힌 셈 → 뒤 줄(B)에선 그림 높이 × deep만큼 내려서 뒤쪽 밑면이 벽선에 닿게. 정면 그림(옷장·집·책장)은 0
 const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12, "f-lamp": 0.1 };

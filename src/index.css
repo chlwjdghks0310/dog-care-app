@@ -2603,6 +2603,11 @@ input[type="time"], select { min-height: 36px; }
 .rm-hold button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: #3a2516; color: #fff; font: 700 13px/1 inherit; }
 .rm-ok { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #2f7de1); color: #fff; font-size: 12px; font-weight: 700; }
 .rm-col-h { margin-top: 8px; }
+.rm-tip { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--warm-bg); }
+.rm-tip p { flex: 1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--text); }
+.rm-tip b { display: block; font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.rm-tip small { display: block; margin-top: 3px; font-size: 12px; color: var(--soft); }
+.rm-tip button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; }
 
 /* 운영자 미리 보기: 설정 위에 화면 전체 */
 .onb-preview { position: fixed; inset: 0; z-index: 2000; background: #cfd8e0; }

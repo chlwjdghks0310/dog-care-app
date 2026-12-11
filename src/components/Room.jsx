@@ -5,6 +5,7 @@ import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
 import { trackAct } from "../services/analytics";
+import { readJSON, writeJSON } from "../services/storage";
 import { canDress, requestOutfit, getCharacter, isExtraWorking } from "../services/character";
 
 // 방 꾸미기(12/3) — 비서 탭 강아지 뒤에 깔리는 방 + 오늘의 상자 + 꾸미기 + 완성 선물.
@@ -270,6 +271,7 @@ export function BoxSheet({ dog, onClose, onPlaced }) {
   );
 }
 
+const TIP_KEY = "dogcare-room-tip-v1";
 const TABS = [["wall", "벽"], ["floor", "바닥"], ["deco", "벽 장식"], ["prop", "바닥 소품"], ["outfit", "옷"]];
 // 꾸미기: 위 미리보기 + 칸 탭 + 고르기. 바로 저장(따로 [저장] 없음)
 // 자리 방식(12/4 밤): 자리 탭 = 미리보기에서 자리를 누르면 그 자리에 들어가는 것만, 누르면 바로 놓이고 [되돌리기]
@@ -282,6 +284,9 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
   const a = slotMode && ground2(); // 12/10 꾸미기 A안(자료용 2026-12-09-꾸미기-화면-조작구성.md): 운영자 먼저
   const [undo, setUndo] = useState(null); // 되돌리기 한 단계 { place, turn }
   const [hold, setHold] = useState(""); // 12/10 물건 먼저: 고른 물건 → 위 방에서 빛나는 자리를 누름
+  // 12/11 처음 한 번 안내(예전엔 자리를 먼저 눌렀음) — [알겠어요]나 물건을 처음 누르면 다시 안 나옴
+  const [tip, setTip] = useState(() => !readJSON(TIP_KEY, false));
+  const tipDone = () => { if (tip) { setTip(false); writeJSON(TIP_KEY, true); } };
   const drop = (sid) => {
     const slot = SLOTS.find((x) => x.id === sid);
     if (!fitsSlot(decorOf(hold), slot) || blockedSlots(room.place)[sid]) { toast(`${josa(decorOf(hold).name, "은", "는")} 빛나는 자리에만 들어가요`, { ico: "house" }); return; }
@@ -336,7 +341,8 @@ export function DecorateSheet({ dog, custom, onClose, onDone }) {
         <div className="es-scroll" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
           {!a && top}
           <div className="rm-grid">            {tab === "slot" && a && <SlotTray dogId={dog.id} room={room} pick={pick} a onChange={setUndo} />}
-            {tab === "slot" && a && !pick && <Collection room={room} fresh={fresh} hold={hold} onHold={(id) => { setHold(id === hold ? "" : id); haptic(); }} />}
+            {tab === "slot" && a && !pick && tip && <div className="rm-span rm-tip"><p><b>꾸미기가 쉬워졌어요</b>아래에서 물건을 누르면, 위 방에 놓을 수 있는 자리가 빛나요. 빛나는 자리를 누르면 끝!<small>놓은 물건을 누르면 돌려 놓거나 뺄 수 있어요</small></p><button type="button" onClick={tipDone}>알겠어요</button></div>}
+            {tab === "slot" && a && !pick && <Collection room={room} fresh={fresh} hold={hold} onHold={(id) => { tipDone(); setHold(id === hold ? "" : id); haptic(); }} />}
             {tab === "slot" && !a && <Stored dogId={dog.id} room={room} fresh={fresh} />}
             {tab === "slot" && !a && <SlotTray dogId={dog.id} room={room} pick={pick} />}
             {tab === "rug" && choose(RUGS, "rug", true)}
