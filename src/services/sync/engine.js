@@ -44,7 +44,7 @@ const ROOM_KEY = "dogcare-room-v1";
 export const CHARACTER = "dogcare-character";
 // 폰 전체에 하나뿐인 값 중 계정을 따라가야 하는 것(폰 바꾸기·웹→앱): 외출 기록(혼자 있던 시간), 크리스마스 테마를 가진 폰 표시.
 // 보호자 강아지에만 사본을 올리고 받는다 — 가족(따로 사는 본가 등)의 외출이 섞이면 안 돼서
-export const OWNER_GLOBALS = ["dogcare-outings-v1", "dogcare-xmas-theme-v1"];
+export const OWNER_GLOBALS = ["dogcare-outings-v1", "dogcare-routine-v1", "dogcare-xmas-theme-v1"]; // routine = 평소 나가는·오는 시각
 const UNION = new Set(["own", "seen"]); // 방: 모은 물건·본 것은 어느 폰에서 생겼든 합친다(버리는 기능이 없음 — 가족이 같은 날 각자 상자를 열어도 안 사라지게)
 const drop = (k) => { try { localStorage.removeItem(k); } catch { /* 없음 */ } };
 let stateGen = 0; // resetSyncState마다 +1 — 그 전에 시작한 syncOnce는 상태를 쓰지 않는다(11/20 점검: 로그아웃 경쟁)
