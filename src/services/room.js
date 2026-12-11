@@ -110,7 +110,7 @@ export const FLOORS = [
   { id: "mat", name: "강아지 매트", img: "/room/x/fl-mat.webp" }, // 12/4 밤 시안: 오늘의집 강아지 매트 판매 1위
   { id: "checker", name: "체크 타일", img: "/room/x/fl-checker.webp" },
   { id: "terrazzo", name: "테라조", img: "/room/x/fl-terrazzo.webp" },
-  { id: "carpet", name: "카펫", img: "/room/x/fl-carpet.webp" },
+  { id: "carpet", name: "카펫", img: "/room/x/fl-carpet.webp?v=2" }, // 12/11 다시: 굵은 털이 원근에 눌려 자갈처럼 보여서 → 고운 결 + 은은한 마름모 무늬
 ];
 export const RUGS = [
   { id: "rug", name: "크리스마스 러그", img: "/room/rug.webp", xmas: true },

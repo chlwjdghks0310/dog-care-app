@@ -157,7 +157,13 @@ const SET12 = [
   ["j-calendar", "3:4", `A small cute paper wall calendar hanging from a nail on a short cord, the page shows a simple drawing of a rising sun and a tiny snowflake, no letters, no numbers. ${PROP}`],
   ["j-boots", "1:1", `A pair of small cozy knitted winter boots with fluffy cream cuffs standing side by side on the floor, tiny and cute. ${PROP}`],
 ];
-const LIST = process.argv[3] === "set12" ? SET12 : process.argv[3] === "set11" ? SET11 : process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
+// 12/11 카펫 바닥 다시(예전 것은 털이 굵어 원근으로 눌리면 회색 자갈처럼 보였음): 결이 아주 고운 짧은 털·결 대비 낮게, 무늬는 크고 부드럽게
+const SET13 = [
+  ["fl-carpet2", "16:9", "A seamless top-down texture of a smooth low-pile wall-to-wall carpet in warm soft oatmeal beige (#E3D6C3), very fine and very low-contrast velvety texture with almost no visible grain, no loops, no shaggy fibers, no speckles, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+  ["fl-carpet3", "16:9", "A seamless top-down texture of a soft wool carpet in warm cream beige (#E6DACA) with a large faint tone-on-tone diamond lattice pattern woven into it (pattern lines slightly lighter, very subtle), the fiber texture itself very fine and smooth with no speckles, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+  ["fl-carpet4", "16:9", "A seamless top-down texture of a soft sisal-look flat-weave wool carpet in warm light sand beige (#DCCDB6), a fine regular even weave of thin parallel rows, low contrast, no speckles, no shaggy fibers, viewed from directly above, fills the whole image edge to edge, evenly lit, no objects, no shadows, no text."],
+];
+const LIST = process.argv[3] === "set13" ? SET13 : process.argv[3] === "set12" ? SET12 : process.argv[3] === "set11" ? SET11 : process.argv[3] === "set10" ? SET10 : process.argv[3] === "set9" ? SET9 : process.argv[3] === "set8" ? SET8 : process.argv[3] === "set7" ? SET7 : process.argv[3] === "set6" ? SET6 : process.argv[3] === "set5" ? SET5 : process.argv[3] === "set4" ? SET4 : process.argv[3] === "set3" ? SET3 : process.argv[3] === "set2" ? SET2 : ITEMS;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let spent = 0;
 const REF_PARTS = (process.env.REFS || "").split(",").filter(Boolean).map((n) => ({ inlineData: { mimeType: "image/png", data: fs.readFileSync(path.join(OUT, "raw", `B-${n}.png`)).toString("base64") } }));
