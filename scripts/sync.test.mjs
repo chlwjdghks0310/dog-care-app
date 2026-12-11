@@ -211,4 +211,25 @@ assert.deepEqual(Object.keys(get("dogcare-daily-check-v1")["dog-1"]).sort(), ["2
 assert.equal(get("dogcare-room-v1")["dog-1"].wall, "stripe");
 assert.deepEqual(get("dogcare-room-v1")["dog-1"].place, { M1: "d-cushion" });
 
+// 12/11: 웹에서 방을 모은 뒤 스토어 앱(예전 버전 = 방 키를 몰라서 받은 행을 건너뛰고 커서만 넘김)으로 옮긴 사람
+// → 새 버전에선 키 목록이 바뀐 걸 알고 한 번 전부 다시 받고, 앱에서 새로 생긴 기본 방과 합친다(모은 물건이 사라지면 안 됨)
+use("mom"); who = "mom";
+set("dogcare-room-v1", { "dog-1": { own: ["wall", "floor", "f-plant", "d-tent", "j-sled"], seen: ["f-plant"], wall: "w2-cream", place: { M1: "d-cushion", B1: "d-tent" } } });
+await syncOnce(remote);
+phones.app = {}; use("app"); who = "mom";
+const cursorNow = [...server.rows.values()].reduce((m, x) => (x.updated_at > m ? x.updated_at : m), "");
+set("dogcare-dogs-v1", [{ id: "dog-1", name: "초코", breed: "말티즈" }]);
+set("dogcare-room-v1", { "dog-1": { own: ["stripe", "light", "f-arch"], seen: [], wall: "stripe", place: { W1: "f-arch" } } });
+set("dogcare-sync-v1", { cursor: new Date(Date.parse(cursorNow) + 3600e3).toISOString(), base: {}, pets: ["dog-1"], family: [] }); // 예전 버전: 다 받은 것으로 기억(키 목록 표시 없음)
+await syncOnce(remote);
+const rm = get("dogcare-room-v1")["dog-1"];
+assert.deepEqual(rm.own.slice().sort(), ["d-tent", "f-arch", "f-plant", "floor", "j-sled", "light", "stripe", "wall"], "모은 물건 합침");
+assert.equal(rm.wall, "w2-cream", "더 많이 모은 쪽(웹) 방 모양");
+assert.deepEqual(rm.place, { M1: "d-cushion", B1: "d-tent" });
+use("mom"); who = "mom"; await syncOnce(remote);
+assert.ok(get("dogcare-room-v1")["dog-1"].own.includes("f-arch"), "합친 결과가 웹에도 돌아감");
+// 이미 맞춘 뒤엔 평소대로(같은 항목은 마지막 저장 우선)
+await syncOnce(remote); use("app"); who = "mom"; await syncOnce(remote);
+assert.equal(get("dogcare-room-v1")["dog-1"].own.length, 8);
+
 console.log("기록 서버 저장(동기화) 확인 통과");

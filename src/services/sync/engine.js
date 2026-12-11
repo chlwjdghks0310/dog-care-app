@@ -39,6 +39,7 @@ const CATEGORIES_KEY = "dogcare-expense-categories-v1";
 const PROFILE = "dog"; // 강아지 프로필(이름·견종 등) 자체
 const CATEGORIES = "expense-categories"; // 지출 카테고리는 앱 전체 공용이라 강아지마다 사본을 올리고 받을 땐 합친다
 const STATE_KEY = "dogcare-sync-v1";
+const ROOM_KEY = "dogcare-room-v1";
 let stateGen = 0; // resetSyncState마다 +1 — 그 전에 시작한 syncOnce는 상태를 쓰지 않는다(11/20 점검: 로그아웃 경쟁)
 // ponytail: 서버 시각 기준 커서 + 겹쳐 받기 10초 — 거의 동시에 저장된 행을 놓치지 않으려고. 받는 건 몇 번 받아도 같은 결과라 안전.
 const OVERLAP_MS = 10_000;
@@ -115,6 +116,18 @@ function applyRows(rows, state) {
     const { shape: localShape, items } = flatten(before);
     const order = Object.keys(items);
     const base = ((state.base[petId] ||= {})[key] ||= {});
+    if (key === ROOM_KEY && !Object.keys(base).length && Object.keys(items).length) {
+      // 12/11 방을 처음 맞출 때(예: 웹에서 모은 방 + 스토어 앱에서 새로 생긴 기본 방): 항목마다 '이 폰 우선'이면 앱의 빈 방이 이겨 웹에서 모은 게 사라진다
+      // → 모은 물건(own)·본 것(seen)은 합치고, 벽·자리 같은 나머지는 물건을 더 많이 모은 쪽 것으로. 다른 점은 다음 올리기로 서버에도 간다
+      const remote = Object.fromEntries(list.filter((r) => !r.deleted).map((r) => [r.item, r.value]));
+      const mineMore = (items.own?.length || 0) > (remote.own?.length || 0);
+      const merged = mineMore ? { ...remote, ...items } : { ...items, ...remote };
+      for (const k of ["own", "seen"]) if (Array.isArray(items[k]) || Array.isArray(remote[k])) merged[k] = [...new Set([...(remote[k] || []), ...(items[k] || [])])];
+      for (const [k, v] of Object.entries(remote)) base[k] = fp(v);
+      writeLocal(petId, key, merged);
+      changedGroups++;
+      continue;
+    }
     let shape = localShape;
     let changed = false;
     for (const r of list) {
@@ -193,7 +206,10 @@ export async function syncOnce(remote) {
   const family = pets.filter((p) => p.role === "family").map((p) => p.id);
 
   // 처음 보는 강아지(가족 초대로 막 들어옴)는 커서와 상관없이 기록 전체를 받는다. 목록을 모르면(예전 버전에서 넘어옴) 한 번 전부 받는다
-  const fresh = state.pets ? petIds.filter((id) => !state.pets.includes(id)) : petIds;
+  // 12/11: 예전 버전은 목록에 없던 키(방·하루 체크 등)의 행을 받고도 건너뛰면서 커서만 앞으로 옮겼다 → 새 버전에서 영영 못 받던 일.
+  // 올리는 키 목록이 바뀌면 한 번 전부 다시 받는다(받는 건 몇 번 받아도 같은 결과라 안전)
+  const sig = keysFor().join();
+  const fresh = state.pets && state.keys === sig ? petIds.filter((id) => !state.pets.includes(id)) : petIds;
   const known = petIds.filter((id) => !fresh.includes(id));
   const since = state.cursor ? new Date(new Date(state.cursor).getTime() - OVERLAP_MS).toISOString() : null;
   const rows = [...(fresh.length ? await remote.pull(fresh, null) : []), ...(known.length ? await remote.pull(known, since) : [])];
@@ -201,7 +217,7 @@ export async function syncOnce(remote) {
   const changed = applyRows(rows, state) + removed.length;
   // 커서는 서버가 찍은 시각만 쓴다(폰 시계가 틀려도 놓치지 않게)
   const cursor = rows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), state.cursor || "") || null;
-  saveState({ cursor, base: state.base, pets: petIds, family });
+  saveState({ cursor, base: state.base, pets: petIds, family, keys: sig });
 
   const { rows: out, commits } = collectChanges(petIds, state);
   if (out.length) {
@@ -212,7 +228,7 @@ export async function syncOnce(remote) {
       if (c.f === undefined) delete base[c.item];
       else base[c.item] = c.f;
     }
-    saveState({ cursor, base: state.base, pets: petIds, family });
+    saveState({ cursor, base: state.base, pets: petIds, family, keys: sig });
   }
   return { pulled: rows.length, changed, pushed: out.length, blocked };
 }
