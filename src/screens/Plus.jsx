@@ -8,8 +8,8 @@ import { recordBetaPlus, getBilling, PLUS_MONTH, PLUS_YEAR, won, BILLING_OPEN, P
 import OpenNotify from "../components/OpenNotify";
 import { webOnly, isNative } from "../services/native";
 import { isPlus, FREE_TAG } from "../services/plus";
-import { iapReady, accountPlus } from "../services/iap";
-import Paywall, { AppleSub } from "../components/Paywall";
+import { iapReady, accountPlus, getAccountPlus } from "../services/iap";
+import Paywall, { AppleSub, FamilyPlus } from "../components/Paywall";
 
 // 멍케어 플러스(11/17, 사용자 결정): 설정에 따로 있는 칸. 11/25: 코드 입력을 없애고, 결제가 열릴 때까지는 가격 안내 + [열리면 알려 주세요]만.
 // 11/18 다시 짬(사용자: 폰에서 잘림·AI티·아이콘 겹침): 스티커 아이콘을 기능마다 다르게(플러스=트로피 win, 비서=chatHeart, 캐릭터=video, 진료 정리=clipboard, 리포트=chart, 코드=lock),
@@ -25,6 +25,7 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth, onOpenAccount,
   const [acct, setAcct] = useState(accountPlus);
   useEffect(() => { const on = () => setAcct(accountPlus()); window.addEventListener("dogcare-plus-changed", on); return () => window.removeEventListener("dogcare-plus-changed", on); }, []);
   // 12/7 아이폰 인앱 구독: 결제창(시안) 또는 구독 중 카드. 예전 코드 플러스(강아지 하나)는 아래 원래 화면 그대로
+  if (acct && getAccountPlus()?.family) return <FamilyPlus dog={dog} name={getAccountPlus().family.name} />; // 12/11 가족 함께(웹·안드로이드도)
   if (acct && !iapReady()) return <section className="px-card"><div className="px-feat-title">{josa(dog.name, "은", "는")} 플러스예요</div><p className="px-feat-desc">아이폰 앱에서 시작한 플러스예요. 관리·해지는 아이폰 설정 › 내 이름 › 구독에서 할 수 있어요.</p></section>;
   if (iapReady() && (acct || !plus)) return acct ? <AppleSub dog={dog} /> : <Paywall dog={dog} onOpenAccount={onOpenAccount} onOpenAsk={onOpenAsk} />;
   return (

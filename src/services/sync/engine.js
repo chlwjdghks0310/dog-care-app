@@ -40,6 +40,13 @@ const PROFILE = "dog"; // 강아지 프로필(이름·견종 등) 자체
 const CATEGORIES = "expense-categories"; // 지출 카테고리는 앱 전체 공용이라 강아지마다 사본을 올리고 받을 땐 합친다
 const STATE_KEY = "dogcare-sync-v1";
 const ROOM_KEY = "dogcare-room-v1";
+// 12/11 사용자 "1~3 모두": 강아지마다 따로 저장되는 우리 아이 캐릭터(dogcare-character-<id>) — 가족도 같은 캐릭터를 본다
+export const CHARACTER = "dogcare-character";
+// 폰 전체에 하나뿐인 값 중 계정을 따라가야 하는 것(폰 바꾸기·웹→앱): 외출 기록(혼자 있던 시간), 크리스마스 테마를 가진 폰 표시.
+// 보호자 강아지에만 사본을 올리고 받는다 — 가족(따로 사는 본가 등)의 외출이 섞이면 안 돼서
+export const OWNER_GLOBALS = ["dogcare-outings-v1", "dogcare-xmas-theme-v1"];
+const UNION = new Set(["own", "seen"]); // 방: 모은 물건·본 것은 어느 폰에서 생겼든 합친다(버리는 기능이 없음 — 가족이 같은 날 각자 상자를 열어도 안 사라지게)
+const drop = (k) => { try { localStorage.removeItem(k); } catch { /* 없음 */ } };
 let stateGen = 0; // resetSyncState마다 +1 — 그 전에 시작한 syncOnce는 상태를 쓰지 않는다(11/20 점검: 로그아웃 경쟁)
 // ponytail: 서버 시각 기준 커서 + 겹쳐 받기 10초 — 거의 동시에 저장된 행을 놓치지 않으려고. 받는 건 몇 번 받아도 같은 결과라 안전.
 const OVERLAP_MS = 10_000;
@@ -69,12 +76,16 @@ function loadState() {
 
 // ── 이 폰의 값 읽기/쓰기(키 종류별) ──
 function readLocal(petId, key) {
+  if (key === CHARACTER) return readJSON(`${CHARACTER}-${petId}`, undefined);
+  if (OWNER_GLOBALS.includes(key)) return readJSON(key, undefined);
   if (key === PROFILE) return readJSON(DOGS_KEY, []).find((d) => d.id === petId);
   if (key === CATEGORIES) return readJSON(CATEGORIES_KEY, undefined);
   return readJSON(key, {})[petId];
 }
 
 function writeLocal(petId, key, value) {
+  if (key === CHARACTER) return value === undefined ? drop(`${CHARACTER}-${petId}`) : writeJSON(`${CHARACTER}-${petId}`, value);
+  if (OWNER_GLOBALS.includes(key)) return value === undefined ? drop(key) : writeJSON(key, value);
   if (key === PROFILE) {
     const dogs = readJSON(DOGS_KEY, []);
     const rest = dogs.filter((d) => d.id !== petId);
@@ -97,11 +108,12 @@ function writeLocal(petId, key, value) {
   return writeJSON(key, all);
 }
 
-const keysFor = () => [PROFILE, CATEGORIES, ...SYNCED_KEYS];
+const keysFor = () => [PROFILE, CATEGORIES, ...SYNCED_KEYS, CHARACTER, ...OWNER_GLOBALS];
+const ownerOnly = (petId, key, family) => OWNER_GLOBALS.includes(key) && family.includes(petId);
 const localPetIds = () => readJSON(DOGS_KEY, []).map((d) => d.id);
 
 // ① 받기: 이 폰에서 안 고친 항목만 서버 값으로 바꾼다. 실제로 폰 기록이 바뀐 묶음 수를 돌려준다
-function applyRows(rows, state) {
+function applyRows(rows, state, family = []) {
   let changedGroups = 0;
   const groups = new Map();
   for (const r of rows) {
@@ -111,7 +123,7 @@ function applyRows(rows, state) {
   }
   for (const list of groups.values()) {
     const { pet_id: petId, key } = list[0];
-    if (!keysFor().includes(key)) continue;
+    if (!keysFor().includes(key) || ownerOnly(petId, key, family)) continue;
     const before = readLocal(petId, key);
     const { shape: localShape, items } = flatten(before);
     const order = Object.keys(items);
@@ -132,7 +144,15 @@ function applyRows(rows, state) {
     let changed = false;
     for (const r of list) {
       const localFp = r.item in items ? fp(items[r.item]) : undefined;
-      if (localFp !== base[r.item]) continue; // 이 폰에서 고친 항목 → 이 폰 것 우선
+      if (localFp !== base[r.item]) {
+        // 이 폰에서 고친 항목 → 이 폰 것 우선. 단 방의 모은 물건은 합쳐서 다음 올리기로 서버에도(가족이 같은 날 각자 상자를 연 경우)
+        if (key === ROOM_KEY && UNION.has(r.item) && !r.deleted && Array.isArray(r.value) && Array.isArray(items[r.item])) {
+          const u = [...new Set([...items[r.item], ...r.value])];
+          if (u.length !== items[r.item].length) { items[r.item] = u; changed = true; }
+          base[r.item] = fp(r.value);
+        }
+        continue;
+      }
       if (r.deleted) {
         if (r.item in items) changed = true;
         delete items[r.item];
@@ -156,16 +176,17 @@ function applyRows(rows, state) {
 
 // 더 이상 구성원이 아닌 강아지(가족에서 내보내짐·나감): 서버에는 손대지 않고 이 폰의 사본만 지운다
 function dropLocalPet(petId, state) {
-  for (const key of [PROFILE, ...SYNCED_KEYS]) if (readLocal(petId, key) !== undefined) writeLocal(petId, key, undefined);
+  for (const key of [PROFILE, ...SYNCED_KEYS, CHARACTER]) if (readLocal(petId, key) !== undefined) writeLocal(petId, key, undefined);
   delete state.base[petId];
 }
 
 // ② 올리기: 지난번 맞춘 상태(지문)와 지금을 비교해 바뀐 항목만. 지운 항목은 deleted=true(무덤 표시)로 올린다.
-function collectChanges(petIds, state) {
+function collectChanges(petIds, state, family = []) {
   const rows = [];
   const commits = [];
   for (const petId of petIds) {
     for (const key of keysFor()) {
+      if (ownerOnly(petId, key, family)) continue;
       const { shape, items } = flatten(readLocal(petId, key));
       const base = state.base[petId]?.[key] || {};
       for (const [item, value] of Object.entries(items)) {
@@ -214,12 +235,12 @@ export async function syncOnce(remote) {
   const since = state.cursor ? new Date(new Date(state.cursor).getTime() - OVERLAP_MS).toISOString() : null;
   const rows = [...(fresh.length ? await remote.pull(fresh, null) : []), ...(known.length ? await remote.pull(known, since) : [])];
   for (const r of rows) if (r.value != null && !r.deleted) r.value = await ingest(r.value); // 받은 사진은 사진 저장소로
-  const changed = applyRows(rows, state) + removed.length;
+  const changed = applyRows(rows, state, family) + removed.length;
   // 커서는 서버가 찍은 시각만 쓴다(폰 시계가 틀려도 놓치지 않게)
   const cursor = rows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), state.cursor || "") || null;
   saveState({ cursor, base: state.base, pets: petIds, family, keys: sig });
 
-  const { rows: out, commits } = collectChanges(petIds, state);
+  const { rows: out, commits } = collectChanges(petIds, state, family);
   if (out.length) {
     for (const r of out) if (r.value != null) r.value = await expand(r.value); // 서버엔 지금처럼 사진 글자로
     await remote.push(out);

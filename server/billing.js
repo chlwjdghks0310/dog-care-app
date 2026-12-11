@@ -39,6 +39,28 @@ export function mountBilling(app, { tooMany, supabaseUrl = "", anonKey = "", ser
     cache.set(uid, { at: Date.now(), e });
     return e;
   }
+  // 12/11 사용자 "넷플릭스처럼": 같은 강아지를 같이 돌보는 가족(pet_members) 중 한 명이라도 구독 중이면 나도 플러스.
+  // 한도는 원래 강아지마다 세서 가족이 함께 써도 AI 비용은 그대로. 반환 { name, expiresAt } | null (1분 캐시)
+  const fcache = new Map();
+  async function familyPlusOf(uid) {
+    const c = fcache.get(uid);
+    if (c && Date.now() - c.at < 60_000) return c.f;
+    if (!supabaseUrl || !serviceKey) return null;
+    const get = async (q) => { const r = await fetch(`${supabaseUrl}/rest/v1/${q}`, { headers: svc, signal: AbortSignal.timeout(8000) }).catch(() => null); const j = r?.ok ? await r.json().catch(() => []) : []; return Array.isArray(j) ? j : []; };
+    const pets = [...new Set((await get(`pet_members?user_id=eq.${uid}&select=pet_id`)).map((x) => String(x.pet_id)))];
+    let f = null;
+    if (pets.length) {
+      const list = `(${pets.map((p) => `"${p.replace(/["\\]/g, "")}"`).join(",")})`;
+      const others = await get(`pet_members?pet_id=in.${encodeURIComponent(list)}&user_id=neq.${uid}&select=user_id,display_name`);
+      for (const o of others) {
+        if (!isUid(o.user_id)) continue;
+        const e = await entitlementOf(o.user_id);
+        if (e?.active) { f = { name: o.display_name || "가족", expiresAt: e.expires_at }; break; }
+      }
+    }
+    fcache.set(uid, { at: Date.now(), f });
+    return f;
+  }
   // RevenueCat에 지금 상태를 물어 표에 적는다. 환불되면 환불 시각에 끝, 유예 기간이면 유예 끝까지 플러스.
   async function syncApple(uid) {
     if (!isUid(uid) || !rcSecret() || !supabaseUrl || !serviceKey) return false;
@@ -73,8 +95,9 @@ export function mountBilling(app, { tooMany, supabaseUrl = "", anonKey = "", ser
     if (!uid) return res.status(401).json({ error: "로그인이 필요해요" });
     if (req.body?.refresh) await syncApple(uid).catch((e) => console.error("[billing] me sync:", e.message));
     const e = await entitlementOf(uid);
-    res.json({ plus: Boolean(e?.active), source: e?.source || null, product: e?.product || null, expiresAt: e?.expires_at || null, willRenew: e?.will_renew ?? null, billingIssue: Boolean(e?.billing_issue_at) });
+    const fam = e?.active ? null : await familyPlusOf(uid).catch(() => null);
+    res.json({ plus: Boolean(e?.active || fam), family: fam ? { name: fam.name } : null, source: e?.source || null, product: e?.product || null, expiresAt: e?.expires_at || null, willRenew: e?.will_renew ?? null, billingIssue: Boolean(e?.billing_issue_at) });
   });
-  const plusOfToken = async (accessToken) => { const uid = await userOf(accessToken); return uid ? Boolean((await entitlementOf(uid))?.active) : false; };
+  const plusOfToken = async (accessToken) => { const uid = await userOf(accessToken); return uid ? Boolean((await entitlementOf(uid))?.active || (await familyPlusOf(uid).catch(() => null))) : false; };
   return { isOpen, plusOfToken };
 }

@@ -13,6 +13,7 @@ const BENEFITS = (name) => [
   ["chatHeart", `${name} 이야기 자세히 듣기`, "기록·지난번 비교·집에서 할 일·병원에 보여 줄 한 장까지 (한 달 30번)"],
   ["sparkles", "질문 하루 50개", "무료는 하루 5개예요"],
   ["calendar", `${name} 한 달 리포트`, "지난달과 달라진 점, 증상 난 날 앞뒤를 한 장에"],
+  ["users", "같이 돌보는 가족도 함께", "가족 공유로 연결된 가족 모두 플러스예요"], // 12/11 사용자 "넷플릭스처럼" — 한도는 강아지마다라 비용 그대로
 ];
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
 const ymd = (iso) => { const d = new Date(iso); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -121,6 +122,7 @@ export function AppleSub({ dog }) {
   const onRestore = useRestore();
   const go = (fn) => () => fn().catch((e) => toast(e.message || "잠시 뒤 다시 시도해 주세요", { ico: "alert" }));
   const year = /year|annual/i.test(s?.product || "");
+  if (s?.family) return <FamilyPlus dog={dog} name={s.family.name} />;
   return (
     <div className="pw">
       {s?.billingIssue && <div className="pw-banner"><Ico name="wallet" size={26} /><span><b>결제 수단을 확인해 주세요</b>{s.expiresAt ? `${ymd(s.expiresAt)}까지는 플러스 그대로예요.` : "확인하는 동안 플러스는 그대로예요."}</span><button type="button" onClick={go(manage)}>확인하기</button></div>}
@@ -130,6 +132,19 @@ export function AppleSub({ dog }) {
         <p className="pw-note">{s?.willRenew === false ? `해지했어요. ${s.expiresAt ? ymd(s.expiresAt) : "기간 끝"}까지 그대로 써요.` : `해지해도 ${s?.expiresAt ? ymd(s.expiresAt) : "기간 끝"}까지 그대로 써요. 해지는 Apple 구독 화면에서 바로 돼요.`} {josa(dog.name, "의", "의")} 기록은 해지해도 지워지지 않아요.</p>
         <div className="pw-two"><button type="button" className="btn-primary" onClick={go(manage)}>{s?.willRenew === false ? "구독 관리" : "구독 관리 · 해지"}</button><button type="button" className="pw-ghost" onClick={onRestore}>구매 복원</button></div>
         <div className="pw-links left"><button type="button" onClick={go(requestRefund)}>환불 요청 (Apple이 처리해요)</button><a href={TERMS_URL} target="_blank" rel="noreferrer">이용약관</a></div>
+      </div>
+    </div>
+  );
+}
+
+// 12/11 가족 함께 플러스: 내가 안 샀어도 같은 강아지를 돌보는 가족이 구독 중이면 — 두 번 사지 않게 결제창 대신 이 카드
+export function FamilyPlus({ dog, name }) {
+  return (
+    <div className="pw">
+      <div className="pw-sub">
+        <div className="hd"><Ico name="users" size={24} />가족과 함께 쓰는 중</div>
+        <p className="pw-note"><b>{name}</b>님의 플러스로 {josa(dog.name, "의", "의")} 자세히 듣기·질문 50개·한 달 리포트를 같이 써요. 결제·해지는 {name}님 폰에서 해요.</p>
+        <div className="pw-on3"><div><Ico name="chatHeart" size={28} />자세히 듣기</div><div><Ico name="sparkles" size={28} />하루 50개</div><div><Ico name="calendar" size={28} />한 달 리포트</div></div>
       </div>
     </div>
   );

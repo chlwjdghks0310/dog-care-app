@@ -2,11 +2,12 @@
 // 서버에서 받은 게 있으면 "dogcare-synced" 이벤트를 보내 화면이 새로 그리게 한다.
 import { supabase } from "../supabase";
 import { onLocalChange } from "../storage";
-import { syncOnce, resetSyncState, SYNCED_KEYS } from "./engine";
+import { syncOnce, resetSyncState, SYNCED_KEYS, CHARACTER, OWNER_GLOBALS } from "./engine";
 import { supabaseRemote } from "./supabaseRemote";
 const API_BASE = import.meta.env?.VITE_API_BASE || "http://localhost:8787"; // aiClient를 끌어오지 않으려고 여기서 직접(analytics.js와 같은 방식)
 
-const WATCHED = new Set([...SYNCED_KEYS, "dogcare-dogs-v1", "dogcare-expense-categories-v1"]);
+const WATCHED = new Set([...SYNCED_KEYS, ...OWNER_GLOBALS, "dogcare-dogs-v1", "dogcare-expense-categories-v1"]);
+const watched = (key) => WATCHED.has(key) || (key.startsWith(`${CHARACTER}-`) && !key.startsWith(`${CHARACTER}-prefs`)); // 캐릭터는 강아지마다 키가 따로(부가 동작 설정은 폰에만)
 const listeners = new Set();
 // blocked: 같은 id의 강아지가 다른 계정에 백업돼 있어 이 계정으로 올리지 못한 강아지 id
 let status = { enabled: Boolean(supabase), user: null, syncing: false, lastSyncedAt: null, error: "", blocked: [] };
@@ -37,6 +38,7 @@ export async function syncNow() {
       setStatus({ lastSyncedAt: new Date().toISOString(), blocked });
       if (changed) {
         window.dispatchEvent(new Event("dogcare-synced"));
+        window.dispatchEvent(new Event("dogcare-character-changed")); // 가족이 만든 캐릭터·새 기기로 받아 온 캐릭터를 바로 보이게
         // 가족이 바꾼 알람·약·일정을 받았으면 이 기기의 서버 알람 목록도 바로 새로(순환 import를 피해 동적으로)
         import("../notifications").then((m) => m.syncPushAlarms()).catch(() => {});
       }
@@ -68,7 +70,7 @@ export function startSync() {
     if (changed) import("../iap").then((m) => m.refreshPlus()).catch(() => {}); // 12/7 로그인·로그아웃하면 계정 플러스도 다시
   });
   onLocalChange((key) => {
-    if (!status.user || !WATCHED.has(key)) return;
+    if (!status.user || !watched(key)) return;
     if (running) return void (again = true);
     clearTimeout(timer);
     timer = setTimeout(syncNow, 2000);

@@ -232,4 +232,31 @@ assert.ok(get("dogcare-room-v1")["dog-1"].own.includes("f-arch"), "합친 결과
 await syncOnce(remote); use("app"); who = "mom"; await syncOnce(remote);
 assert.equal(get("dogcare-room-v1")["dog-1"].own.length, 8);
 
+// 12/11 가족: 엄마·아빠가 같은 날 각자 상자를 열어도(맞추기 전) 둘 다 남음
+use("mom"); who = "mom"; await syncOnce(remote); use("dad"); who = "dad"; await syncOnce(remote);
+use("mom"); who = "mom"; { const r0 = get("dogcare-room-v1"); r0["dog-1"].own = [...r0["dog-1"].own, "j-boots"]; set("dogcare-room-v1", r0); }
+use("dad"); who = "dad"; { const r0 = get("dogcare-room-v1"); r0["dog-1"].own = [...r0["dog-1"].own, "j-yarn"]; set("dogcare-room-v1", r0); }
+use("mom"); who = "mom"; await syncOnce(remote);
+use("dad"); who = "dad"; await syncOnce(remote);
+assert.ok(["j-boots", "j-yarn"].every((x) => get("dogcare-room-v1")["dog-1"].own.includes(x)), "아빠 폰에 둘 다");
+use("mom"); who = "mom"; await syncOnce(remote);
+assert.ok(["j-boots", "j-yarn"].every((x) => get("dogcare-room-v1")["dog-1"].own.includes(x)), "엄마 폰에도 둘 다");
+
+// 12/11 캐릭터(강아지마다 따로 저장)는 가족·새 폰에도 / 외출 기록·크리스마스 테마 표시는 보호자 계정만(가족 폰엔 안 감)
+use("mom"); who = "mom";
+set("dogcare-character-dog-1", { token: "t1", outputs: { idle: "https://x/idle.mp4" } });
+set("dogcare-character-prefs-dog-1", { happy: false }); // 부가 동작 설정은 폰에만
+set("dogcare-outings-v1", { "2026-12-10": { leftAt: "08:30", backAt: "19:00" } });
+set("dogcare-xmas-theme-v1", 1);
+await syncOnce(remote);
+use("dad"); who = "dad"; await syncOnce(remote);
+assert.equal(get("dogcare-character-dog-1").outputs.idle, "https://x/idle.mp4", "가족도 같은 캐릭터");
+assert.equal(get("dogcare-character-prefs-dog-1"), null);
+assert.equal(get("dogcare-outings-v1"), null, "가족 폰엔 외출 기록 안 감");
+assert.equal(get("dogcare-xmas-theme-v1"), null);
+phones.momNew3 = {}; use("momNew3"); who = "mom"; await syncOnce(remote);
+assert.equal(get("dogcare-character-dog-1").token, "t1");
+assert.deepEqual(get("dogcare-outings-v1"), { "2026-12-10": { leftAt: "08:30", backAt: "19:00" } }, "새 폰엔 외출 기록");
+assert.equal(get("dogcare-xmas-theme-v1"), 1, "새 폰도 크리스마스 테마 가짐");
+
 console.log("기록 서버 저장(동기화) 확인 통과");
