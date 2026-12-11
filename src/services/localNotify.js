@@ -33,7 +33,7 @@ export function expandAlarms(alarms, now = new Date(), days = 7, max = 60) {
       if (Array.isArray(a.days) && !a.days.includes(day.getDay())) continue;
       const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Number(a.time.slice(0, 2)), Number(a.time.slice(3, 5)));
       if (at <= now) continue;
-      const body = Array.isArray(a.rotate) && a.rotate.length ? a.rotate[Math.floor(Date.parse(`${date}T00:00:00Z`) / 86400000) % a.rotate.length] : a.body; // 날마다 다른 말(notifications.pickByDate와 같은 규칙)
+      const body = a.special?.[date] || (Array.isArray(a.rotate) && a.rotate.length ? a.rotate[Math.floor(Date.parse(`${date}T00:00:00Z`) / 86400000) % a.rotate.length] : a.body); // 날마다 다른 말(notifications.pickByDate와 같은 규칙) · special = 그날만 다른 말(12/11 아픈 날 3·7일째)
       const key = `${date}|${a.time}|${a.title}|${body}`;
       if (seen.has(key)) continue;
       seen.add(key);

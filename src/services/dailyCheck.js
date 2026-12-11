@@ -87,7 +87,8 @@ export function saveUnknown(dogId, date) {
 // picks: { meal: "반 이상 남김", stool: "무름" } → 하루 상태 + 기존 기록. 같은 날 다시 저장하면 앞서 만든 기록은 덮어쓴다(같은 id).
 // noRec(11/26): { [itemId]: label } — 보호자가 오늘 이미 직접 적은 기록에서 가져온 선택(checkTalk.picksFromRecords). 그 선택 그대로면 기록을 또 만들지 않는다
 //   (같은 식사 기록이 두 개가 되지 않게, 그리고 [다시 고르기]가 보호자의 원래 기록을 지우지 않게 recIds에도 넣지 않는다). 선택을 바꾸면 평소처럼 기록을 만든다.
-export function saveDiff(dogId, date, picks, { noRec = {} } = {}) {
+// note(12/11 아픈 날 먼저 챙기기): 보호자 답("아직 조금")을 그날 체크에 남김 — 병원용 기록·한 장에 선택지 대신 이 말
+export function saveDiff(dogId, date, picks, { noRec = {}, note } = {}) {
   const entries = Object.entries(picks).filter(([id, label]) => option(id, label));
   if (!entries.length) throw new Error("다른 점을 하나 이상 골라 주세요.");
   const prev = getDay(dogId, date);
@@ -101,7 +102,7 @@ export function saveDiff(dogId, date, picks, { noRec = {} } = {}) {
   }
   for (const [id, label] of entries) if (makes(id, label)) ids[id] ||= newRecordId();
   // 하루 상태를 먼저 적고 기록을 쓴다 — 중간에 저장이 실패해도 recIds가 남아 [다시 고르기]로 지울 수 있게(11/11 점검 #16)
-  setDay(dogId, date, { status: "diff", picks: Object.fromEntries(entries), recIds: ids, ...(Object.keys(fromRec).length && { noRec: fromRec }) });
+  setDay(dogId, date, { status: "diff", picks: Object.fromEntries(entries), recIds: ids, ...(Object.keys(fromRec).length && { noRec: fromRec }), ...(note && { note }) });
   for (const [id, label] of entries) {
     const o = option(id, label);
     if (!makes(id, label)) continue;

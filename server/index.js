@@ -134,7 +134,7 @@ const tooMany = (req) => (hits.set(req.ip, (hits.get(req.ip) || 0) + 1), hits.ge
 
 // 앱·홈페이지가 sendBeacon(text/plain)으로 보낸다: { e: 사건, s: 어디서 왔나, v: 기기 번호, p: 페이지, l: 로그인, i: 홈 화면 앱, d: 강아지 등록 }
 // 기능별 사용 기기 수(통계 "뭘 쓰나"): check 하루 체크 · task 100일 과제 · record 기록 저장 · 나머지는 화면 열기(App 탭 이름)
-const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30", "vet_sheet", "winter_on", "sick_3_healed", "sick_3_same", "sick_3_worse", "sick_7_healed", "sick_7_same", "sick_7_worse", "plus_from_sick"]); // 12/11 아픈 날 먼저 챙기기 답·플러스로 간 곳 // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
+const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30", "vet_sheet", "winter_on", "sick_3_healed", "sick_3_same", "sick_3_worse", "sick_7_healed", "sick_7_same", "sick_7_worse", "sick_end", "plus_from_sick"]); // 12/11 아픈 날 먼저 챙기기 답·플러스로 간 곳 // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
 app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
   res.status(204).end();
   if (isBot(req) || tooMany(req)) return;
@@ -1496,7 +1496,7 @@ function sanitizeAlarms(list) {
     if (!a || typeof a !== "object") continue;
     if (a.prefs && typeof a.prefs === "object") { out.push({ prefs: a.prefs }); continue; }
     if (!/^\d\d:\d\d$/.test(String(a.time))) continue;
-    out.push({ time: a.time, title: S(a.title, 120) ?? "멍케어", body: S(a.body, 300) ?? "", url: S(a.url, 300), petId: S(a.petId, 64), cat: S(a.cat, 20), skipDate: S(a.skipDate, 10), onlyDate: S(a.onlyDate, 10), from: S(a.from, 10), until: S(a.until, 10), days: Array.isArray(a.days) ? a.days.filter((d) => Number.isInteger(d)).slice(0, 7) : undefined, rotate: Array.isArray(a.rotate) ? a.rotate.map((t) => S(t, 200)).filter(Boolean).slice(0, 24) : undefined });
+    out.push({ time: a.time, title: S(a.title, 120) ?? "멍케어", body: S(a.body, 300) ?? "", url: S(a.url, 300), petId: S(a.petId, 64), cat: S(a.cat, 20), skipDate: S(a.skipDate, 10), onlyDate: S(a.onlyDate, 10), from: S(a.from, 10), until: S(a.until, 10), days: Array.isArray(a.days) ? a.days.filter((d) => Number.isInteger(d)).slice(0, 7) : undefined, rotate: Array.isArray(a.rotate) ? a.rotate.map((t) => S(t, 200)).filter(Boolean).slice(0, 24) : undefined, special: a.special && typeof a.special === "object" ? Object.fromEntries(Object.entries(a.special).filter(([d, t]) => /^\d{4}-\d\d-\d\d$/.test(d) && S(t, 200)).slice(0, 4).map(([d, t]) => [d, S(t, 200)])) : undefined });
   }
   return out;
 }
@@ -1680,7 +1680,7 @@ function checkPushAlarms() {
       if (alarm.time === now.time && !device.sent.has(key)) {
         device.sent.add(key);
         changed = true;
-        sendPush(device, alarm.title, alarm.rotate?.length ? alarm.rotate[Math.floor(Date.parse(`${now.date}T00:00:00Z`) / 86400000) % alarm.rotate.length] : alarm.body, alarm.url?.replace("%7Bdate%7D", now.date)); // rotate = 날마다 다른 말(앱 notifications.pickByDate와 같은 규칙, 11/27)
+        sendPush(device, alarm.title, alarm.special?.[now.date] || (alarm.rotate?.length ? alarm.rotate[Math.floor(Date.parse(`${now.date}T00:00:00Z`) / 86400000) % alarm.rotate.length] : alarm.body), alarm.url?.replace("%7Bdate%7D", now.date)); // special = 그날만 다른 말(12/11 아픈 날 3·7일째) · rotate = 날마다 다른 말(앱 notifications.pickByDate와 같은 규칙, 11/27)
       }
     }
     if (changed) saveDevice(device);

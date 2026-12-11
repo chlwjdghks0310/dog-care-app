@@ -3,7 +3,9 @@ import { trackAct } from "../services/analytics";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
-import { sickRemark } from "../services/sickCare";
+import { sickRemark, sickStrip, endSick, sheetTextOf, sheetQuestionOf, currentEpisode } from "../services/sickCare";
+import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
+import { toast } from "../services/toast";
 import { collectFacts } from "../services/checkFacts";
 import { createPortal } from "react-dom";
 import NotifyAsk, { notifyAskPending } from "../components/NotifyAsk";
@@ -413,7 +415,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           </RoomScene>
         </div>
       )}
-      {!isChat && <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />}
+      {!isChat && (sickStrip(dog.id, todayKey(), getRecords(dog.id)) ? <SickStrip dog={dog} onOpenVet={onOpenVet} onChange={() => refresh((n) => n + 1)} /> : <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />)}
       {scene && (
         <div ref={barRef} className="hr-bar">
           <RoomBar dogId={dog.id} room={room} onBox={() => setRoomSheet("box")} onEdit={() => setRoomSheet("edit")} />
@@ -769,7 +771,8 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
   const day = getDay(dog.id, today);
   const remark = day && day.status !== "unknown" ? (sickRemark(dog.id, today) || remarkFor(dog.id, today, collectFacts(dog, today))) : null; // 12/11 아픈 날 먼저 챙기기 답이 먼저
   const said = remark?.key || "";
-  const lines = [...getSignals(dog).filter((s) => !(s.id === "med" && t.checkDoses)).map((s) => ["alert", "rose", s.text]) /* 약은 아래 '약 기록 확인' 줄과 겹치면 뺌 */, ...(isMilestone(together) && !said.startsWith("together") ? [["heartPlain", "rose", `오늘 함께한 지 ${together}일이야! 우리 아이 → 이번 주 리포트에서 기념 카드를 만들 수 있어`]] : [])];
+  const sick = said.startsWith("sick:"); // 여름이가 아픈 얘기를 한 날은 해요체 경고 줄을 빼서 같은 말을 두 번 안 함(12/11)
+  const lines = [...(sick ? [] : getSignals(dog)).filter((s) => !(s.id === "med" && t.checkDoses)).map((s) => ["alert", "rose", s.text]) /* 약은 아래 '약 기록 확인' 줄과 겹치면 뺌 */, ...(isMilestone(together) && !said.startsWith("together") ? [["heartPlain", "rose", `오늘 함께한 지 ${together}일이야! 우리 아이 → 이번 주 리포트에서 기념 카드를 만들 수 있어`]] : [])];
   // 할 일 개수는 아래 칩에 있어 말풍선에선 뺀다(11/9) — 여기엔 그날 꼭 볼 것(이상 신호·약·사료·병원 일정)만
   if (t.checkDoses) lines.push(["pill", "teal", `약 먹인 기록 ${t.checkDoses}개를 확인해 줘`]);
   else if (t.nextDose) lines.push(["pill", "teal", `${t.nextDose.time} ${t.nextDose.name} ${t.nextDose.dose} 먹을 차례야`]);
@@ -795,13 +798,42 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
       )}
       <HomeRow dog={dog} onOpen={onOpen} outing={outing} before={remark && (
         <>
-          {remark.go === "vet" && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
+          {remark.go === "worse" && <a className="summary-go" href={EMERGENCY.actions[0].url} target="_blank" rel="noopener"><Ico name="siren" size={15} /> 가까운 24시 병원 <span aria-hidden="true">›</span></a>}
+          {remark.go === "sheet" && <button type="button" className="summary-go" onClick={() => sendSickSheet(dog)}><Ico name="clipboard" size={15} /> 병원에 보여 줄 한 장 <span aria-hidden="true">›</span></button>}
+          {(remark.go === "vet" || remark.go === "worse") && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
           {remark.go === "plus" && <button type="button" className="summary-go" onClick={() => (trackAct("plus_from_sick"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })))}><Ico name="star" size={15} /> 플러스 보기 <span aria-hidden="true">›</span></button>}
           <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>
         </>
       )} />
     </span>
   );
+}
+
+// 아픈 날 먼저 챙기기 띠(12/11): 아픈 동안 비서 탭 위(퍼피·가이드 띠 자리). 누르면 병원용 기록, [다 나았어요]로 직접 끝냄. 맛보기를 쓴 무료면 끝에 작게 플러스 한 줄(권유 단추 아님)
+function SickStrip({ dog, onOpenVet, onChange }) {
+  const today = todayKey();
+  const st = sickStrip(dog.id, today, getRecords(dog.id));
+  if (!st) return null;
+  return (
+    <div className="pc100-strip sick-strip" role="group" aria-label="아픈 날 지켜보는 중">
+      <button type="button" className="sick-strip-main" onClick={onOpenVet} aria-label="병원용 기록 열기">
+        <span className="pc100-strip-ico" aria-hidden="true"><Ico name="bandaid" size={20} /></span>
+        <span className="pc100-strip-body">
+          <span className="pc100-strip-sub">{st.canEnd ? (st.sub || (st.plusHint ? "플러스면 매번 이렇게 챙겨요" : "지켜보는 중")) : st.text}</span>
+          <span className="pc100-strip-title">{st.canEnd ? st.text : st.sub}</span>
+        </span>
+      </button>
+      {st.canEnd ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다 나았다니 다행이에요", { ico: "check" }); onChange(); }}>다 나았어요</button> : <span className="pc100-strip-go">›</span>}
+    </div>
+  );
+}
+
+// 3일째 답 뒤 [병원에 보여 줄 한 장]: 자세히 듣기 한 장(vetSheet)과 같은 그림, 내용은 하루 체크 날짜별 + 늘 같은 물어볼 것(AI 없음)
+async function sendSickSheet(dog) {
+  const ep = currentEpisode(dog.id);
+  if (!ep) return;
+  try { await shareVetSheet(dog, await drawVetSheet(dog, sheetQuestionOf(ep), sheetTextOf(dog.id, ep, todayKey()))); trackAct("vet_sheet"); }
+  catch (e) { if (e?.name !== "AbortError") toast("그림을 만들지 못했어요. 다시 눌러 주세요."); }
 }
 
 // 첫 걸음 ① 병원용 기록 미리 보기: 기록이 없는 첫날엔 진짜 화면이 "기록 없음"뿐이라, 예시 강아지로 채운 한 장을 먼저 보여 준다(11/18)

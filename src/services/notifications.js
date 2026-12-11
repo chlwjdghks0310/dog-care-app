@@ -2,6 +2,7 @@
 // 웹 푸시(VAPID) 구독/테스트 함수도 들어있다. 1단계: 실제 기기에서 뜨는지부터 확인하는
 // 용도라, 서버는 구독을 메모리에만 들고 있고 "지금 당장 테스트 알림 보내기"만 지원한다.
 // 일정 시간에 맞춰 서버가 알아서 쏴주는 건 2단계(서버 스케줄러 + DB)에서 붙인다.
+import { sickAlarmDates } from "./sickCare";
 import { alarmLine as puppyAlarmLine } from "./puppy100";
 import { minutesBefore, nowLabel as getNowLabel, todayKey, addDays, toDateKey } from "../utils/date";
 import { API_BASE } from "./aiClient";
@@ -318,6 +319,8 @@ export function buildPushAlarms() {
       // 문구는 날마다 다른 말로(11/27): rotate에서 날짜 순서대로 하나 — 폰 예약(localNotify)·서버 푸시가 같은 규칙으로 고른다. body는 rotate를 모르는 옛 서버용
       // 퍼피 100일 과제가 남았으면 같은 알림에 한 줄만(알림 수는 늘리지 않음, 했으면 안 붙음)
       ...checkBodies(dogs.length > 1, puppyAlarmLine(dogs)),
+      // 아픈 날 3·7일째(12/11): 그날만 "물어볼 게 있어" — 건강 얘기·사실은 넣지 않음(애플 4.5.4, 미리 예약돼 틀릴 수 있음)
+      special: Object.fromEntries(Object.keys(sickAlarmDates(dogs.map((d) => d.id), todayKey())).map((d) => [d, dogs.length > 1 ? "오늘 꼭 물어볼 게 있대. 10초만 들러 줘" : "오늘 꼭 물어볼 게 있어. 10초만 들러 줘"])),
       url: "/?checkin=1",
       days: plan.days,
       skipDate: dogs.every((d) => checkedInToday(d.id)) ? todayKey() : undefined,

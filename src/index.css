@@ -1522,6 +1522,13 @@ button.seg, button.chip { min-height: 36px; }
 .pc100-strip.done .pc100-strip-sub { color: var(--text-soft); }
 .pc100-strip-title { font-size: 15px; font-weight: 700; line-height: 1.35; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pc100-strip-go { flex-shrink: 0; font-size: 13px; font-weight: 700; color: var(--accent-strong); white-space: nowrap; }
+/* 아픈 날 먼저 챙기기 띠(12/11): 띠 모양은 퍼피 띠 그대로, 안에 단추 둘(병원용 기록 · 다 나았어요) */
+.sick-strip { cursor: default; }
+a.summary-go { text-decoration: none; }
+.sick-strip .pc100-strip-ico { background: var(--warm); }
+.sick-strip .pc100-strip-sub { color: var(--warm); }
+.sick-strip-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sick-strip-end { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .pc100 { margin-bottom: 14px; }
 .pc100-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
 .pc100-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--accent-strong); background: var(--accent-soft); padding: 3px 10px; border-radius: 999px; }
