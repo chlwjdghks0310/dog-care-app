@@ -3,6 +3,7 @@ import { trackAct } from "../services/analytics";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
+import { sickRemark } from "../services/sickCare";
 import { collectFacts } from "../services/checkFacts";
 import { createPortal } from "react-dom";
 import NotifyAsk, { notifyAskPending } from "../components/NotifyAsk";
@@ -766,7 +767,7 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
   // 마친 뒤 한마디(11/26): 오늘 체크를 했으면 여름이가 기록을 보고 한 문장으로 말한다. 그 한마디가 이미 말한 것(기념일)은 아래 줄에서 뺀다
   const today = todayKey();
   const day = getDay(dog.id, today);
-  const remark = day && day.status !== "unknown" ? remarkFor(dog.id, today, collectFacts(dog, today)) : null;
+  const remark = day && day.status !== "unknown" ? (sickRemark(dog.id, today) || remarkFor(dog.id, today, collectFacts(dog, today))) : null; // 12/11 아픈 날 먼저 챙기기 답이 먼저
   const said = remark?.key || "";
   const lines = [...getSignals(dog).filter((s) => !(s.id === "med" && t.checkDoses)).map((s) => ["alert", "rose", s.text]) /* 약은 아래 '약 기록 확인' 줄과 겹치면 뺌 */, ...(isMilestone(together) && !said.startsWith("together") ? [["heartPlain", "rose", `오늘 함께한 지 ${together}일이야! 우리 아이 → 이번 주 리포트에서 기념 카드를 만들 수 있어`]] : [])];
   // 할 일 개수는 아래 칩에 있어 말풍선에선 뺀다(11/9) — 여기엔 그날 꼭 볼 것(이상 신호·약·사료·병원 일정)만
@@ -795,6 +796,7 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
       <HomeRow dog={dog} onOpen={onOpen} outing={outing} before={remark && (
         <>
           {remark.go === "vet" && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
+          {remark.go === "plus" && <button type="button" className="summary-go" onClick={() => (trackAct("plus_from_sick"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })))}><Ico name="star" size={15} /> 플러스 보기 <span aria-hidden="true">›</span></button>}
           <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>
         </>
       )} />

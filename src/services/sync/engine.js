@@ -18,6 +18,7 @@ export const SYNCED_KEYS = [
   "dogcare-schedules-v1",
   "dogcare-rule-overrides-v1",
   "dogcare-records-v1",
+  "dogcare-sick-care-v1", // 12/11 아픈 날 먼저 챙기기(가족도 같은 기간·같은 답)
   "dogcare-meds-v1",
   "dogcare-med-log-v1",
   "dogcare-feeding-settings-v1",

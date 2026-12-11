@@ -18,7 +18,7 @@ const STEM = {
   walk: { "절뚝거림": "다리를 절었" },
   etc: { "긁음·핥음": "많이 긁었", "눈·귀 이상": "눈이나 귀가 불편했", "피부 이상": "피부가 안 좋았", "토함": "토했", "기침·재채기": "기침을 했" },
 };
-const stemOf = (id, label) => STEM[id]?.[label] || null;
+export const stemOf = (id, label) => STEM[id]?.[label] || null;
 const itemOf = (id) => ITEMS.find((i) => i.id === id);
 const hasBatchim = (word) => { const c = word.charCodeAt(word.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0; };
 const josa = (word, withB, without) => word + (hasBatchim(word) ? withB : without);

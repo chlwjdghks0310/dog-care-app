@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Ico from "./Ico";
 import { ITEMS, getDay, saveUsual, saveUnknown, saveDiff, signalsOf, daysThisMonth, daysInRange, runsOf, missedYesterday, awayDays, lastDayBefore, COMEBACK_DAYS } from "../services/dailyCheck";
 import { askFor } from "../services/checkTalk";
+import { sickAskFor, answerSick } from "../services/sickCare";
 import { getRecords } from "../services/records";
 import { markCheckedIn } from "../services/routine";
 import { syncPushAlarms } from "../services/notifications";
@@ -31,7 +32,7 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide, 
   const mark = (d) => (trackAct("check"), d === today && (markCheckedIn(dog.id), syncPushAlarms())); // 오늘 했으면 오늘 체크 알림은 건너뛰게
   const changed = (d) => (mark(d), onChange?.());
   // 오늘 체크는 여름이가 어제·오늘 기록을 알고 묻는다(11/26, services/checkTalk.js). 어제를 놓친 날의 "어제 어땠어?"는 그대로
-  const asked = date && !isYesterday ? askFor(dog.id, today, getRecords(dog.id)) : null;
+  const asked = date && !isYesterday ? (sickAskFor(dog.id, today, getRecords(dog.id)) || askFor(dog.id, today, getRecords(dog.id))) : null; // 12/11 아픈 날 3·7일째는 먼저 챙기는 질문이 먼저
   // 돌아온 사람 맞이(12/2 사용자): 한 달 넘게 쉬다 왔으면 반갑게 + 체크 한 번이면 다시 시작. 쉬는 동안 시기가 바뀌었으면 한 줄 더(쉰 기간과 상관없이)
   const back = date && !isYesterday && !getDay(dog.id, today) ? lastDayBefore(dog.id, today) : "";
   const longAway = back && awayDays(dog.id, today) >= COMEBACK_DAYS;
@@ -51,7 +52,22 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide, 
     if (sig.red.length || sig.warn.length) return (mark(date), setSheet({ date, initial: picks, saved: true }));
     changed(date);
   }
-  const choices = date ? (
+  // 아픈 날 먼저 챙기기(12/11): 다 나았어 / 아직 조금 그래 / 더 심해졌어 — 아니면 저장한 뒤 병원 안내가 필요한지 같은 기준(signalsOf)으로
+  const sickAnswer = (ans) => {
+    try { answerSick(dog.id, today, ask.stage, ans); } catch { return setSheet({ date, initial: ask.picks }); }
+    trackAct(`sick_${ask.stage}_${ans}`);
+    if (ans !== "healed") alertFamily(dog, `오늘 다른 점: ${Object.entries(ask.picks).map(([id, l]) => `${ITEMS.find((i) => i.id === id)?.label} ${l}`).join(", ")}`);
+    const sig = ans === "healed" ? { red: [], warn: [] } : signalsOf(ask.picks);
+    if (sig.red.length) return (mark(date), setSheet({ date, initial: ask.picks, saved: true }));
+    changed(date);
+  };
+  const choices = date && ask?.kind === "sick" ? (
+    <span className="dc-btns">
+      <button type="button" className="dc-usual" onClick={() => sickAnswer("healed")}><Ico name="check" size={18} /> {ask.healed}</button>
+      <button type="button" className="dc-diff" onClick={() => sickAnswer("same")}>{ask.same}</button>
+      <button type="button" className="dc-diff wide" onClick={() => sickAnswer("worse")}>{ask.worse}</button>
+    </span>
+  ) : date ? (
     <>
           <span className="dc-btns">
             {isYesterday ? (
@@ -83,7 +99,7 @@ export default function DailyCheck({ dog, onChange, onSheetChange, onOpenGuide, 
       {date && (
         <span className="summary dc-ask">
           <span className="summary-open pop-in" key={ask?.text || date}>
-            <span className="summary-role">{xmasDay() ? "메리 크리스마스! 🎄" : "하루 체크"} · {dog.name}</span>
+            <span className="summary-role">{ask?.kind === "sick" ? (ask.stage === 7 ? "일주일 정리" : "먼저 물어볼게") : xmasDay() ? "메리 크리스마스! 🎄" : "하루 체크"} · {dog.name}</span>
             {isYesterday ? "어제는 기록이 없어! 어제 어땠어?" : ask.text}
           </span>
           {ask?.from && (
