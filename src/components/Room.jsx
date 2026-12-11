@@ -96,7 +96,7 @@ export function placeSlot(slot, item, g) {
   const maxW = MAXW[slot.row] * g.W; if (w > maxW) { w = maxW; h = w * item.ar; } // 넓적한 물건(밥그릇·방석·소파)은 폭으로 막음 — 옆 자리·강아지와 안 겹치게
   const maxH = y - g.ceil - g.dogH * 0.05; if (h > maxH) { h = maxH; w = h / item.ar; }
   // 12/9 자료용 배치 구도 규칙 2(운영자 먼저): 뒤·앞 줄은 화면 끝에 붙여 그림 폭의 OUT만큼 밖으로 — 가장자리에 띠처럼 남던 틈 없앰(화면 = 방을 들여다보는 창)
-  const out = ground2() ? OUT[slot.row] : undefined;
+  const out = ground2() ? (item.out ?? OUT[slot.row]) : undefined; // 가는 물건(조명)은 out 0 — 갓이 반쯤 잘려 보였음(12/11)
   let left = out !== undefined ? (slot.side < 0 ? -out * w : g.W - (1 - out) * w) : half + slot.side * slot.x * half - w / 2;
   const inner = INNER[slot.row] * g.W;
   if (slot.side < 0) left = Math.max(Math.min(left, half - inner - w), -0.3 * w); // 바깥은 30%까지 화면 밖으로(방이 이어지는 느낌)
