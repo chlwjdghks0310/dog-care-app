@@ -294,7 +294,7 @@ export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.
 export const ground2 = () => operator();
 // 12/9 사용자 "뒤 자리에 계단·소파·썰매는 떠 있는 느낌(옷장·집은 괜찮음)": 위에서 본 그림은 윗면(깊이)이 보이는데 밑면을 벽선에 맞추면
 // 그 깊이만큼 벽 속에 박힌 셈 → 뒤 줄(B)에선 그림 높이 × deep만큼 내려서 뒤쪽 밑면이 벽선에 닿게. 정면 그림(옷장·집·책장)은 0
-const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12 };
+const DEEP = { "f-sofa": 0.12, "j-sled": 0.15, "d-house": 0.06, "d-stairs": 0.2, "j-heater": 0.12, "f-plant": 0.1, "d-tent": 0.12, "f-lamp": 0.1 };
 export const decorOf = (id) => { const d = DECOR.find((x) => x.id === id); if (!d) return null; if (!ground2()) return d; const n = FLOOR2[id], deep = DEEP[id] || 0; return n ? { ...d, ...n, deep, img: `/room/x2/${id}.webp` } : deep ? { ...d, deep } : d; };
 // 12/9 사용자 "사선·정면 둘 다 고를 수 있게, 섞이면 예쁨": 기본은 정면, [돌려 놓기]로 사선(안쪽 보기 · 바깥 보기).
 // 사선 그림은 모두 왼쪽을 보게 그려져 있어 좌우로 뒤집어 씀 — 왼쪽 자리에서 '안쪽'(강아지 쪽) = 뒤집기. room.turn = { 자리: "물건:in|out" }(물건이 바뀌면 무시)
