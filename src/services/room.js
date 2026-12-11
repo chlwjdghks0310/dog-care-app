@@ -286,7 +286,9 @@ export const DECOR = [
 // 12/9 바닥 소품 다시 그리기(하나씩 시행착오, 점검/방꾸미기-시안/바닥소품/) — 운영자 폰에만 먼저: 같은 방 카메라로 다시 그린 그림(public/room/x2) + 바닥 그늘 3겹(Room.jsx)
 // ar = 새 그림 세로/가로, legs = 다리 있는 소품(타원 대신 소품 모양 그림자)
 export const FLOOR2 = { "j-sled": { ar: 0.598, legs: true }, "d-house": { ar: 0.919 }, "f-bookshelf": { ar: 1.634 }, "d-closet": { ar: 1.034, legs: true }, "d-potty": { ar: 0.622 }, "j-heater": { ar: 1.764 }, "j-tangerine": { ar: 0.994 }, "d-cushion": { ar: 0.637, h: 0.4 },
-  "f-sofa": { ar: 0.534, h: 0.95, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.37, h: 0.3, legs: true } };
+  "f-sofa": { ar: 0.534, h: 0.95, legs: true }, "f-plant": { ar: 1.128, h: 1.01 }, "d-toys": { ar: 0.822, h: 0.44 }, "d-bowls": { ar: 0.37, h: 0.3, legs: true },
+  // 12/11 겨울 소품 6개 정면으로 다시(같은 방법 + 흰·검정 매팅)
+  "j-blanket": { ar: 0.906 }, "j-snowman": { ar: 1.216 }, "j-yarn": { ar: 1.025 }, "j-cocoa": { ar: 0.678 }, "j-firewood": { ar: 0.991 }, "j-boots": { ar: 0.866 } };
 export const ground2 = () => operator();
 // 12/9 사용자 "뒤 자리에 계단·소파·썰매는 떠 있는 느낌(옷장·집은 괜찮음)": 위에서 본 그림은 윗면(깊이)이 보이는데 밑면을 벽선에 맞추면
 // 그 깊이만큼 벽 속에 박힌 셈 → 뒤 줄(B)에선 그림 높이 × deep만큼 내려서 뒤쪽 밑면이 벽선에 닿게. 정면 그림(옷장·집·책장)은 0
