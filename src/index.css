@@ -1529,6 +1529,18 @@ a.summary-go { text-decoration: none; }
 .sick-strip .pc100-strip-sub { color: var(--warm); }
 .sick-strip.worse { border-color: var(--warm); }
 .sick-strip .pc100-strip-title { -webkit-line-clamp: 1; }
+.sick-saved { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--text-soft, #6b6460); margin-bottom: 8px; }
+.sick-urgent { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--warm-bg); color: var(--text); font-size: 15px; display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+.sick-urgent a { color: var(--warm-strong); font-weight: 700; text-decoration: none; }
+.dr-er { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 10px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--warm); color: var(--on-warm, #fff); font-size: 15px; font-weight: 700; text-decoration: none; }
+.qa-sub { margin: 0 0 6px; color: var(--text-soft, #6b6460); font-size: 15px; }
+.qa-row { margin-top: 14px; }
+.qa-q { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.qa-seg { display: flex; gap: 6px; }
+.qa-seg button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.qa-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.qa-go { width: 100%; margin-top: 18px; }
+.qa-skip { display: block; width: 100%; margin-top: 6px; min-height: 40px; border: 0; background: none; color: var(--text-soft, #6b6460); font: inherit; font-size: 13px; cursor: pointer; }
 .sick-strip-ask { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }
 .sick-strip-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sick-strip-end { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }

@@ -6,6 +6,7 @@ import { toast } from "../services/toast";
 import { trackAct } from "../services/analytics";
 import Ico from "./Ico";
 import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
+import { EMERGENCY } from "../data/emergency";
 
 const META = {
   "결론": { ico: "idea", cls: "dr-con" },
@@ -23,19 +24,20 @@ function Inline({ s }) {
   return inlineOf(s).map((x, i) => (x.k === "b" ? <b key={i}>{x.t}</b> : x.k === "hl" ? <mark key={i} className="dr-hl">{x.t}</mark> : x.k === "warn" ? <mark key={i} className="dr-warn">{x.t}</mark> : <span key={i}>{x.t}</span>));
 }
 
-function Blocks({ lines, lead }) {
-  const out = []; let list = null; let rows = null;
-  const flush = () => { if (list) out.push(<ul key={`l${out.length}`} className="dr-ul">{list}</ul>); if (rows) out.push(<table key={`t${out.length}`} className="dr-table"><tbody>{rows}</tbody></table>); list = null; rows = null; };
+function Blocks({ lines, lead, now }) {
+  const out = []; let list = null; let rows = null; let afterNow = false; // now: '지금 바로' 목록 바로 아래 넣을 것(아픈 날 24시 병원 단추)
+  const flush = () => { if (list) { out.push(<ul key={`l${out.length}`} className="dr-ul">{list}</ul>); if (afterNow && now) { out.push(<span key="now">{now}</span>); now = null; } afterNow = false; } if (rows) out.push(<table key={`t${out.length}`} className="dr-table"><tbody>{rows}</tbody></table>); list = null; rows = null; };
   blocksOf(lines).forEach((b, i) => {
     if (b.li != null) { if (rows) flush(); (list ||= []).push(<li key={i}><Inline s={b.li} /></li>); return; }
     if (b.row) { if (list) flush(); (rows ||= []).push(<tr key={i}>{b.row.map((c, j) => (rows.length === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>))}</tr>); return; }
     flush();
-    if (b.h) out.push(<h5 key={i} className="dr-h">{b.h}</h5>);
+    if (b.h) { out.push(<h5 key={i} className="dr-h">{b.h}</h5>); afterNow = /지금/.test(b.h); }
     else if (b.date != null) out.push(<div key={i} className="dr-tl"><time>{b.date}</time><span><Inline s={b.text.replace(/\s*\|\s*/g, " · ")} /></span></div>);
     else if (lead && i === 0) { const m = b.p.match(/^(.+?[.!?])\s+(.+)$/); out.push(<p key={i}>{m ? <><span className="dr-lead"><Inline s={m[1]} /></span><Inline s={m[2]} /></> : <span className="dr-lead"><Inline s={b.p} /></span>}</p>); } // 결론은 첫 문장만 크게
     else out.push(<p key={i}><Inline s={b.p} /></p>);
   });
   flush();
+  if (now) out.push(<span key="now">{now}</span>); // 소제목이 없던 답이면 칸 끝에
   return out;
 }
 
@@ -54,7 +56,10 @@ async function sendSheet(dog, question, text) {
   catch (e) { if (e?.name !== "AbortError") toast("그림을 만들지 못했어요. 다시 눌러 주세요."); }
 }
 
-export default function DetailRich({ dog, text, live, question }) {
+const ER = () => <a className="dr-er" href={EMERGENCY.actions[0].url} target="_blank" rel="noopener"><Ico name="siren" size={16} /> 가까운 24시 병원 찾기</a>;
+
+export default function DetailRich({ dog, text, live, question, sick }) {
+  const night = (() => { const h = new Date().getHours(); return h >= 21 || h < 8; })();
   const secs = splitSections(text).filter((s) => s.lines.length || live);
   return (
     <div className="asst-detail dr">
@@ -76,7 +81,7 @@ export default function DetailRich({ dog, text, live, question }) {
         return (
           <section key={s.name} className={`dr-sec ${m.cls || ""}`}>
             <h4><Ico name={m.ico || "note"} size={18} sticker /> {m.title ? m.title(dog.name) : s.name}</h4>
-            <Blocks lines={s.lines} lead={s.name === "결론"} />
+            <Blocks lines={s.lines} lead={s.name === "결론"} now={sick && !live && (s.name === "병원에 가야 할 신호" || (night && s.name === "결론")) ? <ER /> : null} />
             {last && <span className="dr-caret" aria-hidden="true" />}
           </section>
         );

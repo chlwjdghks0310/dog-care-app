@@ -3,7 +3,7 @@ import { trackAct } from "../services/analytics";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
-import { sickRemark, sickStrip, endSick, sheetTextOf, sheetQuestionOf, currentEpisode, aiAllowed, aiQuestionOf, markAiUsed } from "../services/sickCare";
+import { sickRemark, sickStrip, endSick, sheetTextOf, sheetQuestionOf, currentEpisode, aiAllowed, aiQuestionOf, saveJudge, judgeOf, judgeWhen, askMode, canAskAgain, quickRows, saveQuick, quickUrgent } from "../services/sickCare";
 import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
 import { toast } from "../services/toast";
 import { collectFacts } from "../services/checkFacts";
@@ -245,15 +245,27 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
   useEffect(() => {
     const on = (e) => {
       if (e.detail?.dogId !== dog.id || busyRef.current) return;
-      const q = aiQuestionOf(dog.id, todayKey());
-      if (!q) return;
-      trackAct("sick_ai");
-      setMode("chat");
-      setMessages((m) => [...m, { role: "user", text: q }, { role: "ai", kind: "info", said: q, sick: true, history: [], memory: [], emergency: null, situation: null, results: [] }]);
+      const j = judgeOf(dog.id);
+      if (e.detail.mode !== "fresh" && j) { // ① 받은 판단 다시 보기(AI 다시 안 부름)
+        setMode("chat");
+        setMessages((m) => [...m, { role: "user", text: j.q }, { role: "ai", kind: "info", said: j.q, sick: true, saved: j, history: [], memory: [], emergency: null, situation: null, results: [] }]);
+        return;
+      }
+      const rows = quickRows(dog.id, todayKey());
+      if (rows.length) setQuick(rows); // ② 묻기 전에 세 가지
+      else sickAsk(false);
     };
     window.addEventListener("dogcare-sick-ask", on);
     return () => window.removeEventListener("dogcare-sick-ask", on);
   }, [dog.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [quick, setQuick] = useState(null);
+  const sickAsk = (urgent) => {
+    const q = aiQuestionOf(dog.id, todayKey());
+    if (!q) return;
+    trackAct("sick_ai");
+    setMode("chat");
+    setMessages((m) => [...m, { role: "user", text: q }, { role: "ai", kind: "info", said: q, sick: true, urgent, history: [], memory: [], emergency: null, situation: null, results: [] }]);
+  };
   const threadRef = useRef({ turns: [] }); // 지금 대화에서 주고받은 [{ q, a }] — 화면을 떠나면 비운다(지난 대화는 chatMemory가 기억)
 
   // 보내기: 🎤 음성 인식이 끝나도 바로 이리로(듣는 동안 화면이 바뀌어도 최신 send를 쓰도록 ref로)
@@ -428,6 +440,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           </RoomScene>
         </div>
       )}
+      {quick && <QuickAskSheet rows={quick} onClose={() => setQuick(null)} onDone={(ans) => { const rows = quick; setQuick(null); if (ans) saveQuick(dog.id, todayKey(), rows, ans); sickAsk(Boolean(ans && quickUrgent(ans))); }} />}
       {!isChat && (sickStrip(dog.id, todayKey(), getRecords(dog.id)) ? <SickStrip dog={dog} onOpenVet={onOpenVet} onChange={() => refresh((n) => n + 1)} /> : <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />)}
       {scene && (
         <div ref={barRef} className="hr-bar">
@@ -722,7 +735,7 @@ function InfoAnswer({ msg, dog, active, onAsk, onAnswered, onThinking }) {
           </div>
         </div>
       )}
-      {!emergency && said && <AssistantAnswer dog={dog} said={said} sick={msg.sick} history={msg.history} memory={msg.memory} active={active} onAsk={onAsk} onAnswered={onAnswered} onThinking={onThinking} />}
+      {!emergency && said && <AssistantAnswer dog={dog} said={said} sick={msg.sick} saved={msg.saved} urgent={msg.urgent} history={msg.history} memory={msg.memory} active={active} onAsk={onAsk} onAnswered={onAnswered} onThinking={onThinking} />}
       {!emergency && results.length > 0 && <p className="info-lead">멍케어 자료에서 관련 내용도 찾아봤어요.</p>}
       {results.map((r) => <InfoCard key={r.card.id} card={r.card} />)}
       {/* 11/26: 여름이가 답한 뒤에는 "준비된 자료가 없어요"와 아래 참고 문구를 되풀이하지 않는다(답 안에 "진단이 아니에요"가 있다) — 읽을 글을 줄인다 */}
@@ -784,6 +797,7 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
   const day = getDay(dog.id, today);
   const remark = day && day.status !== "unknown" ? (sickRemark(dog.id, today) || remarkFor(dog.id, today, collectFacts(dog, today))) : null; // 12/11 아픈 날 먼저 챙기기 답이 먼저
   const said = remark?.key || "";
+  const ai = remark ? askMode(dog.id) : null; // "ask" | "replay" | null
   const sick = said.startsWith("sick:"); // 여름이가 아픈 얘기를 한 날은 해요체 경고 줄을 빼서 같은 말을 두 번 안 함(12/11)
   const lines = [...(sick ? [] : getSignals(dog)).filter((s) => !(s.id === "med" && t.checkDoses)).map((s) => ["alert", "rose", s.text]) /* 약은 아래 '약 기록 확인' 줄과 겹치면 뺌 */, ...(isMilestone(together) && !said.startsWith("together") ? [["heartPlain", "rose", `오늘 함께한 지 ${together}일이야! 우리 아이 → 이번 주 리포트에서 기념 카드를 만들 수 있어`]] : [])];
   // 할 일 개수는 아래 칩에 있어 말풍선에선 뺀다(11/9) — 여기엔 그날 꼭 볼 것(이상 신호·약·사료·병원 일정)만
@@ -811,12 +825,12 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
       )}
       <HomeRow dog={dog} onOpen={onOpen} outing={outing} before={remark && (
         <>
-          {sick && aiAllowed(dog.id) && <button type="button" className="summary-go" onClick={() => window.dispatchEvent(new CustomEvent("dogcare-sick-ask", { detail: { dogId: dog.id } }))}><Ico name="chatHeart" size={15} /> 비서에게 물어보기 <span aria-hidden="true">›</span></button>}
+          {(sick || remark.go === "ask") && ai && <button type="button" className="summary-go" onClick={() => window.dispatchEvent(new CustomEvent("dogcare-sick-ask", { detail: { dogId: dog.id } }))}><Ico name="chatHeart" size={15} /> {ai === "replay" ? "비서 판단 다시 보기" : "비서에게 물어보기"} <span aria-hidden="true">›</span></button>}
           {remark.go === "worse" && <a className="summary-go" href={EMERGENCY.actions[0].url} target="_blank" rel="noopener"><Ico name="siren" size={15} /> 가까운 24시 병원 <span aria-hidden="true">›</span></a>}
-          {remark.go === "sheet" && !aiAllowed(dog.id) && <button type="button" className="summary-go" onClick={() => sendSickSheet(dog)}><Ico name="clipboard" size={15} /> 병원에 보여 줄 한 장 <span aria-hidden="true">›</span></button>}
-          {(remark.go === "vet" || (remark.go === "worse" && !aiAllowed(dog.id))) && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
+          {remark.go === "sheet" && !ai && <button type="button" className="summary-go" onClick={() => sendSickSheet(dog)}><Ico name="clipboard" size={15} /> 병원에 보여 줄 한 장 <span aria-hidden="true">›</span></button>}
+          {(remark.go === "vet" || (remark.go === "worse" && !ai)) && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
           {remark.go === "plus" && <button type="button" className="summary-go" onClick={() => (trackAct("plus_from_sick"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })))}><Ico name="star" size={15} /> 플러스 보기 <span aria-hidden="true">›</span></button>}
-          {remark.go !== "worse" && !(sick && aiAllowed(dog.id) && remark.go === "vet") && <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>}
+          {remark.go !== "worse" && !(sick && ai && remark.go === "vet") && <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>}
         </>
       )} />
     </span>
@@ -828,19 +842,48 @@ function SickStrip({ dog, onOpenVet, onChange }) {
   const today = todayKey();
   const st = sickStrip(dog.id, today, getRecords(dog.id));
   if (!st) return null;
-  const ai = !st.done && aiAllowed(dog.id); // 누르면 비서가 아픈 기간 기록을 보고 판단(플러스·첫 맛보기), 아니면 병원용 기록
+  const j = judgeOf(dog.id);
+  const ai = st.done ? (j ? "replay" : null) : askMode(dog.id); // 누르면 비서 판단(플러스·첫 맛보기) 또는 받은 판단 다시 보기, 아니면 병원용 기록
   return (
     <div className={`pc100-strip sick-strip${st.worse ? " worse" : ""}`} role="group" aria-label="아픈 날 지켜보는 중">
-      <button type="button" className="sick-strip-main" onClick={ai ? () => window.dispatchEvent(new CustomEvent("dogcare-sick-ask", { detail: { dogId: dog.id } })) : onOpenVet} aria-label={ai ? "비서에게 물어보기" : "병원용 기록 열기"}>
+      <button type="button" className="sick-strip-main" onClick={ai ? () => window.dispatchEvent(new CustomEvent("dogcare-sick-ask", { detail: { dogId: dog.id } })) : onOpenVet} aria-label={ai === "replay" ? "비서 판단 다시 보기" : ai ? "비서에게 물어보기" : "병원용 기록 열기"}>
         <span className="pc100-strip-ico" aria-hidden="true"><Ico name="bandaid" size={20} /></span>
         <span className="pc100-strip-body">
           <span className="pc100-strip-sub">{st.sub}</span>
           <span className="pc100-strip-title">{st.title}</span>
-          {ai && <span className="sick-strip-ask"><Ico name="chatHeart" size={13} /> 병원 갈지 비서에게 물어보기 ›</span>}
+          {ai && <span className="sick-strip-ask"><Ico name="chatHeart" size={13} /> {ai === "replay" ? `비서 판단 다시 보기 · ${judgeWhen(j)} ›` : "병원 갈지 비서에게 물어보기 ›"}</span>}
         </span>
       </button>
       {st.end ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다행이에요. 지켜보기를 마쳤어요", { ico: "check" }); onChange(); }}>괜찮아졌어요</button> : <span className="pc100-strip-go" aria-hidden="true">›</span>}
     </div>
+  );
+}
+
+// ② 묻기 전에 세 가지(12/11): 오늘 몇 번·기운·밥물 → 질문·한 장에 들어감. 모르면 건너뛰기
+function QuickAskSheet({ rows, onClose, onDone }) {
+  const [ans, setAns] = useState({});
+  return createPortal(
+    <div className="es-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="es-sheet qa-sheet" role="dialog" aria-label="묻기 전에 세 가지">
+        <div className="es-top">
+          <button type="button" className="es-x" aria-label="닫기" onClick={onClose}>✕</button>
+          <div className="es-title">묻기 전에 {rows.length === 3 ? "세" : rows.length === 2 ? "두" : "한"} 가지만</div>
+          <span style={{ width: 36 }} />
+        </div>
+        <div className="es-scroll" style={{ padding: "0 16px 16px" }}>
+        <p className="qa-sub">더 정확하게 봐 줄게. 모르면 넘어가도 돼.</p>
+        {rows.map((r) => (
+          <div key={r.key} className="qa-row" role="radiogroup" aria-label={r.q}>
+            <div className="qa-q">{r.q}</div>
+            <div className="qa-seg">{r.opts.map((o) => <button key={o} type="button" role="radio" aria-checked={ans[r.key] === o} className={ans[r.key] === o ? "on" : ""} onClick={() => setAns((a) => ({ ...a, [r.key]: o }))}>{o}</button>)}</div>
+          </div>
+        ))}
+        <button type="button" className="btn btn-primary qa-go" onClick={() => onDone(ans)}>비서에게 물어보기</button>
+        <button type="button" className="qa-skip" onClick={() => onDone(null)}>건너뛰고 바로 묻기</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -916,7 +959,7 @@ function FirstSteps({ dog, onWeight, onUsual, onVet, onLater }) {
 
 // 멍케어 비서(11/17 재도입 → 11/20 두 단계 → 11/26 여름이 말투): 빠른 답은 강아지가 직접 말한다(말 · 병원 얘기, Haiku) + 다음 질문 단추(이어 묻기 두 번까지).
 // 플러스는 그 아래 [자세히 듣기](Sonnet 다섯 칸 — 설명이 길어 예전 말투 그대로, 하루 20번). 응급은 위 응급 카드가 대신한다.
-function AssistantAnswer({ dog, said, sick, history, memory, active, onAsk, onAnswered, onThinking }) {
+function AssistantAnswer({ dog, said, sick, saved, urgent, history, memory, active, onAsk, onAnswered, onThinking }) {
   const [res, setRes] = useState(null); // { tier, answer, say, vet, next, left, detailLeft } | { error, status }
   const [more, setMore] = useState(null); // 자세한 답 { answer, left } | { error } | "loading"
   const answered = useRef(onAnswered); answered.current = onAnswered;
@@ -925,10 +968,11 @@ function AssistantAnswer({ dog, said, sick, history, memory, active, onAsk, onAn
     const controller = new AbortController();
     setRes(null); setMore(null);
     thinking.current?.(true);
+    if (saved) { thinking.current?.(false); setMore({ answer: saved.answer }); return undefined; }
     if (sick) { // 아픈 날 비서 판단: 빠른 답 없이 바로 자세히(자세히 듣기와 같은 칸·한 장 단추)
       setMore("loading");
       askAssistant(dog, said, { signal: controller.signal, detail: true, sick: true, onText: (t) => setMore({ live: true, answer: t }) }).then((a) => {
-        thinking.current?.(false); setMore(a); setRes({ tier: a.tier, sick: true }); markAiUsed(dog.id, todayKey());
+        thinking.current?.(false); setMore(a); setRes({ tier: a.tier, sick: true }); saveJudge(dog.id, todayKey(), said, a.answer);
       }).catch((e) => { if (e.name !== "AbortError") { thinking.current?.(false); setRes({ sick: true }); setMore({ error: e.message }); } });
       return () => controller.abort();
     }
@@ -948,9 +992,11 @@ function AssistantAnswer({ dog, said, sick, history, memory, active, onAsk, onAn
   const openPlus = () => (trackAct("plus_from_ask"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })));
   if (sick) return (
     <div className="asst">
+      {saved && <div className="sick-saved"><span>비서 판단 · {judgeWhen(saved)}</span>{canAskAgain(dog.id, todayKey()) && <button type="button" className="summary-go" onClick={() => window.dispatchEvent(new CustomEvent("dogcare-sick-ask", { detail: { dogId: dog.id, mode: "fresh" } }))}>오늘 상태로 새로 묻기 ›</button>}</div>}
+      {urgent && <p className="sick-urgent"><Ico name="siren" size={16} /> 축 처지거나 안 먹으면 오늘 병원에 물어보는 게 좋아요. <a href={EMERGENCY.actions[0].url} target="_blank" rel="noopener">가까운 24시 병원 ›</a></p>}
       {more === "loading" || !more ? <p className="faint" style={{ margin: 0 }}><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={14} /></span>아픈 동안 적은 기록을 하나씩 읽는 중이에요…</p>
         : more.error ? <p className="error-text" style={{ margin: 0 }}>{more.error}</p>
-        : <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} question={said} />}
+        : <DetailRich dog={dog} text={more.answer} live={Boolean(more.live)} question={said} sick />}
     </div>
   );
   if (!res) return <p className="info-lead"><span className="avatar-loading" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 6 }}><Ico name="paw" size={16} /></span>{josa(dog.name, "이가", "가")} 기록을 떠올리는 중…</p>;

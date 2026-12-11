@@ -151,7 +151,7 @@ export function sheetTextOf(dogId, ep, today) {
     const day = getDay(dogId, d);
     const said = day?.status === "usual" ? "평소" : day?.status === "diff" ? (day.note || Object.values(day.picks || {}).join(", ")) : "";
     const more = recs.filter((r) => r.at.slice(0, 10) === d).map(recLine).filter(Boolean);
-    const line = [said, ...more].filter(Boolean).join(" · ");
+    const line = [said, ...more, ep.quick?.[d]].filter(Boolean).join(" · ");
     if (line) rows.push(`- ${md(d)} | ${line}`);
   }
   const asks = [...new Set([...Object.keys(ep.picks).map((id) => ASK_BY[id]).filter(Boolean), ...GENERAL_ASKS])].slice(0, 4);
@@ -164,6 +164,43 @@ export function aiAllowed(dogId) {
   return isPlus(dogId) || (Boolean(mine.ep) && mine.taste === mine.ep.start && !mine.aiUsed) || (!mine.taste && !mine.aiUsed);
 }
 export function markAiUsed(dogId, today) { const mine = read()[dogId] || {}; if (!isPlus(dogId) && !mine.aiUsed) save(dogId, { ...mine, aiUsed: today, taste: mine.taste || mine.ep?.start }); }
+// ① 받은 판단은 이번 아픈 기간에 붙여 둔다(폰·백업) → 띠·한마디에서 다시 보기(AI 다시 안 부름). 끝난 기간에도 남음
+const hhmm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+export function saveJudge(dogId, today, q, answer) {
+  markAiUsed(dogId, today);
+  const mine = read()[dogId] || {};
+  if (mine.ep && answer) save(dogId, { ...mine, ep: { ...mine.ep, judge: { at: `${today}T${hhmm()}`, q, answer } } });
+}
+export const judgeOf = (dogId) => read()[dogId]?.ep?.judge || null;
+const PART = (h) => (h < 5 ? "새벽" : h < 11 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤");
+export const judgeWhen = (j) => `${md(j.at.slice(0, 10))} ${PART(Number(j.at.slice(11, 13)))}`;
+// 띠·한마디 단추: 받은 판단이 있으면 다시 보기, 없고 쓸 수 있으면 묻기
+export const askMode = (dogId) => (!sickOn() ? null : judgeOf(dogId) ? "replay" : aiAllowed(dogId) ? "ask" : null);
+// 다시 보기 화면의 [오늘 상태로 새로 묻기]: 플러스 · 판단이 어제 이전 · 아직 아픈 중
+export const canAskAgain = (dogId, today) => { const mine = read()[dogId] || {}; return isPlus(dogId) && Boolean(mine.ep && !mine.ep.end && mine.ep.judge && mine.ep.judge.at.slice(0, 10) < today); };
+
+// ② 묻기 전에 세 가지(오늘 몇 번 · 기운 · 밥·물). 오늘 체크에 이미 고른 줄은 뺀다. 답은 이번 기간 quick[오늘]에 — 질문·병원에 보여 줄 한 장에 들어감
+const COUNTS = ["없음", "1번", "2번", "3번+"];
+export function quickRows(dogId, today) {
+  const ep = read()[dogId]?.ep;
+  if (!ep || ep.end || ep.quick?.[today]) return [];
+  const [id, label = ""] = Object.entries(ep.picks)[0] || [];
+  const picked = getDay(dogId, today)?.status === "diff" ? getDay(dogId, today).picks : {};
+  const first = id === "vomit" ? (/기침/.test(label) ? ["count", "오늘 몇 번 기침했어?", COUNTS, "기침"] : /숨/.test(label) ? ["count", "오늘도 숨이 가빴어?", ["아니", "조금", "계속"], "숨 가쁨"] : ["count", "오늘 몇 번 토했어?", COUNTS, "토"])
+    : id === "stool" ? ["count", "오늘 변은 몇 번 그랬어?", COUNTS, "변"]
+    : id === "urine" ? ["count", "오늘 쉬는 몇 번 그랬어?", COUNTS, "쉬"]
+    : ["count", "오늘도 그랬어?", ["아니", "조금", "계속"], label || "증상"];
+  return [first, !picked.energy && ["energy", "기운은?", ["평소", "조금 덜", "축 처짐"], "기운"], !picked.meal && !picked.water && ["meal", "밥·물은?", ["평소", "조금", "안 먹음"], "밥·물"]]
+    .filter(Boolean).map(([key, q, opts, short]) => ({ key, q, opts, short }));
+}
+export function saveQuick(dogId, today, rows, ans) {
+  const mine = read()[dogId] || {};
+  if (!mine.ep) return "";
+  const text = rows.filter((r) => ans[r.key]).map((r) => `${r.short} ${ans[r.key]}`).join(" · ");
+  if (text) save(dogId, { ...mine, ep: { ...mine.ep, quick: { ...(mine.ep.quick || {}), [today]: text } } });
+  return text;
+}
+export const quickUrgent = (ans) => ans.energy === "축 처짐" || ans.meal === "안 먹음";
 // 비서에게 보낼 질문: 아픈 기간을 날짜·답으로 풀어서(비서는 기록 전체도 따로 받는다)
 export function aiQuestionOf(dogId, today) {
   const ep = read()[dogId]?.ep;
@@ -171,7 +208,7 @@ export function aiQuestionOf(dogId, today) {
   const n = dayOf(today) - dayOf(ep.start);
   const SAID = { healed: "다 나았어", same: "아직 조금 그래", worse: "더 심해졌어" }; // 보호자가 고른 말 그대로(12/11 견본: "16일엔 조금"을 '16일에 조금 토함'으로 읽었음)
   const said = [ep.a.d3 && `${md(ep.a.d3)}에 어떠냐고 물었을 땐 "${SAID[ep.a[3]]}"라고 했어`, ep.a.d7 && `${md(ep.a.d7)}엔 "${SAID[ep.a[7]]}"라고 했어`].filter(Boolean).join(", ");
-  return `${md(ep.start)}부터 이런 모습이 있었어: ${Object.values(ep.picks).join(", ")}.${said ? ` ${said}.` : ""} 오늘로 ${n + 1}일째야.${getDay(dogId, today)?.status === "usual" && !ep.a.d3 && !ep.a.d7 ? " 오늘은 평소 같다고 체크했어." : ""} 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.`;
+  return `${n ? `${md(ep.start)}부터` : "오늘"} 이런 모습이 있었어: ${Object.values(ep.picks).join(", ")}.${said ? ` ${said}.` : ""}${n ? ` 오늘로 ${n + 1}일째야.` : ""}${ep.quick?.[today] ? ` 오늘 상태: ${ep.quick[today]}.` : ""}${getDay(dogId, today)?.status === "usual" && !ep.a.d3 && !ep.a.d7 ? " 오늘은 평소 같다고 체크했어." : ""} 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.`;
 }
 export const sheetQuestionOf = (ep) => `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")} — 집에서 어떻게 지켜보면 될까요?`;
 export const sheetAllowed = (dogId, ep) => { const mine = read()[dogId] || {}; return isPlus(dogId) || mine.taste === ep.start; };
@@ -179,10 +216,15 @@ export const sheetAllowed = (dogId, ep) => { const mine = read()[dogId] || {}; r
 // 체크 뒤 한마디(오늘 답한 날, 또는 끝난 뒤 처음 체크한 날 한 번 권유). { key, text, go: "vet"|"worse"|"plus"|"sheet" }
 export function sickRemark(dogId, today) {
   if (!sickOn()) return null;
-  const mine = read()[dogId] || {};
+  let mine = read()[dogId] || {};
+  if ((!mine.ep || mine.ep.end) && getDay(dogId, today)?.status === "diff") mine = episodeOf(dogId, today, getRecords(dogId)).mine; // ③ 첫날: 방금 체크로 기간이 막 생겼을 수 있음
   const ep = mine.ep;
   if (!ep) return null;
   const stage = ep.a.d7 === today ? 7 : ep.a.d3 === today ? 3 : 0;
+  // ③ 첫날 입구: 병원에 물어볼 신호(빨강·주황)를 고른 날 — 다음 날 띠까지 기다리지 않게. 경고 줄은 그대로 둔다(key가 sick:이 아님)
+  if (!stage && !ep.end && ep.start === today && serious(ep.picks) && askMode(dogId)) {
+    return { key: `sickfirst:${today}`, text: `오늘 ${labelsOf(ep.picks)} 체크했구나. 걱정되지? 지금까지 적은 걸 보고 병원에 갈지 같이 봐 줄게.`, go: "ask" };
+  }
   if (!stage) {
     // 맛보기로 끝까지 챙긴 무료 — 다 나아서 끝난 다음 날부터 사흘 안, 처음 체크한 날 한 번(아픈 동안·심해졌던 기간엔 권하지 않음)
     const gap = ep.end ? dayOf(today) - dayOf(ep.end) : 0;
