@@ -1,52 +1,64 @@
-// 아픈 날, 먼저 챙겨요(12/11 사용자 "추천대로" — 시안 https://claude.ai/artifact/1jxFDAhDddPdMyF9moXo3d, 1.0.6 플러스 대표 기능)
+// 아픈 날, 먼저 챙겨요(12/11 — 시안 https://claude.ai/artifact/1jxFDAhDddPdMyF9moXo3d, 1.0.6 플러스 대표 기능)
 // 하루 체크·기록에 아픈 쪽 다른 점이 생긴 날 = 시작. 1일째는 원래 있는 "어제 ○○잖아"(checkTalk.askFor), 3일째·7일째에 여름이가 먼저 묻고(sickAskFor),
-// 답하면 체크 뒤 한마디가 그 답에 맞게(sickRemark). 아픈 동안 비서 탭 위에 띠(sickStrip). 규칙 문장만(AI 없음 — 비용 0), 병 이름·약 얘기 없음.
-// 12/11 2차(사용자 "추천대로 다"): '아직 조금'은 새 증상 기록을 만들지 않음 · 평소 이틀 이어지면 저절로 끝 · 중간 증상 합침 · "사흘 지났는데" ·
-//   3·7일째 하루 체크 알림 문구만 "물어볼 게 있어"(건강 얘기 없음) · 3일째 답하면 병원에 보여 줄 한 장(플러스·맛보기) · 아픈 동안엔 플러스 권유 없음 → 끝난 다음 체크 때 한 번
-import { getDay, saveUsual, saveDiff } from "./dailyCheck";
+// 답하면 체크 뒤 한마디가 그 답에 맞게(sickRemark). 규칙 문장만(AI 없음 — 비용 0), 병 이름·약 얘기 없음.
+// 3차(12/11 사용자 "견주 입장에서 만족하게"): 견주가 바라는 것 = ① 별일 아니면 조용히(한 번 무른 변에 일주일 띠 ✗) ② 아프면 "언제부터·몇 번"을 대신 기억
+//   ③ 병원 갈지 판단을 도와주는 말·단추 ④ 나았으면 바로 끝 ⑤ 걱정할 때 장사 ✗. 그래서:
+//   띠는 '지켜볼 만한' 기간만(병원에 물어볼 신호가 있었거나, 이틀 넘게 이어졌거나, 3일째에 아직·더 심해짐) · 시작한 다음 날부터 ·
+//   [괜찮아졌어요]는 오늘 체크를 마친 뒤에만(체크 말풍선 [다 나았어]와 겹치지 않게) · 더 심해졌다고 하면 끝내지 않고 14일까지 띠로 병원 안내 ·
+//   알림은 약속하지 않는 말("오늘은 어땠는지 꼭 알려 줘") · 플러스 얘기는 아픈 동안 어디에도 없음 → 맛보기로 끝까지 챙긴 무료에게 다 나은 뒤 한 번만
+import { getDay, saveUsual, saveDiff, ITEMS } from "./dailyCheck";
 import { stemOf, picksFromRecords } from "./checkTalk";
 import { readJSON, writeJSON } from "./storage";
 import { addDays, toDateKey } from "../utils/date";
 import { isPlus } from "./plus";
+import { getRecords } from "./records";
 
 export const SICK_OPEN = false; // 모두에게 여는 날 true(1.0.6) — 지금은 운영자 폰만
 const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
 export const sickOn = () => SICK_OPEN || operator();
 
-const KEY = "dogcare-sick-care-v1"; // { [dogId]: { ep: { start, picks, a: { 3?, 7?, d3?, d7? }, end?, how? }, last?, taste?: 맛보기로 쓴 기간 시작일, offered?: 권한 날 } }
+const KEY = "dogcare-sick-care-v1"; // { [dogId]: { ep: { start, picks, days[], a: { 3?, 7?, d3?, d7? }, end?, how? }, last?, taste?: 맛보기로 쓴 기간 시작일, offered?: 권한 날 } }
 const dayOf = (k) => Math.round(Date.parse(`${k}T00:00:00Z`) / 864e5);
 const plus = (k, n) => toDateKey(addDays(new Date(`${k}T00:00:00`), n));
 const md = (k) => `${Number(k.slice(8, 10))}일`;
 const GAP = ["", "하루", "이틀", "사흘", "나흘", "닷새", "엿새", "일주일", "여드레", "아흐레"];
-export const SAME_NOTE = "아직 조금(보호자 답)"; // 하루 체크에 남는 말 — 병원용 기록에 그대로
-// 아픈 쪽만(많이 먹음·산책 못 감·짧게만은 시작하지 않음)
+export const SAME_NOTE = "아직 조금(보호자 답)"; // 하루 체크에 남는 말 — 병원용 기록·한 장에 그대로
+// 아픈 쪽만(많이 먹음은 시작하지 않음, 줄기 없는 산책 못 감·짧게만도)
 const sickPicks = (picks = {}) => Object.fromEntries(Object.entries(picks).filter(([id, label]) => label !== "많이 먹음" && stemOf(id, label)));
+const opt = (id, label) => ITEMS.find((i) => i.id === id)?.options.find((o) => o.label === label);
+const serious = (picks) => Object.entries(picks).some(([id, l]) => opt(id, l)?.red || opt(id, l)?.warn); // 병원에 물어볼 신호가 붙은 선택
 const read = () => readJSON(KEY, {});
 const save = (dogId, mine) => { const all = read(); all[dogId] = mine; writeJSON(KEY, all); };
 
-// 그날의 아픈 다른 점: 하루 체크 + 그날 적은 기록(증상·변·밥). 하루 체크가 만든 기록은 picksFromRecords가 뺀다
 function sickOfDay(dogId, d, records) {
   const day = getDay(dogId, d);
   return { ...sickPicks(picksFromRecords(records, d).picks), ...sickPicks(day?.status === "diff" ? day.picks : {}) };
 }
 const usual = (dogId, d) => getDay(dogId, d)?.status === "usual";
+const worsened = (ep) => ep.a[3] === "worse" || ep.a[7] === "worse";
 
-// 지금 아픈 기간(없으면 새로 찾아 시작). 진행 중이면 새 증상을 합치고, 평소가 이틀 이어졌거나 7일째 묻기를 사흘 넘게 놓쳤으면 닫는다
+// 지금 아픈 기간(없으면 새로 찾아 시작). 진행 중이면 새 증상·아픈 날을 합치고, 평소가 이틀 이어졌거나 오래 답이 없으면 조용히 닫는다
 export function episodeOf(dogId, today, records = []) {
   let mine = read()[dogId] || {};
-  let ep = mine.ep && !mine.ep.end ? mine.ep : null;
+  const ep = mine.ep && !mine.ep.end ? mine.ep : null;
   if (ep) {
     const n = dayOf(today) - dayOf(ep.start);
-    let close = n > 9 ? "quiet" : "";
+    let close = n > (worsened(ep) ? 14 : 9) ? "quiet" : "";
     let picks = ep.picks;
-    for (let i = 1; i <= Math.min(n, 9) && !close; i++) {
+    const days = new Set(ep.days || [ep.start]);
+    for (let i = 1; i <= Math.min(n, 14) && !close; i++) {
       const d = plus(ep.start, i);
       if (d >= today) break;
       if (i >= 2 && usual(dogId, d) && usual(dogId, plus(d, -1))) close = "usual";
-      for (const [id, l] of Object.entries(sickOfDay(dogId, d, records))) if (!picks[id]) picks = { ...picks, [id]: l }; // 처음 것 먼저, 새로 생긴 건 뒤에
+      const got = sickOfDay(dogId, d, records);
+      if (Object.keys(got).length) days.add(d);
+      for (const [id, l] of Object.entries(got)) if (!picks[id]) picks = { ...picks, [id]: l }; // 처음 것 먼저, 새로 생긴 건 뒤에
     }
     if (close) { mine = { ...mine, ep: { ...ep, end: today, how: close }, last: today }; save(dogId, mine); return { ep: null, mine, closed: mine.ep }; }
-    if (Object.keys(picks).length !== Object.keys(ep.picks).length) { mine = { ...mine, ep: { ...ep, picks } }; save(dogId, mine); }
+    if (Object.keys(picks).length !== Object.keys(ep.picks).length || days.size !== (ep.days || [ep.start]).length) {
+      mine = { ...mine, ep: { ...ep, picks, days: [...days].sort() } };
+      save(dogId, mine);
+    }
     return { ep: mine.ep, mine };
   }
   const after = mine.ep?.end || mine.last || "";
@@ -55,7 +67,7 @@ export function episodeOf(dogId, today, records = []) {
     if (d <= after) continue;
     const picks = sickOfDay(dogId, d, records);
     if (!Object.keys(picks).length) continue;
-    save(dogId, { ...mine, ep: { start: d, picks, a: {} } });
+    save(dogId, { ...mine, ep: { start: d, picks, days: [d], a: {} } });
     return episodeOf(dogId, today, records); // 시작하자마자 그 사이 날도 본다(합치기·평소 이틀이면 끝 — 그 뒤엔 after가 막아 한 번만)
   }
   return { ep: null, mine };
@@ -63,13 +75,15 @@ export function episodeOf(dogId, today, records = []) {
 
 const full = (dogId, mine, ep) => isPlus(dogId) || !mine.taste || mine.taste === ep.start;
 const stageOf = (ep, today) => { const n = dayOf(today) - dayOf(ep.start); return n >= 7 ? 7 : n >= 3 ? 3 : 0; };
-// "토했잖아" · "토했고 설사를 했잖아" · 셋 이상이면 "여러 가지가 달랐잖아"
+// 띠를 띄울 만한 기간: 병원에 물어볼 신호가 있었거나 · 아픈 날이 이틀 넘거나 · 3일째에 아직·더 심해짐
+const watchWorthy = (ep) => serious(ep.picks) || (ep.days || []).length >= 2 || ep.a[3] === "same" || worsened(ep);
 function saidOf(picks) {
   const s = Object.entries(picks).map(([id, l]) => stemOf(id, l)).filter(Boolean);
   if (s.length === 1) return `${s[0]}잖아`;
   if (s.length === 2) return `${s[0]}고 ${s[1]}잖아`;
   return "여러 가지가 달랐잖아";
 }
+const labelsOf = (picks) => { const v = Object.values(picks); return v.length > 2 ? `${v.slice(0, 2).join("·")} 외` : v.join("·"); };
 
 // 오늘 하루 체크 대신 물을 말(없으면 null). DailyCheck가 askFor보다 먼저 본다
 export function sickAskFor(dogId, today, records = []) {
@@ -78,10 +92,12 @@ export function sickAskFor(dogId, today, records = []) {
   if (!ep) return null;
   const stage = stageOf(ep, today);
   if (!stage || ep.a[stage]) return null;
-  if (!full(dogId, mine, ep)) return null; // 맛보기를 이미 쓴 무료 — 묻지 않음(띠에 작게만)
+  if (!full(dogId, mine, ep)) return null; // 맛보기를 이미 쓴 무료 — 원래 하루 체크 그대로(띠는 똑같이 보임)
   if (!mine.taste && !isPlus(dogId)) save(dogId, { ...mine, taste: ep.start });
   const n = dayOf(today) - dayOf(ep.start);
-  const text = stage === 3 ? `${md(ep.start)}${Object.keys(ep.picks).length > 1 ? "부터" : "에"} ${saidOf(ep.picks)}. ${GAP[n] || `${n}일`} 지났는데 지금은 어때?` : `${md(ep.start)}부터 일주일이 지났어. 이제 좀 어때?`;
+  const text = stage === 3
+    ? `${md(ep.start)}${Object.keys(ep.picks).length > 1 ? "부터" : "에"} ${saidOf(ep.picks)}. ${GAP[n] || `${n}일`} 지났는데 지금은 어때?`
+    : ep.a[3] === "worse" ? `${md(ep.start)}부터 일주일이야. 병원은 다녀왔어? 지금은 어때?` : `${md(ep.start)}부터 일주일이 지났어. 이제 좀 어때?`;
   return { kind: "sick", stage, text, picks: ep.picks, healed: "다 나았어", same: "아직 조금 그래", worse: "더 심해졌어" };
 }
 
@@ -93,13 +109,14 @@ export function answerSick(dogId, today, stage, ans) {
   if (ans === "healed") saveUsual(dogId, today);
   else saveDiff(dogId, today, ep.picks, { noRec: ans === "same" ? ep.picks : {}, note: ans === "same" ? SAME_NOTE : undefined });
   const a = { ...ep.a, [stage]: ans, [`d${stage}`]: today };
-  const done = ans === "healed" || stage === 7;
-  save(dogId, { ...mine, ep: { ...ep, a, ...(done && { end: today, how: ans === "healed" ? "healed" : "week" }) }, ...(done && { last: today }) });
+  const done = ans === "healed" || (stage === 7 && ans === "same"); // 더 심해졌으면 끝내지 않고 띠로 병원 안내(14일까지)
+  const days = [...new Set([...(ep.days || [ep.start]), ...(ans === "healed" ? [] : [today])])].sort();
+  save(dogId, { ...mine, ep: { ...ep, a, days, ...(done && { end: today, how: ans === "healed" ? "healed" : "week" }) }, ...(done && { last: today }) });
 }
 
 export const currentEpisode = (dogId) => read()[dogId]?.ep || null;
 
-// 띠의 [다 나았어요]: 하루 체크는 건드리지 않고 기간만 끝낸다
+// 띠의 [괜찮아졌어요]: 기간만 끝낸다(오늘 체크는 이미 마친 뒤에만 보이는 단추)
 export function endSick(dogId, today) {
   const mine = read()[dogId] || {};
   if (!mine.ep || mine.ep.end) return;
@@ -110,16 +127,35 @@ const WORD = { healed: "다 나았어", same: "조금", worse: "더 심해짐" }
 const firstLabel = (picks) => { const v = Object.values(picks); return v.length === 1 ? v[0] : `${v[0]} 외`; };
 export const timelineOf = (ep) => [`${md(ep.start)} ${firstLabel(ep.picks)}`, ep.a.d3 && `${md(ep.a.d3)} ${WORD[ep.a[3]]}`, ep.a.d7 && `${md(ep.a.d7)} ${WORD[ep.a[7]]}`].filter(Boolean).join(" → ");
 
-// 병원에 보여 줄 한 장(vetSheet)에 넣을 글: 자세히 듣기 답과 같은 칸 모양으로(기록 줄 = 하루 체크 날짜별, 물어볼 것 = 늘 같은 세 줄 — 진단·약 없음)
+// 병원에 보여 줄 한 장(vetSheet)에 넣을 글 — 자세히 듣기 답과 같은 칸 모양.
+// 기록 줄 = 날마다 하루 체크 + 보호자가 직접 적은 기록(시각·횟수·관찰·메모), 물어볼 것 = 고른 증상에 맞는 질문(진단·약 없음)
+const ASK_BY = {
+  vomit: "토한 횟수나 모양이 어떠면 바로 다시 와야 하는지", stool: "변이 어떤 모양·색이면 다시 와야 하는지", meal: "밥을 덜 먹는 게 며칠까지면 지켜봐도 되는지",
+  water: "물은 어느 정도 마시는지 보면 되는지", energy: "기운이 어느 정도로 없으면 바로 와야 하는지", urine: "소변은 무엇을 보고 다시 오면 되는지",
+};
+const GENERAL_ASKS = ["집에서 더 지켜봐도 되는지, 언제 다시 오면 되는지", "밥과 물은 어떻게 주면 좋은지", "어떤 모습이 보이면 바로 와야 하는지"];
+function recLine(r) {
+  const d = r.data || {};
+  const what = r.type === "symptom" ? [(d.kinds || []).join("·"), d.repeat && d.repeat !== "처음" && `(${d.repeat})`, d.observed].filter(Boolean).join(" ")
+    : r.type === "potty" ? [d.stool && d.stool !== "정상" && d.stool !== "안 봄" && `변 ${d.stool}`, d.urine && d.urine !== "정상" && d.urine !== "안 봄" && `소변 ${d.urine}`].filter(Boolean).join(", ")
+    : r.type === "meal" ? [d.appetite && d.appetite !== "평소" && `밥 ${d.appetite}`, d.water && d.water !== "평소" && `물 ${d.water}`].filter(Boolean).join(", ")
+    : r.type === "vet" ? `병원 ${[d.hospital, d.reason].filter(Boolean).join(" ")}` : r.type === "med" ? `약 ${d.name || ""}` : "";
+  const memo = String(r.memo || "").trim();
+  const text = [what, memo && !memo.startsWith("하루 체크") && `"${memo.slice(0, 40)}"`].filter(Boolean).join(" ");
+  return text ? `${r.at.slice(11, 16)} ${text}` : "";
+}
 export function sheetTextOf(dogId, ep, today) {
   const rows = [];
+  const recs = getRecords(dogId).filter((r) => r.at && r.at.slice(0, 10) >= ep.start && r.at.slice(0, 10) <= today && !String(r.memo || "").startsWith("하루 체크:")).sort((a, b) => a.at.localeCompare(b.at));
   for (let d = ep.start; d <= today; d = plus(d, 1)) {
     const day = getDay(dogId, d);
-    if (!day) continue;
-    const said = day.status === "usual" ? "평소" : day.status === "diff" ? (day.note || Object.values(day.picks || {}).join(", ")) : "";
-    if (said) rows.push(`- ${md(d)} | ${said}`);
+    const said = day?.status === "usual" ? "평소" : day?.status === "diff" ? (day.note || Object.values(day.picks || {}).join(", ")) : "";
+    const more = recs.filter((r) => r.at.slice(0, 10) === d).map(recLine).filter(Boolean);
+    const line = [said, ...more].filter(Boolean).join(" · ");
+    if (line) rows.push(`- ${md(d)} | ${line}`);
   }
-  return ["기록으로 보면:", ...rows, "물어볼 것:", "- 집에서 더 지켜봐도 되는지, 언제 다시 오면 되는지", "- 밥과 물은 어떻게 주면 좋은지", "- 어떤 모습이 보이면 바로 와야 하는지"].join("\n");
+  const asks = [...new Set([...Object.keys(ep.picks).map((id) => ASK_BY[id]).filter(Boolean), ...GENERAL_ASKS])].slice(0, 4);
+  return ["기록으로 보면:", ...rows, "물어볼 것:", ...asks.map((x) => `- ${x}`)].join("\n");
 }
 export const sheetQuestionOf = (ep) => `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")} — 집에서 어떻게 지켜보면 될까요?`;
 export const sheetAllowed = (dogId, ep) => { const mine = read()[dogId] || {}; return isPlus(dogId) || mine.taste === ep.start; };
@@ -132,38 +168,42 @@ export function sickRemark(dogId, today) {
   if (!ep) return null;
   const stage = ep.a.d7 === today ? 7 : ep.a.d3 === today ? 3 : 0;
   if (!stage) {
-    // 맛보기로 끝까지 챙긴 무료 — 끝난 다음 날부터 사흘 안, 처음 체크한 날 한 번(아픈 동안엔 권하지 않음)
+    // 맛보기로 끝까지 챙긴 무료 — 다 나아서 끝난 다음 날부터 사흘 안, 처음 체크한 날 한 번(아픈 동안·심해졌던 기간엔 권하지 않음)
     const gap = ep.end ? dayOf(today) - dayOf(ep.end) : 0;
-    const offer = ep.end && ep.how !== "quiet" && !isPlus(dogId) && mine.taste === ep.start && gap >= 1 && gap <= 3 && (!mine.offered || mine.offered === today);
+    const offer = ep.end && ep.how !== "quiet" && !worsened(ep) && !isPlus(dogId) && mine.taste === ep.start && gap >= 1 && gap <= 3 && (!mine.offered || mine.offered === today);
     if (!offer) return null;
     if (!mine.offered) save(dogId, { ...mine, offered: today });
-    return { key: `sick-offer:${ep.start}`, text: "지난번처럼 아플 때마다 내가 먼저 챙길까? 플러스면 매번 물어봐.", go: "plus" };
+    return { key: `sick-offer:${ep.start}`, text: "지난번처럼 아플 때 내가 먼저 물어봐 줄까? 플러스면 아플 때마다 3일째·7일째에 챙겨 줘.", go: "plus" };
   }
   const ans = ep.a[stage];
-  if (ans === "worse") return { key: `sick:${stage}`, text: "더 심해졌구나. 이럴 땐 병원에 물어보는 게 좋아. 그동안 적은 건 병원용 기록에 다 있어.", go: "worse" };
+  if (ans === "worse") return { key: `sick:${stage}`, text: stage === 7 ? "일주일이 지났는데 더 심해졌구나. 병원에 꼭 물어보자. 그동안 적은 건 병원용 기록에 다 있어." : "더 심해졌구나. 이럴 땐 병원에 물어보는 게 좋아. 그동안 적은 건 병원용 기록에 다 있어.", go: "worse" };
   if (ans === "healed") return { key: `sick:${stage}`, text: "다 나았다니 다행이다! 걱정해 줘서 고마워." };
   if (stage === 3) return { key: "sick:3", text: `알려 줘서 고마워. 같이 지켜보자. ${md(plus(ep.start, 7))}에 또 물어볼게.`, go: sheetAllowed(dogId, ep) ? "sheet" : "vet" };
-  return { key: "sick:7", text: "일주일이 지났는데 아직이구나. 일주일 넘게 이어지면 병원에 물어보자.", go: "vet" };
+  return { key: "sick:7", text: "일주일이 지났는데 아직이구나. 이 정도 이어지면 병원에 한번 물어보자.", go: sheetAllowed(dogId, ep) ? "sheet" : "vet" };
 }
 
-// 비서 탭 위 띠: 아픈 동안 + 끝난 날(정리 한 줄). { text, sub, canEnd, plusHint, itemIds }
+// 비서 탭 위 띠(지켜볼 만한 기간만, 시작한 다음 날부터 · 끝난 날은 정리 한 줄). { sub, title, end: 단추를 보일지, worse }
 export function sickStrip(dogId, today, records = []) {
   if (!sickOn()) return null;
   const { ep, mine, closed } = episodeOf(dogId, today, records);
   const done = ep ? null : (closed || mine.ep);
-  if (done && done.end === today && done.how !== "quiet") return { text: done.how === "week" && done.a[7] !== "healed" ? "일주일 정리" : "다 나았어요", sub: timelineOf(done), itemIds: Object.keys(done.picks) };
-  if (!ep) return null;
+  if (done) {
+    if (done.end !== today || done.how === "quiet" || done.how === "usual" || !watchWorthy(done)) return null;
+    return { sub: done.how === "week" ? "일주일 정리" : "다 나았어요", title: `${md(done.start)}~${md(done.end)} ${labelsOf(done.picks)}` };
+  }
+  if (!ep || ep.start >= today || !watchWorthy(ep)) return null;
   const n = dayOf(today) - dayOf(ep.start);
-  const next = !ep.a[3] && n < 3 ? plus(ep.start, 3) : !ep.a[7] && n < 7 ? plus(ep.start, 7) : "";
-  const fullCare = full(dogId, mine, ep);
+  const due = stageOf(ep, today) && !ep.a[stageOf(ep, today)] && !getDay(dogId, today); // 오늘 물을 차례(아직 체크 전)
+  const next = !full(dogId, mine, ep) ? "" : due ? today : !ep.a[3] && n < 3 ? plus(ep.start, 3) : !ep.a[7] && n < 7 ? plus(ep.start, 7) : "";
   return {
-    text: `${firstLabel(ep.picks)} ${n ? `${GAP[n] || `${n}일`} 지남` : "오늘부터"}`,
-    sub: fullCare ? (next ? `${md(next)}에 다시 물어볼게` : "오늘 물어볼게") : "",
-    canEnd: true, plusHint: !fullCare, itemIds: Object.keys(ep.picks),
+    sub: worsened(ep) ? "병원에 물어보는 게 좋아요" : next === today ? "오늘 어떤지 물어볼게" : next ? `${md(next)}에 다시 물어볼게` : "지켜보는 중 · 병원용 기록에 모여 있어요",
+    title: `${labelsOf(ep.picks)} · ${md(ep.start)}부터`,
+    end: Boolean(getDay(dogId, today)), // 오늘 체크를 마친 뒤에만 — 그전엔 체크 말풍선의 [다 나았어]로
+    worse: worsened(ep),
   };
 }
 
-// 3·7일째 하루 체크 알림 문구(건강 얘기 없이) — notifications가 check 알림의 special로 넣는다. { [date]: true }
+// 3·7일째 하루 체크 알림 문구(약속도 건강 얘기도 없이) — notifications가 check 알림의 special로 넣는다. { [date]: true }
 export function sickAlarmDates(dogIds, today) {
   const out = {};
   if (!sickOn()) return out;

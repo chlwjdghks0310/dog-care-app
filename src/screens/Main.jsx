@@ -802,7 +802,7 @@ function TodaySummary({ dog, onOpen, onOpenVet, onEditCheck, outing }) {
           {remark.go === "sheet" && <button type="button" className="summary-go" onClick={() => sendSickSheet(dog)}><Ico name="clipboard" size={15} /> 병원에 보여 줄 한 장 <span aria-hidden="true">›</span></button>}
           {(remark.go === "vet" || remark.go === "worse") && <button type="button" className="summary-go" onClick={onOpenVet}><Ico name="clipboard" size={15} /> 병원용 기록 <span aria-hidden="true">›</span></button>}
           {remark.go === "plus" && <button type="button" className="summary-go" onClick={() => (trackAct("plus_from_sick"), window.dispatchEvent(new CustomEvent("dogcare-open-settings", { detail: { sub: "plus" } })))}><Ico name="star" size={15} /> 플러스 보기 <span aria-hidden="true">›</span></button>}
-          <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>
+          {remark.go !== "worse" && <button type="button" className="summary-go" onClick={onEditCheck}><Ico name="pencil" size={15} /> 다른 것도 적기</button>}
         </>
       )} />
     </span>
@@ -815,15 +815,15 @@ function SickStrip({ dog, onOpenVet, onChange }) {
   const st = sickStrip(dog.id, today, getRecords(dog.id));
   if (!st) return null;
   return (
-    <div className="pc100-strip sick-strip" role="group" aria-label="아픈 날 지켜보는 중">
+    <div className={`pc100-strip sick-strip${st.worse ? " worse" : ""}`} role="group" aria-label="아픈 날 지켜보는 중">
       <button type="button" className="sick-strip-main" onClick={onOpenVet} aria-label="병원용 기록 열기">
         <span className="pc100-strip-ico" aria-hidden="true"><Ico name="bandaid" size={20} /></span>
         <span className="pc100-strip-body">
-          <span className="pc100-strip-sub">{st.canEnd ? (st.sub || (st.plusHint ? "플러스면 매번 이렇게 챙겨요" : "지켜보는 중")) : st.text}</span>
-          <span className="pc100-strip-title">{st.canEnd ? st.text : st.sub}</span>
+          <span className="pc100-strip-sub">{st.sub}</span>
+          <span className="pc100-strip-title">{st.title}</span>
         </span>
       </button>
-      {st.canEnd ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다 나았다니 다행이에요", { ico: "check" }); onChange(); }}>다 나았어요</button> : <span className="pc100-strip-go">›</span>}
+      {st.end ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다행이에요. 지켜보기를 마쳤어요", { ico: "check" }); onChange(); }}>괜찮아졌어요</button> : <span className="pc100-strip-go" aria-hidden="true">›</span>}
     </div>
   );
 }
