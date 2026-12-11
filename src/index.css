@@ -1529,6 +1529,7 @@ a.summary-go { text-decoration: none; }
 .sick-strip .pc100-strip-sub { color: var(--warm); }
 .sick-strip.worse { border-color: var(--warm); }
 .sick-strip .pc100-strip-title { -webkit-line-clamp: 1; }
+.sick-strip-ask { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }
 .sick-strip-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sick-strip-end { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .pc100 { margin-bottom: 14px; }

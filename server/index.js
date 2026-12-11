@@ -134,7 +134,7 @@ const tooMany = (req) => (hits.set(req.ip, (hits.get(req.ip) || 0) + 1), hits.ge
 
 // 앱·홈페이지가 sendBeacon(text/plain)으로 보낸다: { e: 사건, s: 어디서 왔나, v: 기기 번호, p: 페이지, l: 로그인, i: 홈 화면 앱, d: 강아지 등록 }
 // 기능별 사용 기기 수(통계 "뭘 쓰나"): check 하루 체크 · task 100일 과제 · record 기록 저장 · 나머지는 화면 열기(App 탭 이름)
-const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30", "vet_sheet", "winter_on", "sick_3_healed", "sick_3_same", "sick_3_worse", "sick_7_healed", "sick_7_same", "sick_7_worse", "sick_end", "plus_from_sick"]); // 12/11 아픈 날 먼저 챙기기 답·플러스로 간 곳 // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
+const ACTS = new Set(["check", "task", "record", "vet", "month", "report", "week", "guide", "puppy", "feeding", "budget", "health", "weight", "gallery", "plus", "character", "room", "room_edit", "room_done", "outfit", "setup", "dog", "gate", "gate_store", "gate_home", "paywall", "pay_noload", "pay_year", "pay_month", "pay_ok", "pay_cancel", "pay_fail", "restore_ok", "restore_none", "plus_from_ask", "plus_from_month", "lock_month", "sick30", "vet30", "vet_sheet", "winter_on", "sick_3_healed", "sick_3_same", "sick_3_worse", "sick_7_healed", "sick_7_same", "sick_7_worse", "sick_end", "sick_ai", "plus_from_sick"]); // 12/11 아픈 날 먼저 챙기기 답·플러스로 간 곳 // 12/8 플러스 분석(supabase/plus.sql): 결제 화면 단계·들어온 곳·아픈 기록 있는 기기 / setup·dog(12/4): 첫날 흐름 — 이름 적기 화면 도착 · 강아지 등록 끝 / gate·gate_store·gate_home(12/5): 휴대폰 브라우저 설치 안내를 봄 · App Store 배지 누름 · 홈 화면 설치 누름
 app.post("/api/t", express.text({ limit: "2kb" }), (req, res) => {
   res.status(204).end();
   if (isBot(req) || tooMany(req)) return;
@@ -925,6 +925,11 @@ async function detailUsedThisMonth(pet) {
   try { return (await db(`ai_usage?select=id&feature=eq.ask_detail&pet=eq.${encodeURIComponent(pet)}&day=gte.${kstDay().slice(0, 8)}01&limit=${ASK_DETAIL_MONTH + 1}`)).length; }
   catch (e) { console.error("[ask] 한 달 횟수:", e.message); return 0; } // 못 세면 막지 않는다(하루 한도는 그대로)
 }
+async function sickTasteUsed(pet) {
+  if (!pushDb) return false;
+  try { return (await db(`ai_usage?select=id&feature=eq.ask_sick_taste&pet=eq.${encodeURIComponent(pet)}&limit=1`)).length > 0; }
+  catch (e) { console.error("[ask] 맛보기 확인:", e.message); return true; } // 못 세면 맛보기는 주지 않는다(돈 새는 쪽 막기)
+}
 app.post("/api/ask", async (req, res) => {
   if (tooMany(req)) return res.status(429).json({ error: "잠시 뒤 다시 물어봐 주세요." });
   const { dogContext, text, petId, token, detail: wantDetail } = req.body || {};
@@ -936,8 +941,11 @@ app.post("/api/ask", async (req, res) => {
   // 11/20 두 단계: 누구나 먼저 빠른 답(Haiku 두 줄). 플러스는 그 아래 [자세히]를 누를 때만 Sonnet(하루 20번) — 원가를 1/3 아래로
   const detail = Boolean(wantDetail);
   const para = detail && req.body?.format === "paragraph"; // 한 달 리포트 해설
-  Object.assign(aiCtx.getStore() || {}, { kind: detail ? "ask_detail" : "ask", pet, plus });
-  if (detail && !plus) return res.status(403).json({ error: "자세한 답은 멍케어 플러스에서 들을 수 있어요.", tier, left: 0 });
+  // 12/11 아픈 날 비서 판단(sick): 플러스의 자세히 듣기를 아픈 기간 기록으로. 무료는 강아지마다 평생 한 번 맛보기(ai_usage feature ask_sick_taste로 셈)
+  // ponytail: 강아지 id 단위 — 앱을 지우고 새로 등록하면 한 번 더 받을 수 있음(≈ ₩50). 막아야 하면 계정 단위로
+  const taste = detail && !plus && !para && req.body?.sick === true && !(await sickTasteUsed(pet));
+  Object.assign(aiCtx.getStore() || {}, { kind: taste ? "ask_sick_taste" : detail ? "ask_detail" : "ask", pet, plus });
+  if (detail && !plus && !taste) return res.status(403).json({ error: "자세한 답은 멍케어 플러스에서 들을 수 있어요.", tier, left: 0 });
   const { k, g, n, all } = askCount(pet);
   const dk = `${k}|detail`; const dn = askUsed.get(dk) || 0;
   // 이어 묻기(빠른 답만): 앞의 질문·답을 대화로 같이 보낸다. 하루 질문 횟수는 줄지 않지만 따로 상한(질문 횟수 × 2)을 둔다
@@ -950,7 +958,7 @@ app.post("/api/ask", async (req, res) => {
   if (follow && fn >= ASK_LIMIT[tier] * ASK_FOLLOW_PER_QUESTION) return res.status(429).json({ error: "오늘은 이어서 묻기를 다 썼어. 내일 다시 물어봐 줘.", tier, left: Math.max(0, ASK_LIMIT[tier] - n) });
   if (!detail && !follow && n >= ASK_LIMIT[tier]) return res.status(429).json({ error: plus ? `오늘 새 질문 ${ASK_LIMIT.plus}개를 다 물어봤어. 내일 다시 물어봐 줘.` : "오늘 새 질문 5개를 다 물어봤어. 내일 다시 물어봐 줘.", tier, left: 0 });
   const rich = detail && !para; // 12/9 새 자세히 듣기(긴 답·강조 표시)
-  const monthUsed = rich ? await detailUsedThisMonth(pet) : 0;
+  const monthUsed = rich && !taste ? await detailUsedThisMonth(pet) : 0;
   if (rich && monthUsed >= ASK_DETAIL_MONTH) return res.status(429).json({ error: `이번 달 자세한 답 ${ASK_DETAIL_MONTH}번을 다 들었어요. 다음 달 1일에 다시 채워져요. 빠른 답은 계속 들을 수 있어요.`, tier, left: 0, detail: true });
   // 12/9: 새 화면은 stream:true로 보내면 글을 한 줄씩(ndjson {t}) 받고, 마지막 줄에 {done, …평소 응답}
   const live = rich && req.body?.stream === true;

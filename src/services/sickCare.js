@@ -157,6 +157,21 @@ export function sheetTextOf(dogId, ep, today) {
   const asks = [...new Set([...Object.keys(ep.picks).map((id) => ASK_BY[id]).filter(Boolean), ...GENERAL_ASKS])].slice(0, 4);
   return ["기록으로 보면:", ...rows, "물어볼 것:", ...asks.map((x) => `- ${x}`)].join("\n");
 }
+// 아픈 날 비서 판단(12/11): 플러스는 늘, 무료는 맛보기 기간에 한 번(서버도 강아지마다 한 번만 — 여기 aiUsed는 화면용)
+export function aiAllowed(dogId) {
+  if (!sickOn()) return false;
+  const mine = read()[dogId] || {};
+  return isPlus(dogId) || (Boolean(mine.ep) && mine.taste === mine.ep.start && !mine.aiUsed) || (!mine.taste && !mine.aiUsed);
+}
+export function markAiUsed(dogId, today) { const mine = read()[dogId] || {}; if (!isPlus(dogId) && !mine.aiUsed) save(dogId, { ...mine, aiUsed: today, taste: mine.taste || mine.ep?.start }); }
+// 비서에게 보낼 질문: 아픈 기간을 날짜·답으로 풀어서(비서는 기록 전체도 따로 받는다)
+export function aiQuestionOf(dogId, today) {
+  const ep = read()[dogId]?.ep;
+  if (!ep) return "";
+  const n = dayOf(today) - dayOf(ep.start);
+  const said = [ep.a.d3 && `${md(ep.a.d3)}엔 ${WORD[ep.a[3]]}`, ep.a.d7 && `${md(ep.a.d7)}엔 ${WORD[ep.a[7]]}`].filter(Boolean).join(", ");
+  return `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")}${said ? `(${said})` : ""}. 오늘로 ${n + 1}일째야. 지금 병원에 가야 할지, 집에서 무엇을 지켜보면 될지 내 기록을 보고 알려 줘.`;
+}
 export const sheetQuestionOf = (ep) => `${md(ep.start)}부터 ${Object.values(ep.picks).join(", ")} — 집에서 어떻게 지켜보면 될까요?`;
 export const sheetAllowed = (dogId, ep) => { const mine = read()[dogId] || {}; return isPlus(dogId) || mine.taste === ep.start; };
 
@@ -173,7 +188,7 @@ export function sickRemark(dogId, today) {
     const offer = ep.end && ep.how !== "quiet" && !worsened(ep) && !isPlus(dogId) && mine.taste === ep.start && gap >= 1 && gap <= 3 && (!mine.offered || mine.offered === today);
     if (!offer) return null;
     if (!mine.offered) save(dogId, { ...mine, offered: today });
-    return { key: `sick-offer:${ep.start}`, text: "지난번처럼 아플 때 내가 먼저 물어봐 줄까? 플러스면 아플 때마다 3일째·7일째에 챙겨 줘.", go: "plus" };
+    return { key: `sick-offer:${ep.start}`, text: "지난번처럼 아플 때 내가 먼저 물어보고, 기록 보고 병원 갈지도 같이 봐 줄까? 플러스면 아플 때마다 그렇게 챙겨 줘.", go: "plus" };
   }
   const ans = ep.a[stage];
   if (ans === "worse") return { key: `sick:${stage}`, text: stage === 7 ? "일주일이 지났는데 더 심해졌구나. 병원에 꼭 물어보자. 그동안 적은 건 병원용 기록에 다 있어." : "더 심해졌구나. 이럴 땐 병원에 물어보는 게 좋아. 그동안 적은 건 병원용 기록에 다 있어.", go: "worse" };
@@ -189,7 +204,7 @@ export function sickStrip(dogId, today, records = []) {
   const done = ep ? null : (closed || mine.ep);
   if (done) {
     if (done.end !== today || done.how === "quiet" || done.how === "usual" || !watchWorthy(done)) return null;
-    return { sub: done.how === "week" ? "일주일 정리" : "다 나았어요", title: `${md(done.start)}~${md(done.end)} ${labelsOf(done.picks)}` };
+    return { done: true, sub: done.how === "week" ? "일주일 정리" : "다 나았어요", title: `${md(done.start)}~${md(done.end)} ${labelsOf(done.picks)}` };
   }
   if (!ep || ep.start >= today || !watchWorthy(ep)) return null;
   const n = dayOf(today) - dayOf(ep.start);
