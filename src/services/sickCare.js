@@ -77,11 +77,11 @@ const full = (dogId, mine, ep) => isPlus(dogId) || !mine.taste || mine.taste ===
 const stageOf = (ep, today) => { const n = dayOf(today) - dayOf(ep.start); return n >= 7 ? 7 : n >= 3 ? 3 : 0; };
 // 띠를 띄울 만한 기간: 병원에 물어볼 신호가 있었거나 · 아픈 날이 이틀 넘거나 · 3일째에 아직·더 심해짐
 const watchWorthy = (ep) => serious(ep.picks) || (ep.days || []).length >= 2 || ep.a[3] === "same" || worsened(ep);
-function saidOf(picks) {
+function saidOf(picks, end = "잖아") {
   const s = Object.entries(picks).map(([id, l]) => stemOf(id, l)).filter(Boolean);
-  if (s.length === 1) return `${s[0]}잖아`;
-  if (s.length === 2) return `${s[0]}고 ${s[1]}잖아`;
-  return "여러 가지가 달랐잖아";
+  if (s.length === 1) return `${s[0]}${end}`;
+  if (s.length === 2) return `${s[0]}고 ${s[1]}${end}`;
+  return `여러 가지가 달랐${end}`;
 }
 const labelsOf = (picks) => { const v = Object.values(picks); return v.length > 2 ? `${v.slice(0, 2).join("·")} 외` : v.join("·"); };
 
@@ -196,7 +196,8 @@ export function quickRows(dogId, today) {
 export function saveQuick(dogId, today, rows, ans) {
   const mine = read()[dogId] || {};
   if (!mine.ep) return "";
-  const text = rows.filter((r) => ans[r.key]).map((r) => `${r.short} ${ans[r.key]}`).join(" · ");
+  const note = String(ans.note || "").replace(/\s+/g, " ").trim().slice(0, 120); // 보호자 한마디(선택): "뭘 주워 먹은 것 같아", "주말이라 병원이 닫았어"
+  const text = [...rows.filter((r) => ans[r.key]).map((r) => `${r.short} ${ans[r.key]}`), note && `보호자 말 "${note}"`].filter(Boolean).join(" · ");
   if (text) save(dogId, { ...mine, ep: { ...mine.ep, quick: { ...(mine.ep.quick || {}), [today]: text } } });
   return text;
 }
@@ -222,8 +223,9 @@ export function sickRemark(dogId, today) {
   if (!ep) return null;
   const stage = ep.a.d7 === today ? 7 : ep.a.d3 === today ? 3 : 0;
   // ③ 첫날 입구: 병원에 물어볼 신호(빨강·주황)를 고른 날 — 다음 날 띠까지 기다리지 않게. 경고 줄은 그대로 둔다(key가 sick:이 아님)
-  if (!stage && !ep.end && ep.start === today && serious(ep.picks) && askMode(dogId)) {
-    return { key: `sickfirst:${today}`, text: `오늘 ${labelsOf(ep.picks)} 체크했구나. 걱정되지? 지금까지 적은 걸 보고 병원에 갈지 같이 봐 줄게.`, go: "ask" };
+  // 12/12: 빨강 신호만(한 번 토함·설사처럼 흔한 주황은 다음 날 띠부터 — 무료 맛보기가 하루 지나면 괜찮을 날에 쓰이지 않게)
+  if (!stage && !ep.end && ep.start === today && Object.entries(ep.picks).some(([id, l]) => opt(id, l)?.red) && askMode(dogId)) {
+    return { key: `sickfirst:${today}`, text: `오늘 ${saidOf(ep.picks, "구나")}. 걱정되지? 지금까지 적은 걸 보고 병원에 갈지 같이 봐 줄게.`, go: "ask" };
   }
   if (!stage) {
     // 맛보기로 끝까지 챙긴 무료 — 다 나아서 끝난 다음 날부터 사흘 안, 처음 체크한 날 한 번(아픈 동안·심해졌던 기간엔 권하지 않음)

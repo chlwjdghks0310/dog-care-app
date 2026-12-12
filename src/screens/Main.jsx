@@ -259,12 +259,13 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
     return () => window.removeEventListener("dogcare-sick-ask", on);
   }, [dog.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [quick, setQuick] = useState(null);
-  const sickAsk = (urgent) => {
+  const sickAsk = (urgent, note = "") => {
     const q = aiQuestionOf(dog.id, todayKey());
     if (!q) return;
+    const hit = isEmergency(note); // 한마디에 "숨을 못 쉬어"·"경련" 같은 말이 있으면 비서 대신 응급 카드(맛보기도 안 씀)
     trackAct("sick_ai");
     setMode("chat");
-    setMessages((m) => [...m, { role: "user", text: q }, { role: "ai", kind: "info", said: q, sick: true, urgent, history: [], memory: [], emergency: null, situation: null, results: [] }]);
+    setMessages((m) => [...m, { role: "user", text: q }, { role: "ai", kind: "info", said: q, sick: true, urgent, history: [], memory: [], emergency: hit ? EMERGENCY : null, situation: hit ? EMERGENCY.situations.find((x) => x.keywords.includes(hit))?.line : null, results: [] }]);
   };
   const threadRef = useRef({ turns: [] }); // 지금 대화에서 주고받은 [{ q, a }] — 화면을 떠나면 비운다(지난 대화는 chatMemory가 기억)
 
@@ -440,7 +441,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           </RoomScene>
         </div>
       )}
-      {quick && <QuickAskSheet rows={quick} onClose={() => setQuick(null)} onDone={(ans) => { const rows = quick; setQuick(null); if (ans) saveQuick(dog.id, todayKey(), rows, ans); sickAsk(Boolean(ans && quickUrgent(ans))); }} />}
+      {quick && <QuickAskSheet rows={quick} onClose={() => setQuick(null)} onDone={(ans) => { const rows = quick; setQuick(null); if (ans) saveQuick(dog.id, todayKey(), rows, ans); sickAsk(Boolean(ans && quickUrgent(ans)), ans?.note); }} />}
       {!isChat && (sickStrip(dog.id, todayKey(), getRecords(dog.id)) ? <SickStrip dog={dog} onOpenVet={onOpenVet} onChange={() => refresh((n) => n + 1)} /> : <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />)}
       {scene && (
         <div ref={barRef} className="hr-bar">
@@ -878,6 +879,10 @@ function QuickAskSheet({ rows, onClose, onDone }) {
             <div className="qa-seg">{r.opts.map((o) => <button key={o} type="button" role="radio" aria-checked={ans[r.key] === o} className={ans[r.key] === o ? "on" : ""} onClick={() => setAns((a) => ({ ...a, [r.key]: o }))}>{o}</button>)}</div>
           </div>
         ))}
+        <div className="qa-row">
+          <label className="qa-q" htmlFor="qa-note">더 말하고 싶은 것 <span className="qa-opt">(안 써도 돼요)</span></label>
+          <input id="qa-note" className="qa-note" maxLength={120} placeholder="예: 뭘 주워 먹은 것 같아" value={ans.note || ""} onChange={(e) => setAns((a) => ({ ...a, note: e.target.value }))} />
+        </div>
         <button type="button" className="btn btn-primary qa-go" onClick={() => onDone(ans)}>비서에게 물어보기</button>
         <button type="button" className="qa-skip" onClick={() => onDone(null)}>건너뛰고 바로 묻기</button>
         </div>

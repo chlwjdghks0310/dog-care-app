@@ -1530,7 +1530,8 @@ a.summary-go { text-decoration: none; }
 .sick-strip.worse { border-color: var(--warm); }
 .sick-strip .pc100-strip-title { -webkit-line-clamp: 1; }
 .sick-saved { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--text-soft, #6b6460); margin-bottom: 8px; }
-.sick-urgent { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--warm-bg); color: var(--text); font-size: 15px; display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+.sick-urgent { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--warm-bg); color: var(--text); font-size: 15px; }
+.sick-urgent svg { vertical-align: -3px; margin-right: 4px; color: var(--warm); }
 .sick-urgent a { color: var(--warm-strong); font-weight: 700; text-decoration: none; }
 .dr-er { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 10px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--warm); color: var(--on-warm, #fff); font-size: 15px; font-weight: 700; text-decoration: none; }
 .qa-sub { margin: 0 0 6px; color: var(--text-soft, #6b6460); font-size: 15px; }
@@ -1539,6 +1540,8 @@ a.summary-go { text-decoration: none; }
 .qa-seg { display: flex; gap: 6px; }
 .qa-seg button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .qa-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.qa-opt { font-weight: 400; font-size: 13px; color: var(--text-soft); }
+.qa-note { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
 .qa-go { width: 100%; margin-top: 18px; }
 .qa-skip { display: block; width: 100%; margin-top: 6px; min-height: 40px; border: 0; background: none; color: var(--text-soft, #6b6460); font: inherit; font-size: 13px; cursor: pointer; }
 .sick-strip-ask { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }

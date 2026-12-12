@@ -101,10 +101,15 @@ assert.equal(sc.sickAskFor("d8", "2026-12-16", recs("d8")), null);
 // ③ 첫날 입구: 병원 신호(빨강·주황)를 고른 날 바로 · 가벼운 건 없음
 dc.saveDiff("d9", "2026-12-13", { stool: "피·검은 변" });
 r = sc.sickRemark("d9", "2026-12-13");
-assert.equal(r.go, "ask"); assert.equal(r.text, "오늘 피·검은 변 체크했구나. 걱정되지? 지금까지 적은 걸 보고 병원에 갈지 같이 봐 줄게.");
+assert.equal(r.go, "ask"); assert.equal(r.text, "오늘 변에 피가 보였구나. 걱정되지? 지금까지 적은 걸 보고 병원에 갈지 같이 봐 줄게.");
 assert.ok(!r.key.startsWith("sick:"), "경고 줄은 그대로 보이게");
 dc.saveDiff("d10", "2026-12-13", { energy: "덜 놂" });
 assert.equal(sc.sickRemark("d10", "2026-12-13"), null, "가벼운 건 첫날 입구 없음");
+dc.saveDiff("d11", "2026-12-13", { vomit: "토함" });
+assert.equal(sc.sickRemark("d11", "2026-12-13"), null, "한 번 토함(주황)은 첫날 입구 없음 — 다음 날 띠부터");
+dc.saveDiff("d12", "2026-12-13", { vomit: "여러 번 토함" });
+assert.equal(sc.sickRemark("d12", "2026-12-13").go, "ask", "여러 번 토함(빨강)은 첫날 바로");
+assert.equal(sc.saveQuick("d12", "2026-12-13", sc.quickRows("d12", "2026-12-13"), { count: "3번+", note: "  뭘 주워 먹은\n 것 같아 " }), "토 3번+ · 보호자 말 \"뭘 주워 먹은 것 같아\"");
 // 아픈 쪽이 아닌 다른 점은 시작 안 함
 dc.saveDiff("d4", "2026-12-13", { meal: "많이 먹음" });
 assert.equal(sc.sickAskFor("d4", "2026-12-16"), null);
