@@ -10,10 +10,10 @@ import { trackAct } from "../services/analytics";
 // 실제 결제액이 가장 큰 숫자 · 1년·1개월 카드 같은 크기(1년 먼저 골라 둠, 배지는 "n% 절약" 하나) · 단추 바로 아래 자동 갱신·해지 한 줄 · 이용약관·개인정보·구매 복원.
 // 결제는 애플 창. 취소하면 아무 말 없이, 보호자 승인 대기면 그 안내. 웹 결제·가격·링크는 앱 안에 쓰지 않는다(3.1.1(a)).
 const BENEFITS = (name) => [
+  ["stethoscope", "아플 때, 병원 갈지 같이 판단", "3일째·7일째 먼저 물어보고, 그동안 기록을 보고 지금 병원 갈지·집에서 볼 것까지"], // 12/12 플러스의 얼굴
   ["chatHeart", `${name} 이야기 자세히 듣기`, "기록·지난번 비교·집에서 할 일·병원에 보여 줄 한 장까지 (한 달 30번)"],
-  ["sparkles", "질문 하루 50개", "무료는 하루 5개예요"],
-  ["calendar", `${name} 한 달 리포트`, "지난달과 달라진 점, 증상 난 날 앞뒤를 한 장에"],
-  ["users", "같이 돌보는 가족도 함께", "가족 공유로 연결된 가족 모두 플러스예요"], // 12/11 사용자 "넷플릭스처럼" — 한도는 강아지마다라 비용 그대로
+  ["users", "같이 돌보는 가족도 함께", "가족 공유로 연결된 가족 모두 플러스예요"],
+  ["sparkles", "질문 하루 50개 · 한 달 리포트 해석", "무료는 질문 하루 5개예요"], // 12/11 사용자 "넷플릭스처럼" — 한도는 강아지마다라 비용 그대로
 ];
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
 const ymd = (iso) => { const d = new Date(iso); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -55,7 +55,7 @@ export default function Paywall({ dog, onOpenAccount, onOpenAsk }) {
     return (
       <div className="pw">
         <div className="pw-done"><Ico name="party" size={56} /><div className="h1">플러스가 열렸어요</div><p>{josa(dog.name, "이랑", "랑")} 더 자세히 이야기해요</p></div>
-        <div className="pw-on3"><div><Ico name="chatHeart" size={28} />자세히 듣기</div><div><Ico name="sparkles" size={28} />하루 50개</div><div><Ico name="calendar" size={28} />한 달 리포트</div></div>
+        <div className="pw-on3"><div><Ico name="stethoscope" size={28} />아플 때 판단</div><div><Ico name="chatHeart" size={28} />자세히 듣기</div><div><Ico name="users" size={28} />가족도 함께</div></div>
         <div>
           {s?.expiresAt && <div className="pw-row"><span>다음 결제</span><span>{ymd(s.expiresAt)} (자동 갱신)</span></div>}
           <div className="pw-row last"><span>관리 · 해지</span><span>설정 › 멍케어 플러스</span></div>
@@ -143,8 +143,8 @@ export function FamilyPlus({ dog, name }) {
     <div className="pw">
       <div className="pw-sub">
         <div className="hd"><Ico name="users" size={24} />가족과 함께 쓰는 중</div>
-        <p className="pw-note"><b>{name}</b>님의 플러스로 {josa(dog.name, "의", "의")} 자세히 듣기·질문 50개·한 달 리포트를 같이 써요. 결제·해지는 {name}님 폰에서 해요.</p>
-        <div className="pw-on3"><div><Ico name="chatHeart" size={28} />자세히 듣기</div><div><Ico name="sparkles" size={28} />하루 50개</div><div><Ico name="calendar" size={28} />한 달 리포트</div></div>
+        <p className="pw-note"><b>{name}</b>님의 플러스로 {josa(dog.name, "의", "의")} 아플 때 판단·자세히 듣기·질문 50개를 같이 써요. 결제·해지는 {name}님 폰에서 해요.</p>
+        <div className="pw-on3"><div><Ico name="stethoscope" size={28} />아플 때 판단</div><div><Ico name="chatHeart" size={28} />자세히 듣기</div><div><Ico name="users" size={28} />가족도 함께</div></div>
       </div>
     </div>
   );

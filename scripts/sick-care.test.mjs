@@ -119,7 +119,9 @@ assert.equal(sc.sickAskFor("d5", "2026-12-04").stage, 3);
 assert.equal(sc.sickAskFor("d5", "2026-12-11"), null);
 assert.equal(sc.sickStrip("d5", "2026-12-11"), null);
 // 운영자가 아니면 꺼져 있음
-delete store["dogcare-operator-v1"];
-dc.saveDiff("d6", "2026-12-13", { vomit: "토함" });
-assert.equal(sc.sickAskFor("d6", "2026-12-16"), null);
+if (new Date().toLocaleDateString("sv-SE") < "2027-01-01") { // 웹은 1/1부터(그 뒤엔 모두 켜짐)
+  delete store["dogcare-operator-v1"];
+  dc.saveDiff("d6", "2026-12-13", { vomit: "토함" });
+  assert.equal(sc.sickAskFor("d6", "2026-12-16"), null);
+}
 console.log("sick-care ok");

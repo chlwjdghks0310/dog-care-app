@@ -7,7 +7,7 @@ import PlusManage from "./PlusManage";
 import { recordBetaPlus, getBilling, PLUS_MONTH, PLUS_YEAR, won, BILLING_OPEN, PAY_OPENS } from "../services/billing";
 import OpenNotify from "../components/OpenNotify";
 import { webOnly, isNative } from "../services/native";
-import { isPlus, FREE_TAG } from "../services/plus";
+import { isPlus } from "../services/plus";
 import { iapReady, accountPlus, getAccountPlus } from "../services/iap";
 import Paywall, { AppleSub, FamilyPlus } from "../components/Paywall";
 
@@ -34,7 +34,7 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth, onOpenAccount,
         <Ico name="star" size={48} />
         <div>
           <div className="h1" style={{ margin: 0 }}>멍케어 플러스</div>
-          <p className="px-lead">{plus ? `${josa(dog.name, "은", "는")} 플러스예요. 고마워요!` : (BILLING_OPEN || !isNative() ? "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 세 가지를 더해요 — 플러스 비서, 한 달 리포트, 우리 아이 캐릭터." : "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 플러스 비서와 한 달 리포트를 더해요.")}</p>
+          <p className="px-lead">{plus ? `${josa(dog.name, "은", "는")} 플러스예요. 고마워요!` : (BILLING_OPEN || !isNative() ? "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 아플 때 같이 판단, 자세히 듣기, 우리 아이 캐릭터를 더해요." : "기록·수첩·가이드·가족 공유는 언제나 무료. 플러스는 아플 때 같이 판단과 자세히 듣기를 더해요.")}</p>
         </div>
       </header>
       {plus ? <PlusManage dog={dog} /> : (
@@ -48,24 +48,26 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth, onOpenAccount,
 
       <section className="px-card">
         <div className="px-sec">지금 플러스에만</div>
+        <Feature ico="stethoscope" title="아플 때, 병원 갈지 같이 판단" on={plus}
+          desc="아픈 동안 3일째·7일째에 먼저 물어보고, 그동안 기록과 오늘 상태를 보고 지금 병원에 갈지·집에서 무엇을 지켜볼지 말해 줘요. 병원에 보여 줄 한 장까지. 무료는 처음 아플 때 한 번 써 볼 수 있어요." />
         <Feature ico="chatHeart" title="플러스 비서" on={plus}
           desc="질문하면 우리 아이가 기록(진료·약·체중·하루 체크, 길게는 1년 치)을 보고 답해요. 플러스는 그 아래 [자세히 듣기]로 결론·확인할 것·이유·병원 신호까지." />
         <table className="px-table"><tbody>
           <tr><th></th><th>무료 비서</th><th>플러스 비서</th></tr>
           <tr><td>답</td><td>우리 아이가 직접<br /><span className="px-dim">한마디 · 왜 그럴까 · 해 줄 것 · 병원 신호</span></td><td>같은 답 + [자세히 듣기]<br /><span className="px-dim">기록·지난번 비교·이유·집에서 할 일·병원 신호·물어볼 것 + 병원에 보여 줄 한 장</span></td></tr>
-          <tr><td>하루</td><td>새 질문 5개<br /><span className="px-dim">이어 묻기 두 번씩</span></td><td>새 질문 50개<br /><span className="px-dim">자세히 20번</span></td></tr>
+          <tr><td>하루</td><td>새 질문 5개<br /><span className="px-dim">이어 묻기 두 번씩</span></td><td>새 질문 50개<br /><span className="px-dim">자세히 한 달 30번</span></td></tr>
           <tr><td>기록 반영</td><td>✓</td><td>✓</td></tr>
         </tbody></table>
         <p className="px-note">둘 다 진단을 단정하거나 약 용량을 말하지 않아요. 응급 신호면 병원 안내가 먼저.{webOnly(" 평균적인 답이 궁금하면 답 아래 ChatGPT 버튼을 그대로 쓸 수 있어요.")}</p>
-        <Feature ico="calendar" title="한 달 리포트" on={plus} tag={`플러스 기능 · ${FREE_TAG}`} onClick={onOpenMonth}
-          desc="지난달과 달라진 점 세 줄, 증상 난 날 앞뒤 겹쳐 보기, 달력 한 장, 체중 흐름, 이 달 자랑 카드. 플러스 비서가 그 달을 한 문단으로 읽어 줘요. 이번 주 리포트는 계속 무료." />
+        <Feature ico="calendar" title="한 달 리포트 비서 해석" on={plus} onClick={onOpenMonth}
+          desc="한 달 리포트(달라진 점·겹쳐 보기·달력·체중 흐름·자랑 카드)는 누구나 무료. 플러스는 비서가 그 달을 한 문단으로 읽어 줘요." />
       </section>
 
       <section className="px-card">
         <div className="px-sec">{BILLING_OPEN || !isNative() ? "플러스와 함께" : "언제나 무료"}</div>
         {(BILLING_OPEN || !isNative()) && <Feature ico="video" title="우리 아이 캐릭터" tag={`${PAY_OPENS}에 열려요`} onClick={onOpenCharacter}
           desc="사진으로 만드는 움직이는 우리 아이. 기본(기다리기·고민하기) 4,900원 · 정성(부가 동작 3편) 9,900원. 연간 플러스엔 기본 1번 포함, 정성 올리기는 플러스 할인." />}
-        <p className="px-note">그 밖의 것 — 하루 체크, 기록, 병원용 기록, 이상 신호, 알림, 이번 주 리포트, 월령별 가이드, 가족 공유, 여러 마리 — 는 계속 무료예요.</p>
+        <p className="px-note">그 밖의 것 — 하루 체크, 기록, 병원용 기록, 이상 신호, 알림, 이번 주·한 달 리포트, 월령별 가이드, 가족 공유, 여러 마리 — 는 계속 무료예요.</p>
       </section>
 
       {!plus && !BILLING_OPEN && <OpenNotify dog={dog} waiting={st?.waiting} offline={!st || st.offline} onChange={(w) => setSt((s) => ({ ...s, waiting: w }))} />}

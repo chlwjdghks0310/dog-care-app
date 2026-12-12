@@ -22,7 +22,6 @@ import { getMeds, getDosesForDate, isEnded } from "../services/medications";
 import { getOccurrences } from "../services/calendarEvents";
 import { isVisitEvent } from "../services/vetVisits";
 import { josa } from "../utils/text";
-import { MONTH_REPORT_GATED } from "../services/plus";
 import { isNative } from "../services/native";
 import { celebrateOn, setCelebrateOn } from "../services/celebration";
 import { BILLING_OPEN } from "../services/billing";
@@ -697,7 +696,7 @@ function HealthServices({ dog, onOpenMeds, onOpenVet, onOpenReport, onOpenMonth,
         <Ico name="chart" size={18} className="cat-ico tone-violet" /> 이번 주 리포트 — 지난 7일 기록 모아 보기
       </button>
       <button type="button" className="btn-ghost report-btn" style={{ marginTop: 8 }} onClick={onOpenMonth}>
-        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 — 달력·체중 곡선·지난달 비교 <span className="px-badge free">{MONTH_REPORT_GATED ? "플러스" : "지금 무료"}</span>
+        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 — 달력·체중 곡선·지난달 비교
       </button>
     </div>
   );

@@ -13,9 +13,11 @@ import { addDays, toDateKey } from "../utils/date";
 import { isPlus } from "./plus";
 import { getRecords } from "./records";
 
-export const SICK_OPEN = false; // 모두에게 여는 날 true(1.0.6) — 지금은 운영자 폰만
+// 12/12 사용자: 1.0.6이 아니라 1.0.5(1/1)에 연다 — 스토어 앱은 1.0.5 빌드부터 늘(애플 2.5.19: 날짜로 숨기지 않음), 웹은 1/1부터, 운영자 폰은 지금
+import { isNative } from "./native";
+const SICK_FROM = "2027-01-01";
 const operator = () => { try { return localStorage.getItem("dogcare-operator-v1") === "1"; } catch { return false; } };
-export const sickOn = () => SICK_OPEN || operator();
+export const sickOn = () => isNative() || new Date().toLocaleDateString("sv-SE") >= SICK_FROM || operator();
 
 const KEY = "dogcare-sick-care-v1"; // { [dogId]: { ep: { start, picks, days[], a: { 3?, 7?, d3?, d7? }, end?, how? }, last?, taste?: 맛보기로 쓴 기간 시작일, offered?: 권한 날 } }
 const dayOf = (k) => Math.round(Date.parse(`${k}T00:00:00Z`) / 864e5);
