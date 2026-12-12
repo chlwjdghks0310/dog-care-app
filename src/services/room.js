@@ -54,8 +54,8 @@ export const CLOTHES = [
 ].map((c) => ({ ...c, slot: "clothes", img: `/room/outfits/${c.id}.webp` }));
 // 1월 한복 두 벌(12/7 사용자: 새해 모자 대신) — 상자 아님, 1/1부터 모두에게. 초록 배경(색동에서 초록을 뺌 — 파란 배경은 남색 조끼가 보라로 변함) 점검/캐릭터-시험/크리스마스-옷/make-hanbok.sh → finalize-hanbok.sh
 export const SEASON_CLOTHES = [
-  { id: "hanbok-girl", name: "한복 (치마)" },
-  { id: "hanbok-boy", name: "한복 (조끼)" },
+  { id: "hanbok-girl", name: "털 배자 한복" }, // 12/12 인스타 새해 옷 투표 1위(여4 8표) — 영상만 바꿈, 아이디 그대로
+  { id: "hanbok-boy", name: "남색 두루마기" }, // 12/12 투표 1위(남2 12표) · 점검/캐릭터-시험/새해옷-1위/make.sh → finalize.sh
   // 12/9 사용자 "1월 1일에 풀 것만": 새해 3벌은 1월 '겨울' 상자에서(한복 두 벌은 1/1 선물). 2027 = 정미년 양띠. 설날 6벌은 그림만(점검/캐릭터-시험/새해-옷)
   { id: "ny-sheep", name: "양띠 모자", box: true },
   { id: "ny-party", name: "새해 파티", box: true },
