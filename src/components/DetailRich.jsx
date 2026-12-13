@@ -56,7 +56,8 @@ async function sendSheet(dog, question, text) {
   catch (e) { if (e?.name !== "AbortError") toast("그림을 만들지 못했어요. 다시 눌러 주세요."); }
 }
 
-const ER = () => <a className="dr-er" href={EMERGENCY.actions[0].url} target="_blank" rel="noopener"><Ico name="siren" size={16} /> 가까운 24시 병원 찾기</a>;
+// 12/13 심사 대비(자료용 2026-12-13-아픈날판단-심사위험.md 3-5): 신호 목록 바로 아래 고정 한 줄 + 24시 병원
+const ER = ({ line }) => <>{line && <b className="dr-er-line">이 중 하나라도 보이면 지금 바로 병원에 가세요</b>}<a className="dr-er" href={EMERGENCY.actions[0].url} target="_blank" rel="noopener"><Ico name="siren" size={16} /> 가까운 24시 병원 찾기</a></>;
 
 export default function DetailRich({ dog, text, live, question, sick }) {
   const night = (() => { const h = new Date().getHours(); return h >= 21 || h < 8; })();
@@ -81,7 +82,7 @@ export default function DetailRich({ dog, text, live, question, sick }) {
         return (
           <section key={s.name} className={`dr-sec ${m.cls || ""}`}>
             <h4><Ico name={m.ico || "note"} size={18} sticker /> {m.title ? m.title(dog.name) : s.name}</h4>
-            <Blocks lines={s.lines} lead={s.name === "결론"} now={sick && !live && (s.name === "병원에 가야 할 신호" || (night && s.name === "결론")) ? <ER /> : null} />
+            <Blocks lines={s.lines} lead={s.name === "결론"} now={sick && !live && (s.name === "병원에 가야 할 신호" || (night && s.name === "결론")) ? <ER line={s.name !== "결론"} /> : null} />
             {last && <span className="dr-caret" aria-hidden="true" />}
           </section>
         );
@@ -89,7 +90,7 @@ export default function DetailRich({ dog, text, live, question, sick }) {
       {!live && secs.some((s) => s.name === "기록으로 보면" || s.name === "물어볼 것") && (
         <button type="button" className="btn btn-primary dr-sheet" onClick={() => sendSheet(dog, question, text)}><Ico name="stethoscope" size={20} sticker /> 병원에 보여 줄 한 장 만들기</button>
       )}
-      {!live && <span className="faint" style={{ fontSize: 12 }}>진단이 아니에요. 약 이름·용량은 수의사에게 물어보세요.</span>}
+      {!live && <span className="faint" style={{ fontSize: 12 }}>일반 참고 정보예요. 진단이 아니니, 건강에 관한 결정과 약 이름·용량은 꼭 수의사와 상의해 주세요.</span>}
     </div>
   );
 }

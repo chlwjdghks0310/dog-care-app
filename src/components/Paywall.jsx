@@ -85,6 +85,7 @@ export default function Paywall({ dog, onOpenAccount, onOpenAsk }) {
     <div className="pw">
       <div className="pw-hero"><img src="/avatar/pomeranian/idle.png" alt="" /><div className="h1">멍케어 플러스</div><p>{josa(dog.name, "을", "를")} 더 자세히 챙겨요</p></div>
       <div className="pw-ben">{BENEFITS(dog.name).map(([ico, t, d]) => <div className="pw-b" key={t}><Ico name={ico} size={30} /><div><b>{t}</b><span>{d}</span></div></div>)}</div>
+      <p className="pw-fine">아플 때 판단은 진단이 아닌 참고 안내예요. 결정은 수의사와 함께.</p>
       {!plans ? <p className="pw-renew">가격을 불러오는 중…</p> : plans.error || !y || !m ? (
         <div className="pw-wait"><Ico name="alert" size={24} /><span><b>가격을 불러오지 못했어요</b>인터넷을 확인하고 다시 눌러 주세요. <button type="button" className="link-btn" onClick={load}>다시 불러오기</button>{plans.why && <small style={{ display: "block", opacity: 0.7, marginTop: 4, wordBreak: "break-all" }}>(원인: {plans.why})</small>}</span></div>
       ) : (

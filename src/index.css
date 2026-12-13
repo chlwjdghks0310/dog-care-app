@@ -1533,6 +1533,7 @@ a.summary-go { text-decoration: none; }
 .sick-urgent { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--warm-bg); color: var(--text); font-size: 15px; }
 .sick-urgent svg { vertical-align: -3px; margin-right: 4px; color: var(--warm); }
 .sick-urgent a { color: var(--warm-strong); font-weight: 700; text-decoration: none; }
+.dr-er-line { display: block; margin: 6px 0 2px; font-size: 15px; font-weight: 700; color: var(--warm-strong); }
 .dr-er { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 10px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--warm); color: var(--on-warm, #fff); font-size: 15px; font-weight: 700; text-decoration: none; }
 .qa-sub { margin: 0 0 6px; color: var(--text-soft, #6b6460); font-size: 15px; }
 .qa-row { margin-top: 14px; }
@@ -2750,6 +2751,7 @@ input[type="time"], select { min-height: 36px; }
 .pw-chip { font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent-strong); border-radius: 999px; padding: 2px 9px; }
 .pw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pw-two button { margin: 0; width: 100%; }
 .pw-ghost { border: 1.6px solid var(--text); font-weight: 700; background: var(--surface); color: var(--text); border-radius: 14px; min-height: 46px; font: inherit; font-weight: 700; }
+.pw-fine { margin: -4px 4px 0; font-size: 12px; line-height: 1.5; color: var(--text-soft); }
 .pw-note { font-size: 13px; line-height: 1.55; color: var(--text-soft); margin: 0; }
 .pw-banner { display: flex; gap: 10px; align-items: center; border: 1.6px solid var(--warm); background: var(--warm-bg); border-radius: 16px; padding: 10px 12px; font-size: 13px; line-height: 1.45; } .pw-banner b { display: block; color: var(--warm-strong); } .pw-banner > .ico-sk { flex: 0 0 auto; }
 .pw-banner button { margin-left: auto; flex: 0 0 auto; border: 1.6px solid var(--warm); background: var(--surface); color: var(--text); border-radius: 12px; padding: 8px 10px; font: inherit; font-weight: 700; font-size: 13px; min-height: 40px; }
