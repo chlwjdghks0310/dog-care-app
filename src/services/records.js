@@ -6,6 +6,7 @@ import { getDoseRecords } from "./medications";
 import { addEvent, deleteEvent, getEventsForDate } from "./calendarEvents";
 import { addCustomSchedule, deleteCustomSchedule } from "./customSchedules";
 import { VITAL, fmtValue } from "../data/vitals";
+import { trackAct } from "./analytics";
 
 // 통합 기록 — 강아지별 건강·병원·일상·성장 기록. 체중과 복약은 이미 있는 저장소(weightLog, medications)를
 // 그대로 쓰고, 타임라인에서만 합쳐 보여 준다(같은 기록을 두 군데 저장하지 않음).
@@ -144,6 +145,7 @@ export function saveRecord(dogId, input) {
   const record = { ...(idx >= 0 ? list[idx] : { createdAt: nowIso }), ...input, dogId, updatedAt: nowIso };
   all[dogId] = idx >= 0 ? list.map((r, i) => (i === idx ? record : r)) : [...list, record];
   if (!writeJSON(KEY, all)) throw new Error("저장 공간이 부족해서 저장하지 못했어요. 사진을 줄이거나 빼고 다시 저장해 주세요.");
+  if (idx < 0) trackAct("record"); // 12/14: 새 기록은 어디서 만들든(하루 체크·말로 기록·기록 창) 한 곳에서 센다 — 예전엔 기록 창 [저장]만 세서 첫날 기록이 늘 0
   return record;
 }
 

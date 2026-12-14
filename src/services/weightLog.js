@@ -1,5 +1,6 @@
 import { readJSON, writeJSON } from "./storage";
 import { toDateKey } from "../utils/date";
+import { trackAct } from "./analytics";
 
 const KEY = "dogcare-weight-log-v1";
 
@@ -46,6 +47,7 @@ export function addWeightRecord(dogId, { weightKg, measuredAt, measurementMethod
   };
   all[dogId] = [...(all[dogId] || []), record];
   if (!writeJSON(KEY, all)) throw new Error("저장 공간이 부족해서 체중을 저장하지 못했어요. 사진을 줄이거나 빼고 다시 시도해 주세요.");
+  trackAct("record"); // 12/14 몸무게도 기록으로 센다
   return record;
 }
 

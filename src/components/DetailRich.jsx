@@ -46,7 +46,6 @@ const KIND_OF = [[/토/, "구토"], [/설사|무른/, "설사"], [/기침/, "기
 function recordWatch(dog, label) {
   const kind = KIND_OF.find(([re]) => re.test(label))?.[1] || "기타";
   const rec = saveRecord(dog.id, { id: newRecordId(), type: "symptom", at: localNow(), data: { kinds: [SYMPTOM_KINDS.includes(kind) ? kind : "기타"], repeat: "", since: "", observed: label }, memo: "자세히 듣기에서 기록", photos: [] });
-  trackAct("record");
   toast(`'${label}' 기록했어요`, { ico: "bandaid", action: "되돌리기", onAction: () => deleteRecord(dog.id, rec.id) });
 }
 

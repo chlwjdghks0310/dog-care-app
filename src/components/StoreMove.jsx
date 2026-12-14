@@ -13,9 +13,14 @@ const KEY = "dogcare-store-move-v1"; // { later: 마지막으로 [나중에] 누
 const GAP_DAYS = 7;
 export { STORE, storeLink } from "../services/store"; // 주소는 services/store.js 한 곳
 
+// 12/14: 옮길 게 있는 사람만 — 오늘 처음 등록한 사람에게 첫 체크 위로 "먼저 백업" 창이 뜨던 것(첫날 흐름 점검)
+const hasPast = (today = todayKey()) =>
+  Object.values(readJSON("dogcare-daily-check-v1", {}) || {}).some((d) => Object.keys(d || {}).some((k) => k < today)) ||
+  Object.values(readJSON("dogcare-records-v1", {}) || {}).some((l) => (l || []).some((r) => (r.at || "").slice(0, 10) < today));
+
 export default function StoreMove() {
   const link = isNative() ? "" : storeLink();
-  const [open, setOpen] = useState(() => Boolean(link) && !((readJSON(KEY, null)?.later || "") > toDateKey(addDays(new Date(), -GAP_DAYS))));
+  const [open, setOpen] = useState(() => Boolean(link) && hasPast() && !((readJSON(KEY, null)?.later || "") > toDateKey(addDays(new Date(), -GAP_DAYS))));
   const [login, setLogin] = useState(false);
   const { user } = useSyncStatus();
   if (!open) return null;
