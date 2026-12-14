@@ -108,6 +108,7 @@ function Setup({ onRegistered, restore, preview }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [hello, setHello] = useState(null); // 다 답한 뒤 2초 '반가워' 장면의 강아지
   useEffect(() => { if (!preview) trackAct("setup"); }, [preview]); // 첫날 흐름: 이름 적기 화면까지 왔나(미리 보기는 안 셈)
+  useEffect(() => { if (!preview && step > 0) trackAct(step === 1 ? "onb_breed" : "onb_birth"); }, [preview, step]); // 12/14: 세 칸 중 어디서 떠나나(견종·생일 화면 도착)
   const [busy, setBusy] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const { user } = useSyncStatus();

@@ -2,7 +2,7 @@
 -- Supabase SQL Editor에 붙여 넣어 실행(여러 번 실행해도 됨). analytics.sql·money.sql 다음에.
 -- 처음 앱을 연 날(d0)이 같은 기기끼리 묶어, 단계마다 몇 대가 갔는지 센다. 숫자만(기기는 해시).
 --   gate·gate_store(12/5) = 휴대폰 브라우저 설치 안내를 봄·App Store 배지 누름 · inapp = 홈 화면 앱·스토어 앱으로 연 기기(아이폰은 설치하면 저장 공간이 달라 새 기기로 셈)
---   setup = 이름 적기 화면 도착(act_setup, 12/5부터) · dog = 강아지 등록(act_dog 12/5부터, 그 전엔 첫날·다음 날 앱을 열 때 강아지가 있었나)
+--   setup = 이름 적기 화면 도착(act_setup, 12/5부터) · onb_breed·onb_birth = 견종·생일 화면 도착(12/14부터) · dog = 강아지 등록(act_dog 12/5부터, 그 전엔 첫날·다음 날 앱을 열 때 강아지가 있었나)
 --   ai0 = 첫날 AI(비서 질문·말로 기록 등) · check0 = 첫날 하루 체크 · room7 = 7일 안에 방 상자·꾸미기 · d1 = 다음 날 다시 · d7 = 1~7일 안에 다시 · check7 = 첫 7일 하루 체크
 --   rec0 = 첫날 기록 저장(act_record) · rec2w = 8~14일째(dd 7~13) 기록 저장 — 둘째 주에도 기록하나(12/9 마케팅용)
 create or replace function public.analytics_funnel(p_days int default 60) returns json
@@ -25,6 +25,8 @@ begin
         count(distinct visitor) filter (where kind = 'act_gate_store' and dd = 0) as gate_store,
         count(distinct visitor) filter (where kind in ('app_installed', 'app_pwa', 'app_ios', 'app_android') and dd between 0 and 1) as inapp,
         count(distinct visitor) filter (where kind = 'act_setup' and dd = 0) as setup,
+        count(distinct visitor) filter (where kind = 'act_onb_breed' and dd = 0) as onb_breed,
+        count(distinct visitor) filter (where kind = 'act_onb_birth' and dd = 0) as onb_birth,
         count(distinct visitor) filter (where (kind = 'act_dog' and dd = 0) or (kind = 'app_dog' and dd between 0 and 1)) as dog,
         count(distinct visitor) filter (where kind = 'ai' and dd = 0) as ai0,
         count(distinct visitor) filter (where kind = 'act_check' and dd = 0) as check0,
