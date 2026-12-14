@@ -1543,6 +1543,7 @@ a.summary-go { text-decoration: none; }
 .qa-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 .qa-opt { font-weight: 400; font-size: 13px; color: var(--text-soft); }
 .qa-note { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+.dc-free { margin-top: 8px; }
 .qa-go { width: 100%; margin-top: 18px; }
 .qa-skip { display: block; width: 100%; margin-top: 6px; min-height: 40px; border: 0; background: none; color: var(--text-soft, #6b6460); font: inherit; font-size: 13px; cursor: pointer; }
 .sick-strip-ask { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }

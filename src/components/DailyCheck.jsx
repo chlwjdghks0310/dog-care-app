@@ -3,7 +3,7 @@ import { restHint, streakOf } from "../services/stamps";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Ico from "./Ico";
-import { ITEMS, getDay, saveUsual, saveUnknown, saveDiff, signalsOf, daysThisMonth, daysInRange, runsOf, missedYesterday, awayDays, lastDayBefore, COMEBACK_DAYS } from "../services/dailyCheck";
+import { ITEMS, getDay, saveUsual, saveUnknown, saveDiff, signalsOf, FREE_ITEM, isFree, daysThisMonth, daysInRange, runsOf, missedYesterday, awayDays, lastDayBefore, COMEBACK_DAYS } from "../services/dailyCheck";
 import { askFor } from "../services/checkTalk";
 import { sickAskFor, answerSick } from "../services/sickCare";
 import { getRecords } from "../services/records";
@@ -186,12 +186,14 @@ export function DiffSheet({ dog, date, initial, noRec, startSaved = false, onClo
   const [open, setOpen] = useState(() => Object.keys(initial));
   const [saved, setSaved] = useState(startSaved); // startSaved: 말풍선의 [또 남겼어]로 이미 저장한 뒤 병원 안내만 보여 줄 때
   const [error, setError] = useState("");
-  const toggleItem = (id) => (open.includes(id) ? (setOpen(open.filter((x) => x !== id)), setPicks(({ [id]: _, ...rest }) => rest)) : setOpen([...open, id]));
+  const [free, setFree] = useState(() => isFree(FREE_ITEM, initial[FREE_ITEM])); // 그 밖에 · 직접 적기 칸이 열렸나
+  const toggleItem = (id) => (open.includes(id) ? (id === FREE_ITEM && setFree(false), setOpen(open.filter((x) => x !== id)), setPicks(({ [id]: _, ...rest }) => rest)) : setOpen([...open, id]));
   const sig = signalsOf(picks);
 
   function save() {
+    if (free && !String(picks[FREE_ITEM] || "").trim()) return setError("그 밖에 무엇이 있었는지 적어 주세요.");
     try {
-      saveDiff(dog.id, date, picks, { noRec });
+      saveDiff(dog.id, date, free ? { ...picks, [FREE_ITEM]: picks[FREE_ITEM].trim() } : picks, { noRec });
     } catch (e) {
       return setError(e.message);
     }
@@ -239,12 +241,21 @@ export function DiffSheet({ dog, date, initial, noRec, startSaved = false, onClo
                     {i.options.filter((o) => !o.hidden).map((o) => {
                       const on = picks[i.id] === o.label;
                       return (
-                        <button key={o.label} type="button" className={`seg${on ? " on" : ""}${o.red ? " red" : ""}`} aria-pressed={on} onClick={() => setPicks((p) => ({ ...p, [i.id]: on ? undefined : o.label }))}>
+                        <button key={o.label} type="button" className={`seg${on ? " on" : ""}${o.red ? " red" : ""}`} aria-pressed={on} onClick={() => (i.id === FREE_ITEM && setFree(false), setPicks((p) => ({ ...p, [i.id]: on ? undefined : o.label })))}>
                           {o.label}
                         </button>
                       );
                     })}
+                    {i.id === FREE_ITEM && (
+                      <button type="button" className={`seg${free ? " on" : ""}`} aria-pressed={free} onClick={() => (setFree(!free), setPicks((p) => ({ ...p, [i.id]: undefined })))}>
+                        <Ico name="pencil" size={13} /> 직접 적기
+                      </button>
+                    )}
                   </div>
+                  {i.id === FREE_ITEM && free && (
+                    <input className="qa-note dc-free" value={picks[i.id] || ""} maxLength={40} autoFocus placeholder="예: 패드를 뜯어 먹음" aria-label="그 밖에 직접 적기"
+                      onChange={(e) => setPicks((p) => ({ ...p, [i.id]: e.target.value }))} />
+                  )}
                 </div>
               ))}
               {error && <p className="error-text">{error}</p>}

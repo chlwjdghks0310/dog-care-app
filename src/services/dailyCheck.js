@@ -64,7 +64,11 @@ export const ITEMS = [
     { label: "기침·재채기", hidden: true, rec: ["symptom", { kinds: ["기침"] }] },
   ] },
 ];
-const option = (itemId, label) => ITEMS.find((i) => i.id === itemId)?.options.find((o) => o.label === label);
+// '그 밖에 · 직접 적기'(12/14 사용자): 보호자가 쓴 말이 그대로 선택지 이름 — 달력·병원용 기록·가족 알림이 "그 밖에 패드 뜯어 먹음"처럼 보인다
+export const FREE_ITEM = "etc";
+export const isFree = (itemId, label) => itemId === FREE_ITEM && typeof label === "string" && !ITEMS.find((i) => i.id === itemId).options.some((o) => o.label === label);
+const option = (itemId, label) => ITEMS.find((i) => i.id === itemId)?.options.find((o) => o.label === label)
+  || (isFree(itemId, label) && label.trim() ? { label, free: true, rec: ["symptom", { kinds: ["기타"], observed: label.trim() }] } : undefined);
 
 const all = () => readJSON(KEY, {});
 export const getDay = (dogId, date) => all()[dogId]?.[date] || null;

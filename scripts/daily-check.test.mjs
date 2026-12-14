@@ -76,4 +76,12 @@ assert.equal(D.awayDays("none", today), 0);
   assert.equal(stageChangedSince(pup, day(-40))?.key, getStage(pup).key);
   assert.equal(stageChangedSince(pup, day(-1)), null);
   assert.equal(stageChangedSince({ breed: "포메라니안" }, day(-40)), null); }
+// 그 밖에 · 직접 적기: 쓴 말이 선택지 이름, 증상 '기타'로 기록(12/14)
+{ D.saveDiff("free", day(-1), { etc: "패드 뜯어 먹음" });
+  const rec = R.getRecords("free")[0];
+  assert.equal(rec.type, "symptom"); assert.equal(rec.data.observed, "패드 뜯어 먹음");
+  assert.equal(R.validateRecord(rec), null);
+  assert.equal(D.getDay("free", day(-1)).picks.etc, "패드 뜯어 먹음");
+  assert.equal(D.isFree("etc", "피부 이상"), false);
+  assert.throws(() => D.saveDiff("free", day(-2), { etc: "  " })); }
 console.log("하루 체크 OK");
