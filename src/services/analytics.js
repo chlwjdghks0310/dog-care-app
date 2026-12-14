@@ -90,7 +90,8 @@ export function trackAppStart() {
     // 통계를 넣기 전부터 쓰던 사람(기록이 이미 있음)은 "처음 연 것"으로 세지 않는다
     let existing = false;
     try {
-      existing = Object.keys(localStorage).some((k) => k.startsWith("dogcare-"));
+      // 12/14: 강아지 정보가 있는지로만 본다 — 12/4부터 크리스마스 테마 표시(dogcare-xmas-theme-v1)가 앱을 켜자마자 먼저 저장돼서 새 사람이 전부 '쓰던 사람'으로 빠졌음
+      existing = Boolean(localStorage.getItem("dogcare-dogs-v1"));
     } catch {
       /* 저장소를 못 읽으면 새 사람으로 센다 */
     }
