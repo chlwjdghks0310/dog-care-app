@@ -57,6 +57,8 @@ export const ITEMS = [
     { label: "긁음·핥음", rec: ["symptom", { kinds: ["가려움·긁음"] }] },
     { label: "눈·귀 이상", rec: ["symptom", { kinds: ["눈 이상"] }] },
     { label: "피부 이상", rec: ["symptom", { kinds: ["피부 이상"] }] },
+    // 12/14 사용자: 패드를 뜯어 먹었는데 고를 게 없었음
+    { label: "뭘 뜯어 먹음·삼킴", warn: "삼켰을 수 있으면 토하는지, 변이 잘 나오는지 지켜보고 많이 삼켰거나 걱정되면 병원에 물어보세요.", rec: ["symptom", { kinds: ["기타"], observed: "뭘 뜯어 먹음·삼킴" }] },
     // 예전에 '그 밖에'로 골랐던 토함·기침도 읽히게(고르는 칩에는 안 보임)
     { label: "토함", hidden: true, rec: ["symptom", { kinds: ["구토"] }] },
     { label: "기침·재채기", hidden: true, rec: ["symptom", { kinds: ["기침"] }] },
