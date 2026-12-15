@@ -62,7 +62,7 @@ export async function getPlans() {
     const p = (await within(30_000, "연결", purchases())).rc;
     const { canMakePayments } = await p.canMakePayments().catch(() => ({ canMakePayments: true }));
     const cur = (await within(20_000, "상품 목록", p.getOfferings())).current;
-    const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString } : null;
+    const pack = (k) => cur?.[k] ? { pkg: cur[k], price: cur[k].product.price, priceString: cur[k].product.priceString, perMonth: cur[k].product.pricePerMonthString, currency: cur[k].product.currencyCode } : null; // 12/15 심사 2.1(b): 가격 글은 애플이 준 그대로(나라·통화가 달라도 맞게)
     const out = { year: pack("annual"), month: pack("monthly"), canPay: canMakePayments };
     if (!out.year || !out.month) {
       const n = await within(10_000, "애플 상품", p.getProducts({ productIdentifiers: ["plus_year", "plus_month"], type: "SUBSCRIPTION" })).then((r) => r?.products?.length ?? 0).catch((e) => `오류 ${e?.code || ""} ${e?.message || ""}`.trim());

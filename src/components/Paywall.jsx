@@ -15,7 +15,6 @@ const BENEFITS = (name) => [
   ["users", "같이 돌보는 가족도 함께", "가족 공유로 연결된 가족 모두 플러스예요"],
   ["sparkles", "질문 하루 50개 · 한 달 리포트 해석", "무료는 질문 하루 5개예요"], // 12/11 사용자 "넷플릭스처럼" — 한도는 강아지마다라 비용 그대로
 ];
-const won = (n) => `${Math.round(n).toLocaleString()}원`;
 const ymd = (iso) => { const d = new Date(iso); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
 function Links({ onRestore }) {
@@ -93,18 +92,18 @@ export default function Paywall({ dog, onOpenAccount, onOpenAsk }) {
           <div className="pw-plans" role="radiogroup" aria-label="기간">
             <button type="button" role="radio" aria-checked={pick === "year"} className={`pw-plan${pick === "year" ? " on" : ""}`} onClick={() => setPick("year")}>
               {save > 0 && <span className="pw-tag">{save}% 절약</span>}
-              <span className="nm"><i className="rd" />1년</span><span className="pr">{y.price.toLocaleString()}<small>원</small></span>
-              <span className="per">1년마다 결제<br />월 {Math.round(y.price / 12).toLocaleString()}원꼴</span>
+              <span className="nm"><i className="rd" />1년</span><span className="pr">{y.priceString}</span>
+              <span className="per">1년마다 결제{y.perMonth && <><br />월 {y.perMonth}꼴</>}</span>
             </button>
             <button type="button" role="radio" aria-checked={pick === "month"} className={`pw-plan${pick === "month" ? " on" : ""}`} onClick={() => setPick("month")}>
-              <span className="nm"><i className="rd" />1개월</span><span className="pr">{m.price.toLocaleString()}<small>원</small></span>
+              <span className="nm"><i className="rd" />1개월</span><span className="pr">{m.priceString}</span>
               <span className="per">매달 결제</span>
             </button>
           </div>
           {!user && <div className="pw-login"><Ico name="lock" size={22} /><span>먼저 로그인해요. 휴대폰을 바꾸거나 다시 깔아도 플러스가 그대로 따라와요.</span></div>}
           {state === "pending" && <div className="pw-wait"><Ico name="users" size={24} /><span><b>보호자 승인을 기다리고 있어요</b>가족 공유 보호자가 승인하면 바로 켜져요. 이 화면은 닫아도 돼요.</span></div>}
           {plans.canPay === false ? <p className="pw-renew">이 기기는 앱 안 결제가 꺼져 있어요(스크린 타임 › 콘텐츠 및 개인정보 보호 제한).</p> : (
-            <button type="button" className="btn-primary pw-cta" disabled={busy} onClick={start}>{busy ? "Apple 결제 창을 여는 중…" : !user ? "로그인하고 시작하기" : `${pick === "year" ? "1년" : "1개월"} ${won(sel.price)}으로 시작하기`}</button>
+            <button type="button" className="btn-primary pw-cta" disabled={busy} onClick={start}>{busy ? "Apple 결제 창을 여는 중…" : !user ? "로그인하고 시작하기" : `${pick === "year" ? "1년" : "1개월"} 시작하기 · ${sel.priceString}`}</button>
           )}
           {err && <p className="error-text" role="alert" style={{ margin: 0, textAlign: "center" }}>{err}</p>}
           <p className="pw-renew">{pick === "year" ? "1년마다" : "매달"} 자동 갱신 · 언제든 <b>설정 › 멍케어 플러스</b>에서 해지</p>
