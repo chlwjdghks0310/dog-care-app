@@ -101,7 +101,7 @@ export default function WeeklyReport({ dog, onBack, onOpenVet, onOpenMonth }) {
         <Ico name="clipboard" size={18} className="cat-ico tone-blue" /> 병원용 기록으로 보기
       </button>
       {onOpenMonth && <button type="button" className="btn-ghost report-btn" style={{ marginTop: 8 }} onClick={onOpenMonth}>
-        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 보기 <span className="px-badge">플러스</span>
+        <Ico name="calendar" size={18} className="cat-ico tone-rose" /> 한 달 리포트 보기
       </button>}
       <p className="faint" style={{ marginTop: 10 }}>적어 둔 기록을 그대로 센 숫자예요. 몸 상태를 판단한 결과가 아니에요.</p>
     </div>

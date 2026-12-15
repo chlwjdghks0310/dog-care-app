@@ -24,7 +24,7 @@ import { isVisitEvent } from "../services/vetVisits";
 import { josa } from "../utils/text";
 import { isNative } from "../services/native";
 import { celebrateOn, setCelebrateOn } from "../services/celebration";
-import { BILLING_OPEN } from "../services/billing";
+import { BILLING_OPEN, iphoneOpen } from "../services/billing";
 import { TYPES, getRecords, getVitalEntries, vitalDaily, filterTimeline, groupVitalDays, summarize, md } from "../services/records";
 import { readJSON, writeJSON } from "../services/storage";
 import { VITALS, DEFAULT_PINS, fmtValue, outOfRange, tileState } from "../data/vitals";
@@ -393,7 +393,7 @@ export default function Profile({ dog, onOpenMain, onQuickAdd, onOpenGallery, on
               <SettingsRow ico="paw" title="새 강아지 등록하기" onClick={() => setSettingsSub("add-dog")} />
             </SettingsGroup>
             <SettingsGroup title="멍케어 플러스">
-              <SettingsRow ico="star" title="멍케어 플러스" sub={BILLING_OPEN || !isNative() ? "플러스 비서 · 한 달 리포트 · 캐릭터" : "플러스 비서 · 한 달 리포트"} onClick={() => setSettingsSub("plus")} />
+              <SettingsRow ico="star" title="멍케어 플러스" sub={BILLING_OPEN || (!isNative() && !iphoneOpen()) ? "아플 때 같이 판단 · 자세히 듣기 · 캐릭터" : "아플 때 같이 판단 · 자세히 듣기"} onClick={() => setSettingsSub("plus")} />
               {/* 11/18 사용자: 캐릭터도 유료라 플러스 묶음 아래에 */}
               {/* 12/1: 스토어 앱은 캐릭터를 만들 수 있을 때까지(결제 열림) 줄을 숨김 — 심사의 "곧 출시" 기능 줄이기. 이미 만든 캐릭터는 보임 */}
               {(BILLING_OPEN || !isNative() || characterOutputs(dog.id)) && <SettingsRow ico="video" title="우리 아이 캐릭터" sub={characterOutputs(dog.id) ? `${dog.name} 캐릭터가 홈 화면에 있어요` : "사진으로 만드는 움직이는 캐릭터"} badge={characterOutputs(dog.id) ? "" : "곧 출시"} onClick={() => setSettingsSub("character")} />}
