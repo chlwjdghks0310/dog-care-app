@@ -2453,7 +2453,7 @@ input[type="time"], select { min-height: 36px; }
 .rm-st img { width: 46px; height: 46px; object-fit: contain; }
 .rm-st b { display: block; font-size: 13px; white-space: nowrap; }
 .rm-st em, .rm-st-new { font-style: normal; font-size: 12px; font-weight: 700; color: #c25a17; }
-.rm-st-new { display: inline-block; margin-top: 2px; padding: 0 7px; border-radius: 99px; background: #e8772e; color: #fff; line-height: 18px; }
+.rm-st-new { display: inline-block; margin-top: 2px; padding: 0 7px; border-radius: 99px; background: #b85414; color: #fff; line-height: 18px; }
 .rm-gift { background: #e8772e; color: #fff; animation: rm-pulse 1.8s ease-in-out infinite; }
 @keyframes rm-pulse { 50% { transform: scale(1.06); } }
 .rm-sheet .es-scroll { gap: 12px; }
