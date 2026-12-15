@@ -2400,7 +2400,7 @@ input[type="time"], select { min-height: 36px; }
 .award-notice { display: grid; gap: 8px; }
 .an-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1.4px solid color-mix(in srgb, var(--warm) 40%, transparent); border-radius: 14px; background: var(--warm-bg); text-align: left; }
 .an-card img { width: 40px; height: 52px; object-fit: contain; flex: 0 0 auto; animation: ms-pop .45s .2s cubic-bezier(.3,1.4,.5,1) both; }
-.an-card b { display: block; font-size: 15px; color: var(--warm-strong); } .an-card small { display: block; font-size: 13px; color: var(--text-soft); }
+.an-card b { display: block; font-size: 15px; color: var(--warm-strong); } .an-card small { display: block; font-size: 13px; color: var(--text-soft); text-wrap: balance; }
 .an-actions { display: flex; gap: 8px; } .an-actions > * { flex: 1; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .ms, .ms *, .bu-art, .an-card img { animation: none !important; opacity: 1 !important; }

@@ -208,7 +208,7 @@ export function RoomScene({ room, fresh, children, small, full, stage, hop, edit
 export function RoomBar({ dogId, room, onBox, onEdit }) {
   const done = isDone(room);
   const mine = room.place && !eventOn(); // 크리스마스 뒤 자리 방식: 모은 방 물건 수
-  const decor = DECOR.filter((d) => d.cat !== "xmas" && seasonOk(d, room));
+  const decor = DECOR.filter((d) => room.own.includes(d.id) || (seasonOk(d, room) && (d.cat !== "xmas" || eventOn()))); // 12/16 꾸미기 화면 "모은 물건 n / 전체"와 같은 셈(받은 크리스마스 소품도 내 것)
   const { n, total } = mine ? { n: decor.filter((d) => room.own.includes(d.id)).length, total: decor.length } : done ? closetOf(room) : { n: ITEMS.filter((i) => room.own.includes(i.id)).length, total: 8 };
   const label = mine ? "우리 아이 방" : done ? "크리스마스 옷장" : "크리스마스 방";
   const box = boxToday(dogId);
@@ -489,7 +489,7 @@ function DressButton({ dogId }) {
 export function WinterAsk({ dog, onOpen, onLater }) {
   return (
     <span className="summary award-notice">
-      <span className="summary-open">새해 선물 왔어! 겨울 집으로 꾸며 볼래?</span>
+      <span className="summary-open">새해 선물 왔어!<br />겨울 집으로 꾸며 볼래?</span>
       <span className="an-card">
         <img src="/room/x/wt-w2-cream.webp" alt="" />
         <span><b>겨울 집 선물</b><small>크림 판넬 벽 · 니트 러그 · 한복 두 벌</small></span>
@@ -527,7 +527,7 @@ export function WinterSheet({ dog, custom, onClose }) {
               </button>
             ))}
           </div>
-          <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={apply}>이대로 할게</button>
+          <div className="rm-pickbar"><button type="button" className="btn-primary" style={{ width: "100%" }} onClick={apply}>이대로 할게</button></div>{/* 12/16 작은 화면(SE)에서 단추가 아래로 잘려 보이던 것 → 아래에 붙여 둠 */}
         </div>
       </div>
     </div>,

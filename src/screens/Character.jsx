@@ -12,7 +12,7 @@ const SAMPLE = { "3d": "/character/sample-3d.jpg" }; // 12/3: 새 캐릭터는 3
 import { rewardsOf, claimExtra } from "../services/stamps";
 import { EXTRA_KINDS, EXTRA_META, getExtraPrefs, setExtraPref } from "../services/characterPrefs";
 import Checkout from "./Checkout";
-import { CATALOG, won, BILLING_OPEN, PAY_OPENS } from "../services/billing";
+import { CATALOG, won, BILLING_OPEN, iphoneOpen, payWhen } from "../services/billing";
 import OpenNotify from "../components/OpenNotify";
 
 export default function Character({ dog }) {
@@ -81,11 +81,11 @@ function Locked({ dog, st, setSt, act, busy }) {
   return (
     <>
       <section className="px-card">
-        <div className="px-sec">{PAY_OPENS}에 열려요 · 3D 애니메이션 캐릭터로 만들어요</div>
+        <div className="px-sec">{payWhen()} · 3D 애니메이션 캐릭터로 만들어요</div>
         <Samples />
         <Steps />
         {BILLING_OPEN && <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={() => setCheckout(true)}>단품으로 갖기 · {won(CATALOG.char_basic.price)}부터</button>}
-        <p className="px-note">기본 {won(CATALOG.char_basic.price)} · 정성 {won(CATALOG.char_premium.price)}. 연간 플러스엔 기본 1번이 들어 있어요.</p>
+        <p className="px-note">{iphoneOpen() ? "가격과 여는 날은 정해지면 알려 드려요." : <>기본 {won(CATALOG.char_basic.price)} · 정성 {won(CATALOG.char_premium.price)}. 연간 플러스엔 기본 1번이 들어 있어요.</>}</p>
       </section>
       {checkout && <Checkout dog={dog} intent="character" plus={Boolean(st?.plus)} onClose={() => setCheckout(false)} onChanged={() => fetchStatus(dog.id).then(setSt).catch(() => {})} onOpenCharacter={() => setCheckout(false)} />}
       <OpenNotify dog={dog} waiting={st.waiting} offline={st.offline} onChange={(w) => setSt((s) => ({ ...s, waiting: w }))} />

@@ -49,8 +49,10 @@ import { getFeedingSettings } from "../services/feedingSettings";
 import { StampMoment, MilestoneScreen, BadgeUpSheet, AwardNotice } from "../components/Celebrate";
 import { maybeAskReview } from "../services/review";
 import { badgeEarnedToday } from "../services/stamps";
-import { nextCelebration, awardNotice, markNoticed } from "../services/celebration";
-import { getDay } from "../services/dailyCheck";
+import { nextCelebration, awardNotice, markNoticed, quietDay } from "../services/celebration";
+import { getDay, signalsOf } from "../services/dailyCheck";
+// 12/16 겨울 집 선물 말풍선은 건강 안내 자리를 차지하지 않게: 오늘 체크에 빨강·주황 신호가 있거나 최근 이상 신호가 있으면 다음 날로
+const winterAskOk = (dog) => { const day = getDay(dog.id, todayKey()); if (!day || quietDay(dog)) return false; const s = signalsOf(day.picks); return !s.red.length && !s.warn.length; };
 
 // 첫 화면 = 말로 기록하기(2026-11, AI 질문 답변은 끝냄). 보호자가 한 말 → 가장 가벼운 AI가 기록으로 바꿈 → 앱이 확인 후 저장.
 // 질문이면 AI를 부르지 않고, 응급 단어면 응급 카드, 아니면 우리 정보 카드에서 찾아 보여 준다(src/services/infoSearch.js).
@@ -466,7 +468,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
             <SpeechBubble key="notify">
               <NotifyAsk dog={dog} onDone={() => refresh((n) => n + 1)} />
             </SpeechBubble>
-          ) : roomVisible(dog.id) && winterAskPending(dog.id) && getDay(dog.id, todayKey()) ? (
+          ) : roomVisible(dog.id) && winterAskPending(dog.id) && winterAskOk(dog) ? (
             <SpeechBubble key="winter">
               <WinterAsk dog={dog} onOpen={() => setRoomSheet("winter")} onLater={() => refresh((n) => n + 1)} />
             </SpeechBubble>

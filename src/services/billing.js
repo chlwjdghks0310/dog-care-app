@@ -9,6 +9,9 @@ export * from "./billingCatalog";
 // 아이폰 앱은 인앱결제(애플 심사 3.1.1), 웹은 토스페이먼츠 — 연동은 계정이 준비된 뒤.
 export const BILLING_OPEN = false;
 export const PAY_OPENS = "2027년 1월"; // 화면에 보이는 결제 시작 시기(한 곳)
+// 12/16 사용자: 1/1부터 아이폰 앱 구독이 열려도 웹·안드로이드는 결제가 없다 → 웹 화면은 "아이폰 앱에서"로, 캐릭터는 "곧 열려요"로(12월엔 그대로)
+export const iphoneOpen = () => new Date().toLocaleDateString("sv-SE") >= "2027-01-01";
+export const payWhen = () => (iphoneOpen() ? "곧 열려요" : `${PAY_OPENS}에 열려요`); // 캐릭터·웹 결제처럼 아직 날짜가 없는 것
 
 const KEY = "dogcare-billing-v1"; // { [dogId]: { plan: {id, startedAt, nextAt, source:"beta"|"card", last4?, canceledAt?} | null, orders: [{id, at, items:[{id,title,price}], total, source}] } }
 const all = () => readJSON(KEY, {}) || {};

@@ -16,7 +16,7 @@ export const celebrateOn = () => readJSON(PREF, { on: true }).on !== false;
 export const setCelebrateOn = (on) => writeJSON(PREF, { on: Boolean(on) });
 const shownToday = (dogId, today) => readJSON(DAY, {})[dogId] === today;
 export function markCelebrated(dogId, today = todayKey()) { const all = readJSON(DAY, {}); all[dogId] = today; writeJSON(DAY, all); }
-const quietDay = (dog, today) => { try { return getSignals(dog, today).length > 0; } catch { return true; } };
+export const quietDay = (dog, today = todayKey()) => { try { return getSignals(dog, today).length > 0; } catch { return true; } };
 
 // 지금 띄울 큰 축하 하나: { kind: "milestone", days } | { kind: "badge", badge } | null
 export function nextCelebration(dog, today = todayKey()) {
