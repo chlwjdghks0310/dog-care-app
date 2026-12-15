@@ -1512,7 +1512,7 @@ button.seg, button.chip { min-height: 36px; }
 
 /* 퍼피 100일 "오늘의 5분" 카드(PuppyCard) */
 /* A안(11/9): 홈에는 한 줄 띠만 — 파란 바탕, 발바닥 동그라미, 과제 이름. 누르면 창이 올라온다 */
-.pc100-strip { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0 0 14px; padding: 10px 14px; text-align: left; border: 1px solid var(--accent-soft); border-radius: 18px; background: linear-gradient(135deg, var(--accent-soft), var(--surface)); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--shadow); }
+.pc100-strip { flex-shrink: 0; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0 0 14px; padding: 10px 14px; text-align: left; border: 1px solid var(--accent-soft); border-radius: 18px; background: linear-gradient(135deg, var(--accent-soft), var(--surface)); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--shadow); }
 .pc100-strip:active { filter: brightness(0.97); }
 .pc100-strip.done { background: var(--surface); box-shadow: none; }
 .pc100-strip-ico { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-btn); color: #fff; font-size: 20px; }
@@ -1529,6 +1529,8 @@ a.summary-go { text-decoration: none; }
 .sick-strip .pc100-strip-sub { color: var(--warm); }
 .sick-strip.worse { border-color: var(--warm); }
 .sick-strip .pc100-strip-title { -webkit-line-clamp: 1; }
+.sick-strip .pc100-strip-sub, .sick-strip-ask { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* 12/15 좁은 폭(괜찮아졌어요 단추 옆)에서 두 줄로 늘어나던 것 */
+.sick-strip-ask svg { vertical-align: -2px; margin-right: 4px; }
 .sick-saved { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--text-soft, #6b6460); margin-bottom: 8px; }
 .sick-urgent { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--warm-bg); color: var(--text); font-size: 15px; }
 .sick-urgent svg { vertical-align: -3px; margin-right: 4px; color: var(--warm); }
@@ -1546,7 +1548,7 @@ a.summary-go { text-decoration: none; }
 .dc-free { margin-top: 8px; }
 .qa-go { width: 100%; margin-top: 18px; }
 .qa-skip { display: block; width: 100%; margin-top: 6px; min-height: 40px; border: 0; background: none; color: var(--text-soft, #6b6460); font: inherit; font-size: 13px; cursor: pointer; }
-.sick-strip-ask { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }
+.sick-strip-ask { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-strong); }
 .sick-strip-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sick-strip-end { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .pc100 { margin-bottom: 14px; }
@@ -2550,7 +2552,7 @@ input[type="time"], select { min-height: 36px; }
 .hr-bar .rm-bar { position: static; }
 .hr-bar .rm-edit { color: #5a3a24; }
 [data-theme="dark"] .home-room .pc100-strip, [data-theme="dark"] .home-room form .rec-input { box-shadow: 0 4px 16px #0006; }
-.hr-slot { flex: 0 1 420px; min-height: 180px; }
+.hr-slot { flex: 0 1 420px; min-height: 120px; } /* 12/15: 작은 화면에선 강아지 자리가 줄어든다(띠·말풍선·입력창은 안 줄어듦) */
 .hr-slot .char-making { top: 0; }
 /* 밝은 화면에서만 위 띠·입력창을 방 위 반투명 크림으로(다크 모드는 원래 어두운 색 그대로 — 글자색이 밝아서) */
 :root:not([data-theme="dark"]) .home-room .pc100-strip { background: #fffaf3e0; border-color: transparent; box-shadow: 0 4px 16px #3a1f0f1f; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }

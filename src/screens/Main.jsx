@@ -852,7 +852,7 @@ function SickStrip({ dog, onOpenVet, onChange }) {
         <span className="pc100-strip-body">
           <span className="pc100-strip-sub">{st.sub}</span>
           <span className="pc100-strip-title">{st.title}</span>
-          {ai && <span className="sick-strip-ask"><Ico name="chatHeart" size={13} /> {ai === "replay" ? `비서 판단 다시 보기 · ${judgeWhen(j)} ›` : "병원 갈지 비서에게 물어보기 ›"}</span>}
+          {ai && <span className="sick-strip-ask"><Ico name="chatHeart" size={13} /> {ai === "replay" ? `비서 판단 다시 보기 · ${judgeWhen(j)} ›` : "병원 갈지 비서에게 ›"}</span>}
         </span>
       </button>
       {st.end ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다행이에요. 지켜보기를 마쳤어요", { ico: "check" }); onChange(); }}>괜찮아졌어요</button> : <span className="pc100-strip-go" aria-hidden="true">›</span>}
