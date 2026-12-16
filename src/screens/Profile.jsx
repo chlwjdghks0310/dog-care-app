@@ -51,7 +51,7 @@ import { isTrackingOff, setTrackingOff, trackAct } from "../services/analytics";
 import { supabase } from "../services/supabase";
 const StatsDashboard = lazy(() => import("../components/StatsDashboard"));
 import { leavePet, myRole } from "../services/sync/family";
-import { getRoom, setRoom, eventOn } from "../services/room";
+import { getRoom, setRoom, eventOn, ground2 } from "../services/room";
 
 const GENDER_LABEL = { male: "남자 ♂", female: "여자 ♀" }; // 등록 화면과 같은 말·순서
 
@@ -934,10 +934,10 @@ function RoomToggle({ dog }) {
   return <SettingsRow ico="house" title="방 꾸미기" sub="비서 탭 강아지 뒤에 방 · 꺼도 받은 건 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setRoom(dog.id, { hidden: !e.target.checked }), setOn(e.target.checked), toast(e.target.checked ? "방을 다시 보여 줘요" : "방을 숨겼어요 · 받은 건 그대로예요", { ico: "house" }))} aria-label="방 꾸미기" />} />;
 }
 
-// 12/16 습관 장치 ③ "연속 기록 보기": 끄면 "n일째" 대신 이번 달 도장 수만(기념일 화면도 없음). 운영자 먼저
+// 12/16 습관 장치 ③ "연속 기록 보기": 끄면 "n일째" 대신 이번 달 도장 수만(기념일 화면도 없음). 12/17 사용자: 1/1에 같이 연다(ground2 = 운영자·스토어 앱 늘·웹 1/1)
 function StreakToggle() {
   const [on, setOn] = useState(() => !streakHidden());
-  if (localStorage.getItem("dogcare-operator-v1") !== "1") return null;
+  if (!ground2()) return null;
   return <SettingsRow ico="paw" title="연속 기록 보기" sub="끄면 이번 달 도장 수만 보여요 · 배지는 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setStreakHidden(!e.target.checked), setOn(e.target.checked), toast(e.target.checked ? "연속 기록을 다시 보여 줘요" : "이번 달 도장 수만 보여 줘요", { ico: "paw" }))} aria-label="연속 기록 보기" />} />;
 }
 

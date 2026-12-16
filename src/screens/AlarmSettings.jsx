@@ -22,6 +22,7 @@ import {
   sendTestPush,
 } from "../services/notifications";
 import { isNative } from "../services/native";
+import { ground2 } from "../services/room";
 
 export default function AlarmSettings({ dog, onBack }) {
   const [schedules, setSchedules] = useState(() => getCustomSchedules(dog.id));
@@ -213,7 +214,7 @@ function CheckAlarmCard() {
   const [plan, setPlan] = useState(() => checkAlarmPlan());
   const [time, setTime] = useState(() => getCheckAlarm()?.time || plan?.time || "20:00"); // 고른 시각(맞추기를 켜도 기준 시각으로 남음)
   const [auto, setAuto] = useState(() => Boolean(getCheckAlarm()?.auto));
-  const operator = localStorage.getItem("dogcare-operator-v1") === "1"; // 12/16 "어제 체크한 시각쯤" — 운영자 먼저
+  const operator = ground2(); // 12/16 "어제 체크한 시각쯤" — 12/17 1/1에 같이 연다(운영자·스토어 앱 늘·웹 1/1)
   function save(on, t = time, a = auto) {
     saveCheckAlarm({ on, time: t, ...(a && { auto: true }) });
     setPlan(checkAlarmPlan());
