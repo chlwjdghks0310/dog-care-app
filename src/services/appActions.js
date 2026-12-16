@@ -176,7 +176,7 @@ function run(dog, a) {
       const rec = { id: newRecordId(), type: "vital", at: `${a.date}T${time}`, data: { metric: a.metric, value: Number(a.value) }, memo: text(a.memo), photos: [] };
       if (validateRecord(rec)) return null; // 범위 밖·미래 시각 등은 저장하지 않음
       saveRecord(dog.id, rec);
-      return `건강 수치: ${a.date} ${time} ${def.label} ${fmtValue(a.metric, rec.data.value)}${def.unit}`;
+      return `${def.label} ${fmtValue(a.metric, rec.data.value)}${def.unit} · ${a.date === todayKey() ? "오늘" : a.date} ${time}`; // 12/16 "건강 수치: 2027-01-05 10:00 산책 30분" → "산책 30분 · 오늘 10:00"
     }
     case "mark_med_dose": {
       // 기록할 수 있는 건 앱에 있는 복용 건뿐 — AI가 보낸 값은 [복용:...] 목록에서 다시 찾는다

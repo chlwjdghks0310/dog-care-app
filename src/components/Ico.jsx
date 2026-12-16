@@ -70,7 +70,7 @@ const STICKER = {
   moon: "moon", // 11/14 설정 다크 모드(사용자)
   // dog는 뺌(11/14 밤, 사용자: 프로필·강아지 자리 전부 원래 선 아이콘으로)
 };
-const SK_URL = "/sk/stickers.svg?v=3"; // v3: 강아지 얼굴(눈·코·입)·달 추가
+const SK_URL = "/sk/stickers.svg?v=4"; // v4: 맨 위 style 속성 삭제(사파리가 CSP로 막아 콘솔 오류) · v3: 강아지 얼굴(눈·코·입)·달 추가
 export const hasSticker = (name) => Boolean(STICKER[name]);
 
 // 눌러서 쓰는 곳(버튼·링크·라벨) 안에 있으면 누를 때 한 번 움직인다(폰엔 마우스 올리기가 없어서)

@@ -507,7 +507,7 @@ export function reactionFor(rec, ctx = {}) {
   // 건강 수치는 잰 항목에 맞는 팁만(산책 기록 뒤에 체온 팁이 나오던 것, 11/19)
   const metric = key === "vital" ? rec.data?.metric : null;
   const tip = metric ? draw(`tip:vital:${metric}`, VITAL_TIPS_BY_METRIC[metric] || VITAL_TIPS_BY_METRIC.default) : draw(`tip:${key}`, TIPS[key]);
-  const what = WHAT[rec.type] || rec.data?.kind || "일상";
+  const what = (rec.type === "vital" && rec.data?.metric === "walk" ? "산책" : WHAT[rec.type]) || rec.data?.kind || "일상"; // 12/16 말로 적은 산책(vital walk)이 "건강 수치"로 불리던 것
   let line;
   if (QUIET.has(key)) return { quiet: true, line: fill(draw(key, LINES[key]), ctx), tip };
   if (ctx.first) line = draw("first", FIRST_LINES);
