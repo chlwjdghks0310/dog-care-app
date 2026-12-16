@@ -16,8 +16,24 @@ export const saveRoutine = (r) => writeJSON(ROUTINE_KEY, r);
 const CHECK_ALARM_KEY = "dogcare-check-alarm-v1";
 export const getCheckAlarm = () => readJSON(CHECK_ALARM_KEY, null);
 export const saveCheckAlarm = (a) => writeJSON(CHECK_ALARM_KEY, a);
+// 습관 장치 ③(12/16): { on, time, auto: true } = "어제 체크한 시각쯤"에. 오늘(체크했으면 → 내일 알림이 그 시각)·최근 3일 중 가장 가까운 날 체크한 시각(10분 단위로 내림)에 오고,
+// 그 시각이 밤 10시~아침 7시거나 체크한 날이 없으면 고른 시각(time). 오늘 체크하면 오늘은 안 온다(skipDate는 그대로)
+const DAILY_KEY = "dogcare-daily-check-v1";
+export function lastCheckTime(today = todayKey(), data = readJSON(DAILY_KEY, {})) {
+  for (let i = 0; i <= 3; i++) {
+    const d = toDateKey(addDays(new Date(`${today}T00:00:00`), -i));
+    const ts = Object.values(data).map((byDay) => byDay?.[d]?.t).filter((t) => /^\d\d:\d\d$/.test(t || "")).sort();
+    if (ts.length) return ts[0]; // 여러 마리면 가장 이른 시각
+  }
+  return null;
+}
+export function autoCheckTime(fallback, today = todayKey(), data) {
+  const t = lastCheckTime(today, data);
+  if (!t || t >= "22:00" || t < "07:00") return fallback;
+  return `${t.slice(0, 3)}${t[3]}0`;
+}
 export function checkAlarmPlan(routine = getRoutine(), set = getCheckAlarm()) {
-  if (set) return set.on ? { time: set.time } : null;
+  if (set) return set.on ? { time: set.auto ? autoCheckTime(set.time) : set.time, ...(set.auto && { auto: true }) } : null;
   if (routine?.remind && routine.days?.length) return { time: checkinAlarmTime(routine), days: routine.days };
   return { time: "20:00" };
 }

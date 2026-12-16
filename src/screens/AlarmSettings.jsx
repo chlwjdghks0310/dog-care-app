@@ -9,7 +9,7 @@ import {
   deleteCustomSchedule,
 } from "../services/customSchedules";
 import Ico from "../components/Ico";
-import { checkAlarmPlan, saveCheckAlarm } from "../services/routine";
+import { checkAlarmPlan, saveCheckAlarm, getCheckAlarm, lastCheckTime } from "../services/routine";
 import { CATS, getNotifPrefs, saveNotifPrefs } from "../services/notifPrefs";
 import {
   isNotificationSupported,
@@ -211,9 +211,11 @@ export default function AlarmSettings({ dog, onBack }) {
 function CheckAlarmCard() {
   const [checkTip, checkHelp] = useHelpTip("하루 체크 알림", "“오늘 어땠어요?” 알림을 하루 한 번 보내요. 이미 체크한 날은 오지 않아요.");
   const [plan, setPlan] = useState(() => checkAlarmPlan());
-  const [time, setTime] = useState(plan?.time || "20:00");
-  function save(on, t = time) {
-    saveCheckAlarm({ on, time: t });
+  const [time, setTime] = useState(() => getCheckAlarm()?.time || plan?.time || "20:00"); // 고른 시각(맞추기를 켜도 기준 시각으로 남음)
+  const [auto, setAuto] = useState(() => Boolean(getCheckAlarm()?.auto));
+  const operator = localStorage.getItem("dogcare-operator-v1") === "1"; // 12/16 "어제 체크한 시각쯤" — 운영자 먼저
+  function save(on, t = time, a = auto) {
+    saveCheckAlarm({ on, time: t, ...(a && { auto: true }) });
     setPlan(checkAlarmPlan());
     syncPushAlarms();
   }
@@ -228,6 +230,13 @@ function CheckAlarmCard() {
         </label>
         <input type="time" value={time} disabled={!plan} aria-label="하루 체크 알림 시각" onChange={(e) => e.target.value && (setTime(e.target.value), save(true, e.target.value))} />
       </div>
+      {operator && plan && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, marginTop: 10 }}>
+          <input type="checkbox" checked={auto} onChange={(e) => (setAuto(e.target.checked), save(true, time, e.target.checked))} />
+          체크하던 시각에 맞춰 받기
+        </label>
+      )}
+      {operator && auto && plan && <p className="faint" style={{ margin: "6px 0 0" }}>{lastCheckTime() ? `최근 ${lastCheckTime()}에 체크해서 ${plan.time}쯤 와요. ` : "아직 체크한 시각이 없어서 위 시각에 와요. "}밤 10시~아침 7시에 체크했으면 위 시각에 와요.</p>}
       {plan?.days && <p className="faint" style={{ margin: "8px 0 0" }}>지금은 외출 시간에 맞춰 나가는 요일에만 와요. 시각을 고르면 매일 그 시각에 와요.</p>}
     </div>
   );

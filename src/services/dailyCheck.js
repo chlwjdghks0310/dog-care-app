@@ -74,7 +74,7 @@ const all = () => readJSON(KEY, {});
 export const getDay = (dogId, date) => all()[dogId]?.[date] || null;
 function setDay(dogId, date, value) {
   const data = all();
-  data[dogId] = { ...data[dogId], [date]: value };
+  data[dogId] = { ...data[dogId], [date]: date === todayKey() ? { ...value, t: localNow().slice(11, 16) } : value }; // t = 체크한 시각(12/16 "어제 체크한 시각쯤" 알림이 읽음)
   const ok = writeJSON(KEY, data);
   if (!ok) toast("저장 공간이 부족해서 하루 체크를 저장하지 못했어요. 사진을 줄이거나 빼고 다시 해 주세요", { ico: "alert", ms: 6000 }); // 11/21: 저장 실패를 삼키면 화면은 "했음"인데 폰엔 없다
   return ok;

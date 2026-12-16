@@ -24,6 +24,7 @@ import { isVisitEvent } from "../services/vetVisits";
 import { josa } from "../utils/text";
 import { isNative } from "../services/native";
 import { celebrateOn, setCelebrateOn } from "../services/celebration";
+import { streakHidden, setStreakHidden } from "../services/stamps";
 import { BILLING_OPEN, iphoneOpen } from "../services/billing";
 import { TYPES, getRecords, getVitalEntries, vitalDaily, filterTimeline, groupVitalDays, summarize, md } from "../services/records";
 import { readJSON, writeJSON } from "../services/storage";
@@ -403,6 +404,7 @@ export default function Profile({ dog, onOpenMain, onQuickAdd, onOpenGallery, on
               <SettingsRow ico="sun" title="배경 테마" sub={dark ? "다크 모드를 끄면 고를 수 있어요" : themeLabel(getColorTheme())} onClick={dark ? undefined : () => setSettingsSub("theme")} />
               <PuppyToggle dog={dog} />
               <RoomToggle dog={dog} />
+              <StreakToggle />
               <CelebrateToggle />
             </SettingsGroup>
             <SettingsGroup title="기록">
@@ -930,6 +932,13 @@ function RoomToggle({ dog }) {
   const [on, setOn] = useState(() => !getRoom(dog.id).hidden);
   if (!eventOn() && getRoom(dog.id).own.length <= 2) return null;
   return <SettingsRow ico="house" title="방 꾸미기" sub="비서 탭 강아지 뒤에 방 · 꺼도 받은 건 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setRoom(dog.id, { hidden: !e.target.checked }), setOn(e.target.checked), toast(e.target.checked ? "방을 다시 보여 줘요" : "방을 숨겼어요 · 받은 건 그대로예요", { ico: "house" }))} aria-label="방 꾸미기" />} />;
+}
+
+// 12/16 습관 장치 ③ "연속 기록 보기": 끄면 "n일째" 대신 이번 달 도장 수만(기념일 화면도 없음). 운영자 먼저
+function StreakToggle() {
+  const [on, setOn] = useState(() => !streakHidden());
+  if (localStorage.getItem("dogcare-operator-v1") !== "1") return null;
+  return <SettingsRow ico="paw" title="연속 기록 보기" sub="끄면 이번 달 도장 수만 보여요 · 배지는 그대로" right={<input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => (setStreakHidden(!e.target.checked), setOn(e.target.checked), toast(e.target.checked ? "연속 기록을 다시 보여 줘요" : "이번 달 도장 수만 보여 줘요", { ico: "paw" }))} aria-label="연속 기록 보기" />} />;
 }
 
 function CelebrateToggle() {

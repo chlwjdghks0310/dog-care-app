@@ -38,6 +38,14 @@ assert.deepEqual(R.aloneSummary("2026-10-21", "2026-10-26"), { days: 2, avg: 600
 assert.ok(!R.routineAsked()); R.markRoutineAsked(); assert.ok(R.routineAsked());
 console.log("routine ok");
 // 사료 남은 양: 2kg 봉투, 하루 50g → 40일. 10/1에 뜯었으면 11/10에 떨어짐
+// 12/16 "체크하던 시각에 맞춰": 오늘·최근 3일 중 가까운 날의 체크 시각(10분 내림), 밤 10시~아침 7시·기록 없음이면 고른 시각
+const D = { a: { "2026-12-15": { status: "usual", t: "21:34" }, "2026-12-14": { status: "usual", t: "08:05" } }, b: { "2026-12-15": { status: "usual", t: "21:12" } } };
+assert.equal(R.lastCheckTime("2026-12-16", D), "21:12", "여러 마리면 가장 이른 시각");
+assert.equal(R.autoCheckTime("20:00", "2026-12-16", D), "21:10");
+assert.equal(R.autoCheckTime("20:00", "2026-12-16", { a: { "2026-12-15": { t: "23:40" } } }), "20:00", "밤늦게 체크했으면 고른 시각");
+assert.equal(R.autoCheckTime("20:00", "2026-12-16", { a: { "2026-12-10": { t: "19:00" } } }), "20:00", "3일 넘게 없으면 고른 시각");
+assert.equal(R.autoCheckTime("20:00", "2026-12-16", { a: { "2026-12-16": { t: "18:47" }, "2026-12-15": { t: "21:00" } } }), "18:40", "오늘 체크했으면 오늘 시각(내일 알림)");
+assert.deepEqual(R.checkAlarmPlan(null, { on: true, time: "20:00" }), { time: "20:00" }, "맞추기 안 켜면 그대로");
 const F = await import("../src/services/foodStock.js");
 assert.deepEqual(F.stockFromBag({ grams: 2000, openedAt: "2026-10-01" }, 50, "2026-11-05"), { daysLeft: 5, runOut: "2026-11-10", dailyGrams: 50, bagDays: 40 });
 assert.equal(F.stockFromBag({ grams: 2000, openedAt: "2026-10-01" }, 0, "2026-11-05"), null, "급여량 모르면 어림 안 함");

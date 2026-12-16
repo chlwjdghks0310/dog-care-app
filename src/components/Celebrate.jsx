@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import DogAvatarVideo from "./DogAvatarVideo";
 import { WeekRow, weekCells, STEP_IMG } from "./StampCard";
 import { BadgeArt } from "../screens/Awards";
-import { streakOf, badgeEarnedToday, BADGE_DAYS } from "../services/stamps";
+import { streakOf, badgeEarnedToday, BADGE_DAYS, streakHidden } from "../services/stamps";
+import { daysThisMonth } from "../services/dailyCheck";
 import { markSeen, TIER_NAMES } from "../services/awards";
 import { markCelebrated } from "../services/celebration";
 import { haptic, hapticSuccess } from "../services/native";
@@ -46,7 +47,7 @@ export function StampMoment({ dogId, onDone }) {
         <span className="sm-cheer">{badgeEarnedToday(dogId) ? `발도장 ${BADGE_DAYS}개! 배지 획득` : "잘했어요!!"}</span>
         <div className="sm-note">
           <img className="stamps-tape" src="/pieces/tape.png" alt="" />
-          <span className="sm-ttl">{s.streak > 1 ? `${s.streak}일째 이어지는 중` : "오늘 첫 도장!"}</span>
+          <span className="sm-ttl">{streakHidden() ? `이번 달 도장 ${daysThisMonth(dogId, today)}개` : s.streak > 1 ? `${s.streak}일째 이어지는 중` : "오늘 첫 도장!"}</span>
           <WeekRow cells={cells} grow big />
         </div>
       </div>

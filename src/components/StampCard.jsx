@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Ico from "./Ico";
 import { weekDates, restLine } from "./Pieces";
 import { getDay, daysThisMonth } from "../services/dailyCheck";
-import { streakOf, rewardsOf } from "../services/stamps";
+import { streakOf, rewardsOf, streakHidden } from "../services/stamps";
 import { awardsSummary, BADGES, tierOf } from "../services/awards";
 import { readJSON, writeJSON } from "../services/storage";
 import { haptic } from "../services/native";
@@ -113,22 +113,24 @@ export default function StampCard({ dog, today = todayKey(), onCheck, onOpenAwar
     if (celebrateWeek) setTimeout(() => haptic("Medium"), 700); // 한 주 완성(스토어 앱)
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () => { const v = !small; setSmall(v); writeJSON(SIZE_KEY, { size: v ? "small" : "big" }); };
-  const rest = restLine(s, today);
-  const headline = s.streak > 0 ? `${s.streak}일째 이어지는 중` : s.checkedToday ? "오늘 첫 도장!" : "오늘 첫 도장 찍어 볼까요?";
+  const hide = streakHidden(); // 연속 기록 숨기기(12/16): 이번 달 도장 수만
+  const rest = hide ? null : restLine(s, today);
+  const headline = hide ? (month ? `이번 달 도장 ${month}개` : "오늘 첫 도장 찍어 볼까요?") : s.streak > 0 ? `${s.streak}일째 이어지는 중` : s.checkedToday ? "오늘 첫 도장!" : "오늘 첫 도장 찍어 볼까요?";
   // 상장(달마다·이야기 상)이 있으면 수와 최근 상장, 없고 배지만 있으면 배지 수, 아무것도 없으면 첫 체크 안내("새로"는 받은 게 있을 때만)
   const awardsLine = sum.count ? `상장 ${sum.count}장${sum.latest ? ` · ${Number(sum.latest.month.slice(5))}월 ${sum.latest.name}` : ""}` : sum.badges ? `배지 ${sum.badges}개 받았어요` : "첫 체크를 하면 첫 상장을 받아요";
 
   if (small) {
     const next = r.toNext || 7;
-    const pct = Math.round(((7 - next) / 7) * 100);
+    const dim = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
+    const pct = hide ? Math.round((month / dim) * 100) : Math.round(((7 - next) / 7) * 100); // 숨기기면 이번 달 채운 만큼
     return (
       <section className="sc-card small" aria-label="하루 체크">
         <div className="sc-mini">
-          <span className="sc-ring" style={{ background: `conic-gradient(var(--warm) 0 ${pct}%, var(--sc-empty) ${pct}% 100%)` }} aria-hidden="true"><span><b>{s.streak}</b><small>일째</small></span></span>
+          <span className="sc-ring" style={{ background: `conic-gradient(var(--warm) 0 ${pct}%, var(--sc-empty) ${pct}% 100%)` }} aria-hidden="true"><span><b>{hide ? month : s.streak}</b><small>{hide ? "개" : "일째"}</small></span></span>
           <div className="sc-mini-body">
             <div className="sc-bars" aria-hidden="true">{cells.map((c) => <span key={c.date} className={c.kind} />)}</div>
             <span className="sc-mini-lab" aria-hidden="true">{cells.map((c) => <span key={c.date} className={c.isToday ? "today" : ""}>{c.label}</span>)}</span>
-            <button type="button" className="link-btn sc-mini-go" onClick={onOpenAwards}>{s.streak > 0 ? `배지까지 ${next}번 · ` : ""}{sum.count ? `상장 ${sum.count}장` : sum.badges ? `배지 ${sum.badges}개` : "상장함"} ›</button>
+            <button type="button" className="link-btn sc-mini-go" onClick={onOpenAwards}>{s.streak > 0 && !hide ? `배지까지 ${next}번 · ` : ""}{sum.count ? `상장 ${sum.count}장` : sum.badges ? `배지 ${sum.badges}개` : "상장함"} ›</button>
           </div>
           <button type="button" className="sc-size" onClick={toggle} aria-expanded="false" aria-label="크게 보기"><Chevron down /></button>
         </div>
@@ -144,14 +146,14 @@ export default function StampCard({ dog, today = todayKey(), onCheck, onOpenAwar
         <img className="sc-head-ico" src="/awards/stamp-paw.webp" alt="" />
         <div className="sc-head-text">
           <b className="sc-headline">{headline}</b>
-          <span className="faint">{s.best > s.streak ? `가장 길게 이어진 건 ${s.best}일 · ` : ""}이번 달 도장 {month}개{r.badges ? ` · 배지 ${r.badges}개` : ""}</span>
+          <span className="faint">{hide ? (r.badges ? `배지 ${r.badges}개` : "체크한 날마다 도장을 찍어요") : <>{s.best > s.streak ? `가장 길게 이어진 건 ${s.best}일 · ` : ""}이번 달 도장 {month}개{r.badges ? ` · 배지 ${r.badges}개` : ""}</>}</span>
         </div>
         <button type="button" className="sc-size" onClick={toggle} aria-expanded="true" aria-label="작게 보기"><Chevron /></button>
       </div>
       {rest && <p className="sc-rest">{rest}</p>}
       <WeekRow cells={cells} grow={firstToday} wobble={newRest} />
       {weekDone && <p className="sc-week-done">이번 주 도장을 다 모았어요!</p>}
-      <PawPath streak={s.streak} best={s.best} move={firstToday} />
+      {!hide && <PawPath streak={s.streak} best={s.best} move={firstToday} />}
       <button type="button" className={`sc-awards${sum.fresh ? " fresh" : ""}`} onClick={onOpenAwards}>
         <img src="/awards/tier1-crayon.webp" alt="" />
         <span>{awardsLine}</span>

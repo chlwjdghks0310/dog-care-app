@@ -1,7 +1,7 @@
 // 큰 축하 줄 세우기(12/2, 점검/2026-12-02-상장함-도장-작업계획.md 2-6): 하루에 큰 축하는 하나만, 이상 신호 날엔 없음.
 // 순서: 기념일(연속 7·30·100·365일, 체크 직후 도장 "쿵" 다음) > 배지 단계 > 상장 말풍선(매달 1~3일). "축하 화면 보기"를 끄면 기념일·배지 화면을 안 띄운다(도장·"새로"·상장함은 그대로).
 import { readJSON, writeJSON } from "./storage";
-import { streakOf } from "./stamps";
+import { streakOf, streakHidden } from "./stamps";
 import { awardsOf } from "./awards";
 import { getSignals } from "./signals";
 import { addMonths, monthOf } from "./monthlyReport";
@@ -22,7 +22,7 @@ export const quietDay = (dog, today = todayKey()) => { try { return getSignals(d
 export function nextCelebration(dog, today = todayKey()) {
   if (!celebrateOn() || shownToday(dog.id, today) || quietDay(dog, today)) return null;
   const s = streakOf(dog.id, today);
-  if (s.checkedToday && MILESTONES.includes(s.streak)) return { kind: "milestone", days: s.streak };
+  if (s.checkedToday && !streakHidden() && MILESTONES.includes(s.streak)) return { kind: "milestone", days: s.streak };
   const b = awardsOf(dog, today).badges.find((x) => x.celebrate && x.id !== "streak"); // 발도장 길은 기념일 화면이 대신 축하
   return b ? { kind: "badge", badge: b } : null;
 }

@@ -2,6 +2,12 @@ import { readJSON, writeJSON } from "./storage";
 import { getDay } from "./dailyCheck";
 import { todayKey, toDateKey, addDays } from "../utils/date";
 
+// 습관 장치 ③(12/16, 11/27 사용자 확정 순서): "연속 기록 보기"를 끄면 케어 탭·도장 화면이 "n일째" 대신 이번 달 도장 수만 보여 주고 기념일(7·30·100·365일) 화면도 안 뜬다.
+// 계산(streakOf·배지)은 그대로 — 보상 규칙은 안 바뀐다. 이 폰에만(사람마다 취향)
+const HIDE_KEY = "dogcare-streak-hide-v1";
+export const streakHidden = () => readJSON(HIDE_KEY, false) === true;
+export const setStreakHidden = (v) => writeJSON(HIDE_KEY, Boolean(v));
+
 // 하루 체크 스탬프 상품(사용자 결정 11/19): 7일 연속 체크 = 배지 1개 · 배지 5개 = 캐릭터 부가 동작 1편 · 배지 10개 = 정성 캐릭터 할인.
 // 배지는 이어진 동안 실제로 체크한 7번마다 하나(14번이면 2개). 계산은 아래 streakOf 한 곳.
 // 받은 보상은 이 폰에만 적어 둔다(dogcare-stamp-rewards-v1). 결제가 붙기 전까지 할인은 "할인권 있음" 표시만.
