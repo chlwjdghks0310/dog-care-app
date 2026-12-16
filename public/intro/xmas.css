@@ -57,6 +57,7 @@ html.xmas .final { background-color: var(--pine); color: #fff; border-top: 0;
   background-image: radial-gradient(rgba(255,255,255,.85) 1.6px, transparent 2.2px), radial-gradient(rgba(255,255,255,.55) 1.1px, transparent 1.6px); background-size: 40px 40px, 24px 24px; background-position: 0 0, 12px 16px; }
 html.xmas .final h2 em { color: var(--gold); }
 html.xmas .final .note, html.xmas .final p { color: #e6efe9; }
+html.xmas .final .ask { color: var(--ink); } /* 12/16 말풍선은 흰 바탕이라 글자는 잉크색(위 줄이 흰 글자로 덮어 안 보였음) */
 html.xmas .final a:not(.btn):not(.store-badge) { color: var(--gold); }
 html.xmas .final .btn-ghost { background: #fff; }
 /* 바닥: 눈 덮인 둔덕 */

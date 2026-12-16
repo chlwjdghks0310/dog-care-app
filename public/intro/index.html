@@ -37,11 +37,11 @@
   <link rel="preload" href="/fonts/bagelfatone-subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <!-- 2026-11-14 개편: 스티커 아이콘(/sk/stickers.svg)과 같은 손그림 느낌. 설명서·자료실도 home.css 위에 각자 css -->
-  <link rel="stylesheet" href="/intro/home.css?v=6" />
-  <link rel="stylesheet" href="/intro/xmas.css?v=1" />
-  <script src="/intro/season.js?v=1"></script>
+  <link rel="stylesheet" href="/intro/home.css?v=7" />
+  <link rel="stylesheet" href="/intro/xmas.css?v=2" />
+  <script src="/intro/season.js?v=2"></script>
   <noscript><link rel="stylesheet" href="/intro/nojs.css?v=2" /></noscript>
-  <!-- 출시 날(11/28 준비): ① 아래 meta 주석 풀기 ② <html> 태그에 class="launched" 붙이기 ③ /intro/img/appstore-badge-ko.svg(애플 공식 한국어 배지) 넣기 — 그러면 data-when="after" 문구·배지가 켜지고 "before"가 꺼진다 — 12/2 launch-switch.py로 켬 -->
+  <!-- 출시 날(11/28 준비): ① 아래 meta 주석 풀기 ② <html> 태그에 class="launched" 붙이기 ③ /intro/img/appstore-badge-ko.svg(애플 공식 한국어 배지) 넣기 — 그러면 문구·배지가 켜지고 "before"가 꺼진다 — 12/2 launch-switch.py로 켬 -->
   <meta name="apple-itunes-app" content="app-id=6839963072" />
 </head>
 <body>
@@ -55,8 +55,7 @@
   </svg>
 
   <!-- 0. 안내 띠: 검색으로 온 사람에게 "여기는 소개 페이지, 앱은 버튼으로 열고 홈 화면에 추가" -->
-  <p class="appbar" data-when="before"><span>여기는 멍케어 <b>소개 페이지</b>예요. 앱은 앱스토어 없이 <b>홈 화면에 추가</b>해서 써요.</span> <a href="/?app">앱 열고 설치하기 →</a></p>
-  <p class="appbar" data-when="after"><span>여기는 멍케어 <b>소개 페이지</b>예요. 아이폰은 <b>App Store</b>에서 받아요.</span> <a href="https://apps.apple.com/kr/app/id6839963072">App Store에서 보기 →</a></p>
+  <p class="appbar"><span>여기는 멍케어 <b>소개 페이지</b>예요. 아이폰은 <b>App Store</b>에서 받아요.</span> <a href="https://apps.apple.com/kr/app/id6839963072">App Store에서 보기 →</a></p>
 
   <!-- 1. 헤더 -->
   <header class="top">
@@ -96,16 +95,11 @@
             <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-checklist"/></svg>하루 10초 체크</li>
             <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-media"/></svg>진료 정리</li>
           </ul>
-          <div class="cta-row" data-when="before">
-            <a class="btn btn-lg" href="/?app">무료로 시작하기</a>
-            <a class="btn btn-lg btn-ghost" href="#demo">휴대폰으로 둘러보기</a>
-          </div>
-          <p class="note" data-when="before">기록·병원용 기록·가이드는 무료 · 앱스토어 없이 홈 화면에 설치해 써요 · 로그인 없이 시작</p>
-          <div class="cta-row" data-when="after">
-            <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" height="48" /></a>
+          <div class="cta-row">
+            <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="156" height="48" /></a>
             <a class="btn btn-lg btn-ghost" href="/?app">안드로이드·PC는 웹으로</a>
           </div>
-          <p class="note" data-when="after">기록·병원용 기록·가이드는 무료 · 아이폰은 App Store, 안드로이드·PC는 웹에서 바로 · 로그인 없이 시작</p>
+          <p class="note">기록·병원용 기록·가이드는 무료 · 아이폰은 App Store, 안드로이드·PC는 웹에서 바로 · 로그인 없이 시작</p>
           <div class="qr" aria-hidden="true">
             <img src="/intro/img/qr.svg" alt="" width="88" height="88" />
             <span>휴대폰 카메라로 찍으면<br /><b>바로 열려요</b></span>
@@ -114,7 +108,7 @@
         <div class="demo" id="demo">
           <p class="demo-hint" aria-hidden="true"><span class="hand">👆</span> 아래 탭을 눌러 보세요</p>
           <div class="phone demo-phone">
-            <div class="screens"><img class="scr" src="/intro/img/care.jpg?v=15" alt="" width="300" height="649" loading="lazy" /><img class="scr" src="/intro/img/records.jpg?v=15" alt="" width="300" height="649" loading="lazy" /><img class="scr" src="/intro/img/today.jpg?v=15" alt="" width="300" height="649" loading="lazy" /><img class="scr on" src="/intro/img/hospital.jpg?v=15" alt="" width="300" height="649" fetchpriority="high" /><img class="scr" src="/intro/img/profile.jpg?v=15" alt="" width="300" height="649" loading="lazy" /></div>
+            <div class="screens"><img class="scr" src="/intro/img/care.jpg?v=16" alt="" width="300" height="649" loading="lazy" /><img class="scr" src="/intro/img/records.jpg?v=15" alt="" width="300" height="649" loading="lazy" /><img class="scr" src="/intro/img/today.jpg?v=16" alt="" width="300" height="649" loading="lazy" /><img class="scr on" src="/intro/img/hospital.jpg?v=16" alt="" width="300" height="649" fetchpriority="high" /><img class="scr" src="/intro/img/profile.jpg?v=16" alt="" width="300" height="649" loading="lazy" /></div>
             <span class="tag">간략 미리보기</span>
             <div class="nav-glow" aria-hidden="true"></div>
             <div class="hots" role="tablist" aria-label="멍케어 다섯 탭 둘러보기"><button type="button" role="tab" id="tab-care" class="hot" aria-selected="false" aria-controls="panel-care" tabindex="-1"><span class="sr">케어 탭 설명 보기</span><i class="ping" aria-hidden="true"></i></button><button type="button" role="tab" id="tab-records" class="hot" aria-selected="false" aria-controls="panel-records" tabindex="-1"><span class="sr">기록 탭 설명 보기</span><i class="ping" aria-hidden="true"></i></button><button type="button" role="tab" id="tab-assistant" class="hot" aria-selected="false" aria-controls="panel-assistant" tabindex="-1"><span class="sr">비서 탭 설명 보기</span><i class="ping" aria-hidden="true"></i></button><button type="button" role="tab" id="tab-hospital" class="hot" aria-selected="true" aria-controls="panel-hospital" tabindex="0"><span class="sr">병원 탭 설명 보기</span><i class="ping" aria-hidden="true"></i></button><button type="button" role="tab" id="tab-profile" class="hot" aria-selected="false" aria-controls="panel-profile" tabindex="-1"><span class="sr">우리 아이 탭 설명 보기</span><i class="ping" aria-hidden="true"></i></button></div>
@@ -140,15 +134,16 @@
             </div>
             <div class="svc-body">
               <ul class="svc-cards">
+                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chatHeart"/></svg><div><b>우리 아이 기록을 아는 비서</b><span>“어제부터 밥을 남겨” 같은 질문을 적으면 우리 아이가 <b>진료 기록·약·체중·하루 체크를 보고</b> <b>직접</b> 답해요. 한마디 뒤에 <b>왜 그럴까 · 지금 해 줄 것 · 이럴 땐 병원에</b>를 칸으로 나눠 보여 줘요. 두 달 전 병원에서 들은 말도 기억해요. 답 아래 단추로 두 번까지 이어서 물을 수 있어요(새 질문은 하루 5개). 진단을 하거나 약 용량을 말하지 않아요. 더 자세한 답은 <a href="#plus">플러스 비서</a>, 평균적인 답이 궁금하면 [ChatGPT에 물어보기]도 그대로 있어요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-checklist"/></svg><div><b>하루 10초 체크</b><span><b>[평소와 같아요]</b> 한 번이면 끝. 다른 날은 밥·변·소변·기운·물·산책 중 <b>달랐던 것만</b> 골라요. 어제 다른 점이 있었으면 <b>“나 어제 밥 남겼잖아. 오늘은 어땠어?”</b> 하고 기억해서 묻고, 같은 게 이틀 넘게 이어지면 “이틀째 평소랑 달랐네”라고 말해 줘요. 바로 연락할 모습이면 24시 동물병원 찾기를 먼저 보여 줘요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-mic"/></svg><div><b>말하거나 적기</b><span>“산책 30분 했어”, “몸무게 3.2kg”처럼 짧게 말하면 <b>AI 없이 바로 저장</b>되고 [되돌리기]가 나와요. 긴 이야기는 AI가 문장을 기록으로 바꿔 건강 기록·일정·가계부에 나눠 담아요. 마이크로 말해도 돼요. “산책 지워줘”처럼 말하면 지울 기록 후보가 [지우기] 버튼으로 떠서 고르기만 하면 돼요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-house"/></svg><div><b>지금 시기 가이드 · 나갔다 올게</b><span>말풍선 아래 <b>[이갈이 가이드 ›]</b>처럼 우리 아이 지금 시기 이름이 붙은 줄이 보여요. 누르면 케어 탭의 월령별 가이드가 바로 열려요. 나갈 때 <b>[나갔다 올게]</b>를 누르면 혼자 있는 시간을 세고, <b>[집에 왔어]</b>를 누르면 짧은 돌봄 제안이 나와요.</span></div></li>
-                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-graduation"/></svg><div><b>퍼피 100일</b><span>1살 아래 강아지라면 <b>하루 5분 훈련 과제</b>가 한 장씩 나와요. 이름 부르기부터 바깥 매너까지 14주, 급한 고민(짖음·물기·배변 실수)은 언제든 열어 봐요.</span></div></li>
-                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chatHeart"/></svg><div><b>우리 아이 기록을 아는 비서</b><span>“어제부터 밥을 남겨” 같은 질문을 적으면 우리 아이가 <b>진료 기록·약·체중·하루 체크를 보고</b> <b>직접</b> 답해요. 한마디 뒤에 <b>왜 그럴까 · 지금 해 줄 것 · 이럴 땐 병원에</b>를 칸으로 나눠 보여 줘요. 두 달 전 병원에서 들은 말도 기억해요. 답 아래 단추로 두 번까지 이어서 물을 수 있어요(새 질문은 하루 5개). 진단을 하거나 약 용량을 말하지 않아요. 더 자세한 답은 <a href="#plus">플러스 비서</a>, 평균적인 답이 궁금하면 [ChatGPT에 물어보기]도 그대로 있어요.</span></div></li>
+                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-firstAid"/></svg><div><b>아플 때 먼저 챙겨요<small data-until="2027-01-01"> · 1월부터</small></b><span>하루 체크에서 토함·설사 같은 모습을 고르면 <b>3일째·7일째에 비서가 먼저</b> “오늘은 좀 어때?” 하고 물어요. 다 나을 때까지 비서 탭 위에 띠로 지켜보고, 더 심해지면 24시 병원과 병원용 기록을 바로 보여 줘요. 플러스는 그동안 기록을 보고 <b>병원에 갈지 같이 판단</b>해 줘요(무료는 처음 아플 때 한 번).</span></div></li>
+                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-bed"/></svg><div><b>우리 아이 방</b><span>강아지 뒤는 우리 아이 방이에요. 하루 체크를 한 날마다 <b>오늘의 상자</b> 하나 — 갖고 싶은 물건 셋을 골라 섞고 하나를 열어요. 벽지·바닥·러그·소품과 계절 옷으로 꾸미고, 물건은 원하는 자리에 놓고 돌려 놓을 수 있어요.</span></div></li>
               </ul>
               <p class="svc-note">멍케어는 진단하지 않아요. 걱정되는 모습이 계속되면 동물병원에 물어보세요. AI에 보내기 전에는 먼저 동의를 받아요.</p>
             </div>
-            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/today.jpg?v=15" alt="비서 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/chat.jpg?v=15" alt="말로 기록한 결과 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
+            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/today.jpg?v=16" alt="비서 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/chat.jpg?v=15" alt="말로 기록한 결과 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
             <div class="svc-foot">
               <a class="btn btn-lg btn-ghost" href="/intro/guide/#assistant">자세한 설명서 보기</a>
               <button type="button" class="btn btn-lg svc-back">휴대폰으로 돌아가기</button>
@@ -166,6 +161,7 @@
             </div>
             <div class="svc-body">
               <ul class="svc-cards">
+                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-party"/></svg><div><b>발도장 · 상장함</b><span>체크하면 이번 주 칸에 <b>발도장 쿵</b>. 하루 빠져도 다음 날 체크하면 이어지고(쉬는 날), 7·30·100일엔 축하 화면이 떠요. 매달 받는 <b>이 달의 상장</b>과 자라는 배지는 상장함에 모여요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-handHeart"/></svg><div><b>월령별 가이드</b><span>적응기·사회화기·이갈이기·사춘기·성견·중년·노령 중 <b>지금 시기</b>를 정하고, 간식·장난감·산책·접종·훈련·위생 같은 영역별 카드로 <b>왜 지금인지 · 이렇게 해요 · 피해요 · 병원에 물어볼 때</b>를 자세히 알려 줘요. 다른 시기도 미리 볼 수 있어요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-bone"/></svg><div><b>우리 아이 맞춤 한 줄</b><span>몸무게로 계산한 <b>간식 열량 한도·하루 물 양</b>, 개월 수로 어림한 산책 시간이 숫자로 나와요. 공개 수의학 자료 공식을 환산한 어림이라 “약”을 붙이고 출처를 함께 적어요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-graduation"/></svg><div><b>퍼피 100일</b><span>1살 아래 강아지라면 <b>하루 5분 훈련 과제</b>가 한 장씩 나와요. 이름 부르기부터 바깥 매너까지 14주, 급한 고민(짖음·물기·배변 실수)은 언제든 열어 봐요.</span></div></li>
@@ -174,7 +170,7 @@
               </ul>
               <p class="svc-note">카드는 AAHA·WSAVA·AVSAB·Merck 수의학 매뉴얼·AKC 같은 공개 자료를 바탕으로 쓴 일반 참고 정보예요. 상품·브랜드는 추천하지 않고, 진단하지 않아요.</p>
             </div>
-            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/care.jpg?v=15" alt="케어 탭 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/guide.jpg?v=15" alt="월령별 가이드 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
+            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/care.jpg?v=16" alt="케어 탭 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/guide.jpg?v=15" alt="월령별 가이드 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
             <div class="svc-foot">
               <a class="btn btn-lg btn-ghost" href="/intro/guide/#care">자세한 설명서 보기</a>
               <button type="button" class="btn btn-lg svc-back">휴대폰으로 돌아가기</button>
@@ -236,7 +232,7 @@
               </ul>
               <p class="svc-note">멍케어는 진료를 하지 않아요. 기록을 정리해 보호자와 수의사의 대화를 돕습니다.</p>
             </div>
-            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/hospital.jpg?v=15" alt="병원 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/vet.jpg?v=15" alt="병원용 기록 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
+            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/hospital.jpg?v=16" alt="병원 화면 예시" width="300" height="649" loading="lazy" /></figure><figure class="phone mini"><img src="/intro/img/vet.jpg?v=15" alt="병원용 기록 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
             <div class="svc-foot">
               <a class="btn btn-lg btn-ghost" href="/intro/guide/#calendar">자세한 설명서 보기</a>
               <button type="button" class="btn btn-lg svc-back">휴대폰으로 돌아가기</button>
@@ -257,12 +253,12 @@
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-image"/></svg><div><b>프로필 · 성장 추억</b><span>나이·견종·몸무게·알레르기·먹는 약이 맨 위 카드에 보여요. 사진을 모아 두고 그날의 문구를 적거나 스티커로 꾸며요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-vital"/></svg><div><b>건강 수치</b><span>기본은 <b>몸무게</b>만. 호흡수·체온·음수량은 켠 칸만 보이고, 참고 범위와 출처를 함께 보여 줘요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-med"/></svg><div><b>약 관리</b><span>처방대로 넣으면 시간에 알림이 오고, 먹였어요·건너뜀을 눌러요. 남은 양도 알려 줘요. 약 용량은 AI가 바꾸지 않아요.</span></div></li>
-                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chart"/></svg><div><b>이번 주 · 한 달 리포트</b><span>일요일 저녁, 지난 7일 기록을 <b>그림과 숫자 그대로</b> 모아 보여 줘요(산책 발도장, 밥 그릇, 체중 두 점). 점수는 매기지 않아요. <b>한 달 리포트</b>는 지난달과 달라진 점 세 줄, 증상 난 날 앞뒤 겹쳐 보기, 달력 한 장, 체중 흐름, 이 달 자랑 카드까지 — <a href="#plus">플러스</a>에서 열려요(플러스 기능인데 2027년 1월까지는 모두에게 무료로 열어 뒀어요). [이번 주 카드로 자랑하기]로 예쁜 그림 한 장도 만들어요.</span></div></li>
+                <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chart"/></svg><div><b>이번 주 · 한 달 리포트</b><span>일요일 저녁, 지난 7일 기록을 <b>그림과 숫자 그대로</b> 모아 보여 줘요(산책 발도장, 밥 그릇, 체중 두 점). 점수는 매기지 않아요. <b>한 달 리포트</b>는 지난달과 달라진 점 세 줄, 증상 난 날 앞뒤 겹쳐 보기, 달력 한 장, 체중 흐름, 이 달 자랑 카드까지 까지 <b>누구나 무료</b>예요(플러스는 비서가 그 달을 한 문단으로 읽어 줘요). [이번 주 카드로 자랑하기]로 예쁜 그림 한 장도 만들어요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-users"/></svg><div><b>가족 공유 · 여러 마리</b><span>로그인하면 초대 코드로 <b>가족과 같은 기록</b>을 봐요. 강아지가 본가(가족 집)에 있으면 가족이 적은 “다른 게 있었어요”를 알림으로 받아요. 강아지는 여러 마리 등록할 수 있어요.</span></div></li>
                 <li><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-settings"/></svg><div><b>설정</b><span>백업·로그인, 다크 모드·배경 테마, 기록 내보내기(병원용 PDF·엑셀용 CSV·전체 백업), AI 동의 확인·철회, 의견 보내기.</span></div></li>
               </ul>
             </div>
-            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/profile.jpg?v=15" alt="우리 아이 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
+            <div class="svc-shots"><figure class="phone mini"><img src="/intro/img/profile.jpg?v=16" alt="우리 아이 화면 예시" width="300" height="649" loading="lazy" /></figure><span class="tag">예시 화면</span></div>
             <div class="svc-foot">
               <a class="btn btn-lg btn-ghost" href="/intro/guide/#profile">자세한 설명서 보기</a>
               <button type="button" class="btn btn-lg svc-back">휴대폰으로 돌아가기</button>
@@ -283,7 +279,7 @@
           <li><span class="loop-ico"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-media"/></svg></span><b>다녀오면 사진 한 장</b><span>영수증·처방전을 찍으면 <em>진료 기록·병원비·다음 진료일</em>이 채워져요.</span></li>
           <li><span class="loop-ico"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-alarm"/></svg></span><b>다음 진료·약은 알림으로</b><span>재검 D-day와 약 먹일 시간을 잊지 않게. 다시 1번으로.</span></li>
         </ol>
-        <p class="loop-note">AI는 말한 문장을 기록으로 바꾸고 사진 속 글자를 읽는 데만 써요. 진단·점수는 없어요.</p>
+        <p class="loop-note">AI는 말을 기록으로 바꾸고, 영수증 글자를 읽고, 우리 아이 기록을 보고 답하는 데 써요. 진단·점수는 없어요.</p>
       </div>
     </section>
 
@@ -293,42 +289,18 @@
         <p class="kicker center">3분이면 돼요</p>
         <h2 id="start-title" class="sec-title">이렇게 <em>시작</em>해요</h2>
         <ol class="steps">
-          <li data-when="before">
-            <span class="step-num">1</span>
-            <svg class="sk step-sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-tap"/></svg>
-            <b>홈 화면에 설치</b>
-            <span>설치해야 알림이 오고, 앱처럼 바로 열려요. <a href="/intro/install/">그림으로 보는 설치 방법 →</a></span>
-            <details class="howto">
-              <summary>휴대폰별 설치 방법</summary>
-              <p class="howto-os">아이폰 (사파리)</p>
-              <ol>
-                <li>공유 버튼 누르기 (안 보이면 ⋯ → 공유)</li>
-                <li>목록을 내려 <em>홈 화면에 추가</em></li>
-                <li><em>웹 앱으로 열기</em>는 켜 둔 채 <em>추가</em></li>
-              </ol>
-              <p class="howto-os">안드로이드 (크롬)</p>
-              <ol>
-                <li>오른쪽 위 ⋮ 메뉴</li>
-                <li><em>설치 및 바로가기 만들기</em> → <em>설치</em> (기기에 따라 "앱 설치"·"홈 화면에 추가")</li>
-              </ol>
-              <p class="howto-os">삼성 인터넷</p>
-              <ol><li>메뉴(≡) → <em>현재 페이지 추가</em> → <em>홈 화면</em></li></ol>
-              <p class="howto-os">카카오톡·인스타그램·스레드에서 열었다면</p>
-              <ol><li>안에서는 설치가 안 돼요. ··· 메뉴 → <em>다른 브라우저로 열기</em>(사파리·크롬)를 누른 뒤 다시 해요. 앱이 먼저 알아보고 안내해 줘요.</li></ol>
-            </details>
-          </li>
-          <li data-when="after">
+          <li>
             <span class="step-num">1</span>
             <svg class="sk step-sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-tap"/></svg>
             <b>앱 받기</b>
             <span>아이폰은 App Store에서 받아요. 안드로이드·PC는 <a href="/?app">웹에서 바로</a> 시작하고 홈 화면에 설치해요.</span>
-            <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" height="40" /></a>
+            <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="130" height="40" /></a>
           </li>
           <li>
             <span class="step-num">2</span>
             <svg class="sk step-sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-heartPlain"/></svg>
             <b>우리 아이 소개</b>
-            <span>이름·견종·생일·성별·몸무게를 알려 주면 나이·크기에 맞는 월령별 가이드가 바로 생겨요. 로그인은 나중에 해도 돼요.</span>
+            <span><b>이름·견종·생일</b> 세 가지만 알려 주면 나이·크기에 맞는 월령별 가이드가 바로 생겨요. 로그인은 나중에 해도 돼요.</span>
           </li>
           <li>
             <span class="step-num">3</span>
@@ -378,25 +350,25 @@
         <p class="kicker center">먼저 써 본 보호자들</p>
         <h2 id="voices-title" class="sec-title">“<em>한 앱</em>에서 끝나서 편해요”</h2>
         <div class="voice-grid">
-          <figure class="voice"><blockquote>맨날 강아지 정보를 검색할 때 우리 강아지한테 맞는 걸 찾느라 귀찮았는데, 한 방에 해결돼서 편해요.</blockquote><figcaption>베타 테스터 보호자</figcaption></figure>
-          <figure class="voice"><blockquote>강아지 관련된 걸 한 앱에서 끝내서 편해요.</blockquote><figcaption>베타 테스터 보호자</figcaption></figure>
-          <figure class="voice"><blockquote>기록할 것도 많아서 귀찮을 것 같았는데, 비서랑 대화로 다 끝내니까 너무 편하네요. 굳굳</blockquote><figcaption>베타 테스터 보호자</figcaption></figure>
+          <figure class="voice"><blockquote>맨날 강아지 정보를 검색할 때 우리 강아지한테 맞는 걸 찾느라 귀찮았는데, 한 방에 해결돼서 편해요.</blockquote><figcaption>먼저 써 본 보호자</figcaption></figure>
+          <figure class="voice"><blockquote>강아지 관련된 걸 한 앱에서 끝내서 편해요.</blockquote><figcaption>먼저 써 본 보호자</figcaption></figure>
+          <figure class="voice"><blockquote>기록할 것도 많아서 귀찮을 것 같았는데, 비서랑 대화로 다 끝내니까 너무 편하네요. 굳굳</blockquote><figcaption>먼저 써 본 보호자</figcaption></figure>
         </div>
       </div>
     </section>
 
-    <!-- 5.5 멍케어 플러스(11/19): 무료 범위 먼저, 플러스 세 가지, 결제는 2027년 1월(11/25) -->
+    <!-- 5.5 멍케어 플러스(12/16): 무료 범위 먼저, 앱 결제 화면과 같은 세 가지(아플 때 판단·자세히 듣기·가족도 함께), 1/1부터 아이폰 앱 구독 — 날짜 문구는 season.js의 data-from/until -->
     <section class="plus" id="plus" aria-labelledby="plus-title">
       <div class="wrap">
-        <p class="kicker center">멍케어 플러스 · 2027년 1월에 열려요</p>
-        <h2 id="plus-title" class="sec-title">더 깊이 알고 싶은 날엔 <em>플러스</em></h2>
-        <p class="plus-lead">지금 쓰는 기능은 <b>전부 계속 무료</b>예요. 플러스는 여기에 세 가지를 더해요.</p>
+        <p class="kicker center"><span data-until="2027-01-01">멍케어 플러스 · 1월 1일 아이폰 앱에서 열려요</span><span data-from="2027-01-01">멍케어 플러스 · 아이폰 앱에서 시작해요</span></p>
+        <h2 id="plus-title" class="sec-title">아픈 날 더 든든하게, <em>플러스</em></h2>
+        <p class="plus-lead">지금 쓰는 기능은 <b>전부 계속 무료</b>예요. 플러스는 아픈 날을 위해 세 가지를 더해요.</p>
         <div class="pl-three" aria-label="플러스에 들어 있는 세 가지">
-          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-vet"/></svg><b>아플 때 같이 판단</b><small>병원 갈지 · 집에서 볼 것</small></div>
-          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chatHeart"/></svg><b>자세히 듣기</b><small>기록·이유·병원에 보여 줄 한 장</small></div>
-          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-video"/></svg><b>우리 아이 캐릭터</b><small>사진으로 만드는 움직이는 캐릭터</small></div>
+          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-vet"/></svg><b>아플 때 같이 판단</b><small>병원에 갈지 · 집에서 지켜볼 것</small></div>
+          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-chatHeart"/></svg><b>자세히 듣기</b><small>기록으로 본 이유 · 병원에 보여 줄 한 장</small></div>
+          <div class="pl-tile"><svg class="sk" aria-hidden="true"><use href="/sk/stickers.svg?v=3#sk-users"/></svg><b>가족도 함께</b><small>한 명만 구독해도 같이 돌보는 가족 모두</small></div>
         </div>
-        <p class="pl-one">월 <b>3,900원</b> · 연 <b>38,900원</b><span>연간엔 캐릭터 1번 포함</span></p>
+        <p class="pl-one">월 <b>3,900원</b> · 연 <b>38,900원</b><span>아이폰 App Store 구독 · 안드로이드·웹은 준비 중</span></p>
         <p class="pl-more"><a class="btn btn-lg btn-ghost" href="/intro/guide/#plus">가격·환불 규칙 자세히 보기</a></p>
       </div>
     </section>
@@ -440,7 +412,7 @@
         <p class="faq-more">알림·가족 공유·캐릭터 같은 더 자세한 질문은 <a href="/intro/guide/#more">기능 설명서</a>에 있어요.</p>
         <details>
           <summary>정말 무료인가요?</summary>
-          <p>하루 체크·기록·병원용 기록·알림·가이드·가족 공유는 무료예요. 카드 등록도 필요 없고 광고도 없어요. 멍케어 플러스와 우리 아이 캐릭터는 유료이고, 결제는 2027년 1월에 열려요. 설정 → <b>멍케어 플러스</b>에서 <b>[열리면 알려 주세요]</b>를 켜 두면 열리는 날 알림을 보내 드려요.</p>
+          <p>하루 체크·기록·병원용 기록·알림·가이드·가족 공유는 무료예요. 카드 등록도 필요 없고 광고도 없어요. <b>멍케어 플러스</b>만 유료 구독이에요(월 3,900원·연 38,900원). 2027년 1월 1일부터 아이폰 앱에서 시작할 수 있고, 안드로이드·웹 결제는 준비 중이에요. 웹에서는 설정 → 멍케어 플러스의 <b>[열리면 알려 주세요]</b>를 켜 두면 열리는 날 알림을 보내 드려요.</p>
         </details>
         <details>
           <summary>메모장이나 다른 기록 앱과 뭐가 달라요?</summary>
@@ -448,27 +420,19 @@
         </details>
         <details>
           <summary>AI는 어디에 쓰이나요?</summary>
-          <p>네 가지예요. ① 말한 문장을 기록으로 바꾸기(짧은 문장은 AI 없이 바로 저장) ② 진료 정리에서 영수증·처방전 사진의 글자 읽기 ③ 보호자가 고른 변·컨디션 사진·영상을 참고용으로 정리하기 ④ <b>멍케어 비서</b> — 질문하면 우리 아이가 기록(진료 기록·약·체중·하루 체크, 길게는 1년 치)을 보고 이유·할 일·병원 신호까지 칸으로 나눠 답해요(플러스는 [자세히 듣기] 다섯 칸) ⑤ 우리 아이 캐릭터 그림·영상 만들기(선택, 사진은 완성되면 지워요). 어느 것도 진단을 단정하거나 약 용량을 바꾸지 않아요. AI에 보내기 전에 먼저 동의를 받아요.</p>
+          <p>다섯 가지예요. ① 말한 문장을 기록으로 바꾸기(짧은 문장은 AI 없이 바로 저장) ② 진료 정리에서 영수증·처방전 사진의 글자 읽기 ③ 보호자가 고른 변·컨디션 사진·영상을 참고용으로 정리하기 ④ <b>멍케어 비서</b> — 질문하면 우리 아이가 기록(진료 기록·약·체중·하루 체크, 길게는 1년 치)을 보고 이유·할 일·병원 신호까지 칸으로 나눠 답해요(플러스는 [자세히 듣기]로 기록·지난번과 비교·병원에서 물어볼 것까지) ⑤ 우리 아이 캐릭터 그림·영상 만들기(선택, 사진은 완성되면 지워요). 어느 것도 진단을 단정하거나 약 용량을 바꾸지 않아요. AI에 보내기 전에 먼저 동의를 받아요.</p>
         </details>
         <details>
           <summary>멍케어 플러스는 뭐예요? 꼭 사야 하나요?</summary>
-          <p>아니요. 하루 체크·기록·병원용 기록·이상 신호·알림·이번 주·한 달 리포트·가이드·가족 공유는 <b>계속 무료</b>예요. 플러스는 <b>아플 때 병원 갈지 같이 판단(3일째·7일째 먼저 묻기) · [자세히 듣기](한 달 30번) · 우리 아이 캐릭터(연간엔 기본 1번 포함, 정성 올리기 할인)</b> 세 가지를 더해요. 같이 돌보는 가족도 함께 써요. 가격은 월 3,900원 또는 연 38,900원이고, 결제는 2027년 1월에 열려요.</p>
+          <p>아니요. 하루 체크·기록·병원용 기록·이상 신호·알림·이번 주·한 달 리포트·가이드·가족 공유는 <b>계속 무료</b>예요. 플러스는 <b>아플 때 병원에 갈지 같이 판단 · [자세히 듣기](기록으로 본 이유·병원에 보여 줄 한 장, 한 달 30번) · 같이 돌보는 가족도 함께</b>를 더하고, 새 질문을 하루 50개까지 할 수 있어요. 가격은 월 3,900원 또는 연 38,900원이고, 2027년 1월 1일부터 아이폰 앱의 설정 → 멍케어 플러스에서 시작해요. 결제·해지·환불은 App Store 구독 규칙을 따라요.</p>
         </details>
-        <details data-when="before">
-          <summary>앱스토어에 없나요?</summary>
-          <p>멍케어는 휴대폰 홈 화면에 설치해 쓰는 웹앱이에요. 아이폰은 사파리에서 공유(또는 ⋯ → 공유) → 홈 화면에 추가, 안드로이드는 크롬 메뉴 → 설치(기기에 따라 "홈 화면에 추가")를 누르면 돼요. 처음 열면 앱이 단계별로 안내해 줘요. <a href="/intro/install/">그림으로 보는 설치 방법</a>도 있어요.</p>
-        </details>
-        <details data-when="before">
-          <summary>카카오톡·인스타그램·스레드에서 링크를 열었는데 설치가 안 돼요</summary>
-          <p>그 앱 안의 브라우저에서는 홈 화면에 설치할 수 없어요. 멍케어가 먼저 알아보고 “사파리(또는 크롬)로 열어 주세요”라고 안내해요. 오른쪽 위 ··· 메뉴 → <b>다른 브라우저로 열기</b>를 누른 뒤 다시 설치해 주세요.</p>
-        </details>
-        <details data-when="after">
+        <details>
           <summary>앱과 웹은 뭐가 달라요? 쓰던 기록은 옮겨지나요?</summary>
           <p>아이폰은 App Store 앱을 권해요. 알림이 잘 오고 Apple 로그인도 돼요. 안드로이드·PC는 지금처럼 웹(meongcare.kr)에서 써요. 웹에서 쓰던 기록은 웹에서 <b>로그인해 백업</b>한 뒤, 앱 첫 화면의 <b>[쓰던 기록 불러오기]</b>에서 같은 계정으로 로그인하면 그대로 옮겨져요.</p>
         </details>
         <details>
           <summary>로그인을 꼭 해야 하나요?</summary>
-          <p>아니요. 로그인 없이 바로 쓸 수 있어요. 카카오나 이메일로 로그인하면 기록이 백업되고, 폰을 바꾸거나 가족과 함께 볼 수 있어요.</p>
+          <p>아니요. 로그인 없이 바로 쓸 수 있어요. 카카오·이메일(아이폰 앱은 Apple도)로 로그인하면 기록이 백업되고, 폰을 바꾸거나 가족과 함께 볼 수 있어요.</p>
         </details>
         <details>
           <summary>기록은 어디에 저장되나요?</summary>
@@ -486,9 +450,8 @@
       <div class="wrap final-in">
         <p class="ask ask-lg" aria-hidden="true">오늘 나 어땠어?</p>
         <h2 id="final-title">한 번만 눌러도<br /><em>우리 아이 AI 비서</em>가 시작돼요</h2>
-        <a class="btn btn-lg" href="/?app" data-when="before">무료로 시작하기</a>
-        <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072" data-when="after"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" height="48" /></a>
-        <p class="note">로그인 없이도 시작할 수 있어요<span data-when="after"> · 안드로이드·PC는 <a href="/?app">웹으로 시작</a></span></p>
+        <a class="store-badge" href="https://apps.apple.com/kr/app/id6839963072"><img src="/intro/img/appstore-badge-ko.svg" alt="App Store에서 다운로드" width="156" height="48" /></a>
+        <p class="note">로그인 없이도 시작할 수 있어요<span> · 안드로이드·PC는 <a href="/?app">웹으로 시작</a></span></p>
       </div>
     </section>
   </main>

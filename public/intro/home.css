@@ -425,3 +425,11 @@ a[href^="mailto"], .faq p a { display: inline-block; padding-block: 5px; }
 .pl-one { text-align: center; margin: 6px 0 16px; font-size: 17px; color: var(--ink); }
 .pl-one span { display: block; font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
 .pl-more { text-align: center; margin: 0; }
+/* 날짜로 바뀌는 문구(12/16, season.js) */
+html:not(.d20270101) [data-from="2027-01-01"], html.d20270101 [data-until="2027-01-01"] { display: none; }
+/* 12/16 첫 화면 단추: App Store 배지가 주인공, 웹은 작은 둘째 단추 */
+.hero .cta-row { align-items: center; }
+.hero .cta-row .store-badge { padding: 0; }
+.hero .cta-row .store-badge img { height: 58px; }
+.hero .cta-row .btn-ghost { min-height: 48px; font-size: 15px; padding: 0 20px; }
+@media (max-width: 719px) { .hero .cta-row .btn-ghost { flex: 0 1 auto; } }
