@@ -29,7 +29,7 @@ export default function OpenNotify({ dog, waiting, offline, onChange }) {
         <Ico name="bell" size={38} />
         <div className="px-feat-body">
           <div className="px-feat-title">열리면 알려 주세요</div>
-          <div className="px-feat-desc">{can ? (iphoneOpen() ? (isNative() ? "새 소식이 열리면 알림 한 번만 보내요" : "웹·안드로이드 결제가 열리면 알림 한 번만 보내요") : `결제는 ${PAY_OPENS}에 열려요. 그날 알림 한 번만 보내요`) : "알림을 쓸 수 있는 홈 화면 앱에서 켤 수 있어요"}</div>
+          <div className="px-feat-desc">{can ? (isNative() ? "새 소식이 열리면 알림 한 번만 보내요" : iphoneOpen() ? "웹·안드로이드 결제가 열리면 알림 한 번만 보내요" : `결제는 ${PAY_OPENS}에 열려요. 그날 알림 한 번만 보내요`) : "알림을 쓸 수 있는 홈 화면 앱에서 켤 수 있어요"}</div>
         </div>
         <input type="checkbox" role="switch" className="switch" checked={on} disabled={!can || busy || (!isNative() && offline)} onChange={(e) => toggle(e.target.checked)} aria-label="결제가 열리면 알려 주세요" />
       </label>

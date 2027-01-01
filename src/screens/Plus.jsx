@@ -40,8 +40,9 @@ export default function Plus({ dog, onOpenCharacter, onOpenMonth, onOpenAccount,
       </header>
       {plus ? <PlusManage dog={dog} /> : (
         <div className="px-price">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}><span className="px-dim">가격</span><span className="chip">{iphoneOpen() && !isNative() ? "아이폰 앱에서" : `${PAY_OPENS}에 열려요`}</span></div>
-          <div style={{ width: "100%" }}><b>월 {won(PLUS_MONTH)}</b> <span className="px-dim">또는</span> <b>연 {won(PLUS_YEAR)}</b> {(BILLING_OPEN || !isNative()) && !iphoneOpen() && <span className="px-dim">(연간엔 기본 캐릭터 1번 포함)</span>}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}><span className="px-dim">{isNative() ? "안드로이드 앱" : "가격"}</span><span className="chip">{isNative() ? "준비 중" : iphoneOpen() ? "아이폰 앱에서" : `${PAY_OPENS}에 열려요`}</span></div>
+          {/* 12/30 안드로이드 앱(아이폰 앱은 위 Paywall): 결제가 아직 없어 가격·날짜를 안 보인다 */}
+          {isNative() ? <p className="px-note" style={{ margin: 0 }}>플러스는 아직 시작할 수 없어요. 지금은 무료 기능을 그대로 쓰면 돼요.</p> : <div style={{ width: "100%" }}><b>월 {won(PLUS_MONTH)}</b> <span className="px-dim">또는</span> <b>연 {won(PLUS_YEAR)}</b> {!iphoneOpen() && <span className="px-dim">(연간엔 기본 캐릭터 1번 포함)</span>}</div>}
           {iphoneOpen() && !isNative() && <p className="px-note" style={{ margin: 0 }}>아이폰 앱에서 시작할 수 있어요. 안드로이드·웹은 준비 중이에요.{/iPhone|iPad/.test(navigator.userAgent) && STORE.ios && <> <a href={STORE.ios} target="_blank" rel="noreferrer">App Store에서 받기 ›</a></>}</p>}
           {BILLING_OPEN && <button type="button" className="btn-primary" style={{ width: "100%", marginTop: 4 }} onClick={() => setCheckout(true)}>플러스 시작하기</button>}
         </div>

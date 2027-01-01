@@ -23,7 +23,8 @@ const fake = http.createServer((req, res) => {
 await new Promise((r) => fake.listen(8795, r));
 const PORT = 8794;
 const srv = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SUPABASE_URL: "http://localhost:8795", SUPABASE_SERVICE_ROLE_KEY: "test", PORT: String(PORT), VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "", ANTHROPIC_API_KEY: "x" }, stdio: "ignore" });
-for (let i = 0; i < 50; i++) {
+process.on("exit", () => srv.kill()); // 12/30: 실패해도 서버를 남기지 않는다
+for (let i = 0; i < 300; i++) {
   try {
     await fetch(`http://localhost:${PORT}/api/push/tick`);
     break;

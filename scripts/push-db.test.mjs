@@ -22,7 +22,9 @@ const PORT = 8796;
 const env = { ...process.env, SUPABASE_URL: "http://localhost:8797", SUPABASE_SERVICE_ROLE_KEY: "test-service", PORT: String(PORT), VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "" };
 async function boot() {
   const p = spawn(process.execPath, ["server/index.js"], { env, stdio: "ignore" });
-  for (let i = 0; i < 50; i++) {
+  process.on("exit", () => p.kill()); // 12/30: 실패해도 서버를 남기지 않는다(남은 서버가 포트를 잡아 다음 시험까지 막았음). iCloud가 부품을 내려받느라 늦을 수 있어 30초까지 기다림
+  for (let i = 0; i < 300; i++) {
+    if (p.exitCode !== null) throw new Error(`server exited (${p.exitCode}) — ${PORT} 포트를 다른 프로그램이 쓰는지 확인`);
     try {
       await fetch(`http://localhost:${PORT}/api/push/tick`);
       return p;

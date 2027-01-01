@@ -1,5 +1,9 @@
 // 방 꾸미기: 시작 2칸 → 체크한 날마다 상자 하나(셋 중 하나, 같은 날 두 번 X) → 서로 다른 날 6번이면 8/8 → 끝나도 내 방은 남음
 import assert from "node:assert/strict";
+// 1/1: 진짜 오늘 날짜에 기대면 1월부터 겨울 선물 4개가 더해져 실패 → 시험 속 시계를 12/31로 고정하고, 아래에서 1/5로 넘긴다
+const RealDate = Date;
+const setClock = (at) => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return new RealDate(at).getTime(); } }; };
+setClock("2026-12-31T10:00:00+09:00");
 const store = {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)), removeItem: (k) => delete store[k] };
 globalThis.window = globalThis;
@@ -141,8 +145,7 @@ assert.equal(R.seasonOk(R.decorOf("j-sled"), { own: ["j-sled"] }, "2027-03-05"),
 globalThis.Capacitor = { isNativePlatform: () => true };
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x0 = { own: ["wall", "floor", "rug"], wall: "wall", rug: "rug", floor: "floor", hide: [] }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 assert.equal(R.getRoom("x0").wall, "wall", "크리스마스 기간엔 안 바꿈"); assert.ok(R.getRoom("x0").own.includes("hanbok-boy"), "선물은 미리");
-const RealDate = Date; // 여기부터 2027-01-05로
-globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ["2027-01-05T10:00:00+09:00"])); } static now() { return new RealDate("2027-01-05T10:00:00+09:00").getTime(); } };
+setClock("2027-01-05T10:00:00+09:00"); // 여기부터 2027-01-05로
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x1 = { own: ["wall", "floor", "rug", "tree"], wall: "wall", rug: "rug", floor: "floor", hide: [], place: { B1: "tree" } }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 let x = R.getRoom("x1");
 assert.equal(x.wall, "wall", "쓰던 크리스마스 벽 그대로"); assert.equal(x.rug, "rug"); assert.ok(x.own.includes("hanbok-girl") && x.own.includes("w2-cream"));
