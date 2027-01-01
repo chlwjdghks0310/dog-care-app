@@ -3,7 +3,7 @@ import { trackAct } from "../services/analytics";
 import { recordFromText, askAssistant } from "../services/aiClient";
 import DailyCheck, { dailyPending, DiffSheet, UsualNote } from "../components/DailyCheck";
 import { remarkFor } from "../services/checkTalk";
-import { sickRemark, sickStrip, endSick, sheetTextOf, sheetQuestionOf, currentEpisode, aiAllowed, aiQuestionOf, saveJudge, judgeOf, judgeWhen, askMode, canAskAgain, quickRows, saveQuick, quickUrgent } from "../services/sickCare";
+import { sickRemark, sickStrip, sickAskFor, endSick, sheetTextOf, sheetQuestionOf, currentEpisode, aiAllowed, aiQuestionOf, saveJudge, judgeOf, judgeWhen, askMode, canAskAgain, quickRows, saveQuick, quickUrgent } from "../services/sickCare";
 import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
 import { toast } from "../services/toast";
 import { collectFacts } from "../services/checkFacts";
@@ -22,8 +22,8 @@ import { getRecords, deleteRecord } from "../services/records";
 import { isEmergency, findInfo, looksLikeQuestion } from "../services/infoSearch";
 import { EMERGENCY } from "../data/emergency";
 import DogAvatarVideo from "../components/DogAvatarVideo";
-import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed, WinterAsk, WinterSheet } from "../components/Room";
-import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn, winterAskPending } from "../services/room";
+import { RoomScene, RoomBar, BoxSheet, DecorateSheet, RoomDoneSheet, useRoom, dressed, GiftAsk, WinterAsk, WinterSheet } from "../components/Room";
+import { roomVisible, isDone, getRoom as getRoomNow, sceneOf, sceneOn, winterAskPending, giftAskPending } from "../services/room";
 import ThinkingBubble from "../components/ThinkingBubble";
 import SpeechBubble, { SceneBubble } from "../components/SpeechBubble";
 import { rememberChat, recentTalk } from "../services/chatMemory";
@@ -50,8 +50,15 @@ import { StampMoment, MilestoneScreen, BadgeUpSheet, AwardNotice } from "../comp
 import { maybeAskReview } from "../services/review";
 import { badgeEarnedToday } from "../services/stamps";
 import { nextCelebration, awardNotice, markNoticed, quietDay } from "../services/celebration";
-import { getDay, signalsOf } from "../services/dailyCheck";
+import { getDay, signalsOf, lastDayBefore } from "../services/dailyCheck";
 // 12/16 겨울 집 선물 말풍선은 건강 안내 자리를 차지하지 않게: 오늘 체크에 빨강·주황 신호가 있거나 최근 이상 신호가 있으면 다음 날로
+// 옷 선물 안내는 하루 체크보다 먼저 — 단 아픈 날·이상 신호가 있으면 안 띄우고, 한 번도 체크 안 한 새 사람은 첫 체크부터
+const giftAskOk = (dog) => {
+  const t = todayKey(), recs = getRecords(dog.id), last = getDay(dog.id, t) || getDay(dog.id, lastDayBefore(dog.id, t));
+  if (!last || quietDay(dog) || sickStrip(dog.id, t, recs) || sickAskFor(dog.id, t, recs)) return false;
+  const s = signalsOf(last.picks); // 마지막 체크에 걱정되는 게 있었으면 그 얘기부터
+  return !s.red.length && !s.warn.length;
+};
 const winterAskOk = (dog) => { const day = getDay(dog.id, todayKey()); if (!day || quietDay(dog)) return false; const s = signalsOf(day.picks); return !s.red.length && !s.warn.length; };
 
 // 첫 화면 = 말로 기록하기(2026-11, AI 질문 답변은 끝냄). 보호자가 한 말 → 가장 가벼운 AI가 기록으로 바꿈 → 앱이 확인 후 저장.
@@ -458,6 +465,10 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
           {remoteState.remote && !remoteState.connected ? (
             <SpeechBubble key="remote">
               <RemoteAsk dog={dog} user={remoteState.user} onInvite={onOpenFamily} />
+            </SpeechBubble>
+          ) : !dcOpen && roomVisible(dog.id) && giftAskPending(dog.id) && giftAskOk(dog) ? (
+            <SpeechBubble key="gift">
+              <GiftAsk dog={dog} custom={customAvatar} onDone={() => refresh((n) => n + 1)} />
             </SpeechBubble>
           ) : !remoteState.remote && (dailyPending(dog.id) || dcOpen) ? (
             <SpeechBubble key="check">

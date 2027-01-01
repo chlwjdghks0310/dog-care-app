@@ -146,6 +146,12 @@ globalThis.Capacitor = { isNativePlatform: () => true };
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x0 = { own: ["wall", "floor", "rug"], wall: "wall", rug: "rug", floor: "floor", hide: [] }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 assert.equal(R.getRoom("x0").wall, "wall", "크리스마스 기간엔 안 바꿈"); assert.ok(R.getRoom("x0").own.includes("hanbok-boy"), "선물은 미리");
 setClock("2027-01-05T10:00:00+09:00"); // 여기부터 2027-01-05로
+// 옷 선물 안내(1/1): 한 번만, 입었거나 겨울 집에서 이미 골랐으면 안 뜸, 답한 날엔 겨울 집 알림도 안 겹침
+assert.equal(R.giftAskPending("g1"), true); assert.equal(R.winterAskPending("g1"), true);
+R.markGiftAsked("g1"); assert.equal(R.giftAskPending("g1"), false); assert.equal(R.winterAskPending("g1"), false, "같은 날 겹치지 않음");
+R.setRoom("g2", { outfit: "hanbok-boy" }); assert.equal(R.giftAskPending("g2"), false, "이미 입음");
+R.markWinterAsked("g3", "yes"); assert.equal(R.giftAskPending("g3"), false, "겨울 집에서 고름");
+R.setRoom("g4", { hidden: true }); assert.equal(R.giftAskPending("g4"), false, "방 숨김");
 { const all = JSON.parse(localStorage.getItem("dogcare-room-v1")); all.x1 = { own: ["wall", "floor", "rug", "tree"], wall: "wall", rug: "rug", floor: "floor", hide: [], place: { B1: "tree" } }; localStorage.setItem("dogcare-room-v1", JSON.stringify(all)); }
 let x = R.getRoom("x1");
 assert.equal(x.wall, "wall", "쓰던 크리스마스 벽 그대로"); assert.equal(x.rug, "rug"); assert.ok(x.own.includes("hanbok-girl") && x.own.includes("w2-cream"));

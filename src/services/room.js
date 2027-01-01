@@ -152,8 +152,18 @@ function save(dogId, room) {
 export const setRoom = (dogId, patch) => save(dogId, { ...getRoom(dogId), ...patch });
 // 겨울 집 알림(12/9 사용자: 방은 저절로 안 바꾸고 알려 주고 고르게 — 새로 온 사람도 첫 체크 뒤 바로). 강아지마다 한 번, [나중에]면 다시 안 물음
 const WINTER_ASK = "dogcare-winter-ask-v1";
+// 옷 선물 안내(1/1 대표님 "한복이 안 보이는데?"): 앱을 열면 하루 체크보다 먼저 한 번. [입혀 보기]면 바로 입고, [나중에]면 옷장에만. 겨울 집 알림은 같은 날 겹치지 않게 다음 날로.
+// 선물이 바뀌면(설날 옷) id와 옷만 바꾼다 — id가 다르면 다시 한 번 뜬다
+export const GIFT = { id: "hanbok-2027", name: "한복", clothes: ["hanbok-girl", "hanbok-boy"] };
+const GIFT_ASK = "dogcare-gift-ask-v1";
+export function giftAskPending(dogId) {
+  if (!winterOn() || readJSON(GIFT_ASK, {})[dogId]?.id === GIFT.id || readJSON(WINTER_ASK, {})[dogId] === "yes") return false;
+  const r = getRoom(dogId);
+  return !r.hidden && !GIFT.clothes.includes(r.outfit);
+}
+export const markGiftAsked = (dogId) => writeJSON(GIFT_ASK, { ...readJSON(GIFT_ASK, {}), [dogId]: { id: GIFT.id, at: todayKey() } });
 export const WINTER_SET = { wall: "w2-cream", rug: "knit" };
-export const winterAskPending = (dogId) => { if (!winterOn()) return false; const r = getRoom(dogId); return !r.hidden && !WALLS.find((w) => w.id === r.wall)?.season && !readJSON(WINTER_ASK, {})[dogId]; };
+export const winterAskPending = (dogId) => { if (!winterOn() || readJSON(GIFT_ASK, {})[dogId]?.at === todayKey()) return false; const r = getRoom(dogId); return !r.hidden && !WALLS.find((w) => w.id === r.wall)?.season && !readJSON(WINTER_ASK, {})[dogId]; };
 export const markWinterAsked = (dogId, v) => writeJSON(WINTER_ASK, { ...readJSON(WINTER_ASK, {}), [dogId]: v });
 
 // 방 화면(12/4 말풍선 1안): 운영자 폰에 먼저, 사용자 확인 뒤 true로 바꿔 모두에게

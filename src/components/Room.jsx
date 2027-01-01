@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, ground2, decorAt, canTurn, turnOf, turnNext } from "../services/room";
+import { SLOTS, DECOR, decorOf, blockedSlots, fitsSlot, setPlace, eventOn, ITEMS, WALLS, FLOORS, RUGS, CLOTHES, SANTA, EVENT_END, getRoom, setRoom, boxToday, chooseBox, openBox, toggleItem, sceneOf, isDone, itemOf, isClothes, outfitVideo, wearing, closetOf, storedOf, freshOf, markSeen, takeOut, thingOf, SEASON_CLOTHES, seasonOk, winterOn, WINTER_END, WINTER_SET, markWinterAsked, GIFT, markGiftAsked, ground2, decorAt, canTurn, turnOf, turnNext } from "../services/room";
 import { haptic, hapticSuccess } from "../services/native";
 import { toast } from "../services/toast";
 import { josa } from "../utils/text";
@@ -483,6 +483,31 @@ function DressButton({ dogId }) {
     finally { setBusy(false); bump((n) => n + 1); }
   };
   return <button type="button" className="btn-primary" style={{ width: "100%" }} disabled={busy} onClick={go}>{busy ? "보내는 중…" : "우리 아이 캐릭터에 입히기 · 10분쯤"}</button>;
+}
+
+// 옷 선물 안내(1/1): 두 벌 중 고르기 → [입혀 보기] 바로 입음(되돌리기)
+export function GiftAsk({ dog, custom, onDone }) {
+  const [pick, setPick] = useState(GIFT.clothes[0]);
+  const wear = () => {
+    const before = getRoom(dog.id).outfit;
+    setRoom(dog.id, { outfit: pick }); markGiftAsked(dog.id); hapticSuccess();
+    toast(`${josa(itemOf(pick).name, "을", "를")} 입었어요`, { action: "되돌리기", onAction: () => setRoom(dog.id, { outfit: before }) });
+    onDone();
+  };
+  const later = () => { markGiftAsked(dog.id); toast("꾸미기 › 옷에 넣어 뒀어요", { ico: "house" }); onDone(); };
+  return (
+    <span className="summary award-notice">
+      <span className="summary-open">{GIFT.name} 선물이 왔어!<br />어떤 옷 입어 볼까?</span>
+      <span className="gift-picks">
+        {GIFT.clothes.map(itemOf).map((c) => <button key={c.id} type="button" className={`rm-tile${pick === c.id ? " on" : ""}`} aria-pressed={pick === c.id} onClick={() => (setPick(c.id), haptic())}><img src={c.img} alt="" />{c.name}</button>)}
+      </span>
+      {custom && <small className="faint">옷은 기본 캐릭터가 입어요</small>}
+      <span className="an-actions">
+        <button type="button" className="btn-primary" onClick={wear}>입혀 보기</button>
+        <button type="button" className="btn-ghost" onClick={later}>나중에</button>
+      </span>
+    </span>
+  );
 }
 
 // 겨울 집 알림(12/9): 비서 말풍선 → [꾸며 볼래] → 미리보기(한복 두 벌 중 고르기 · 안 입기) → [이대로 할게](되돌리기)
