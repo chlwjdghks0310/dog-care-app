@@ -6,6 +6,7 @@ import { remarkFor } from "../services/checkTalk";
 import { sickRemark, sickStrip, sickAskFor, endSick, sheetTextOf, sheetQuestionOf, currentEpisode, aiAllowed, aiQuestionOf, saveJudge, judgeOf, judgeWhen, askMode, canAskAgain, quickRows, saveQuick, quickUrgent } from "../services/sickCare";
 import { drawVetSheet, shareVetSheet } from "../services/vetSheet";
 import { toast } from "../services/toast";
+import { checkUpdate, closeUpdate, openStore } from "../services/appUpdate";
 import { collectFacts } from "../services/checkFacts";
 import { createPortal } from "react-dom";
 import NotifyAsk, { notifyAskPending } from "../components/NotifyAsk";
@@ -364,6 +365,13 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
     }
   }
 
+  const [update, setUpdate] = useState(null); // 앱스토어 새 버전(아이폰 스토어 앱만)
+  useEffect(() => {
+    const look = () => !document.hidden && checkUpdate().then(setUpdate);
+    look();
+    document.addEventListener("visibilitychange", look); // 앱을 며칠씩 안 끄는 사람도 돌아올 때 확인
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
   const [usualOpen, setUsualOpen] = useState(false); // 첫 걸음 "평소 모습 적어 두기" 창
   const [dcOpen, setDcOpen] = useState(false); // 하루 체크 고르기 창이 열려 있는 동안(다시 그려져도 창 유지)
   const isChat = mode === "chat";
@@ -451,7 +459,7 @@ export default function Main({ dog, active = true, resetSignal, onReadingChange,
         </div>
       )}
       {quick && <QuickAskSheet rows={quick} onClose={() => setQuick(null)} onDone={(ans) => { const rows = quick; setQuick(null); if (ans) saveQuick(dog.id, todayKey(), rows, ans); sickAsk(Boolean(ans && quickUrgent(ans)), ans?.note); }} />}
-      {!isChat && (sickStrip(dog.id, todayKey(), getRecords(dog.id)) ? <SickStrip dog={dog} onOpenVet={onOpenVet} onChange={() => refresh((n) => n + 1)} /> : <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />)}
+      {!isChat && (sickStrip(dog.id, todayKey(), getRecords(dog.id)) ? <SickStrip dog={dog} onOpenVet={onOpenVet} onChange={() => refresh((n) => n + 1)} /> : update && !quietDay(dog) ? <UpdateStrip update={update} onClose={() => (closeUpdate(update.version), setUpdate(null))} /> : <PuppyCard dog={dog} onOpen={onOpenPuppy} onOpenGuide={onOpenGuide} />)}
       {scene && (
         <div ref={barRef} className="hr-bar">
           <RoomBar dogId={dog.id} room={room} onBox={() => setRoomSheet("box")} onEdit={() => setRoomSheet("edit")} />
@@ -869,6 +877,23 @@ function SickStrip({ dog, onOpenVet, onChange }) {
         </span>
       </button>
       {st.end ? <button type="button" className="sick-strip-end" onClick={() => { endSick(dog.id, today); trackAct("sick_end"); toast("다행이에요. 지켜보기를 마쳤어요", { ico: "check" }); onChange(); }}>괜찮아졌어요</button> : <span className="pc100-strip-go" aria-hidden="true">›</span>}
+    </div>
+  );
+}
+
+// 앱스토어에 새 버전이 있을 때 한 줄(1/1): 퍼피·가이드 띠 자리, 아픈 날엔 안 뜬다
+function UpdateStrip({ update, onClose }) {
+  return (
+    <div className="pc100-strip update-strip" role="group" aria-label="새 버전 안내">
+      <button type="button" className="sick-strip-main" onClick={openStore} aria-label="앱스토어에서 업데이트">
+        <span className="pc100-strip-ico" aria-hidden="true"><Ico name="gift" size={20} /></span>
+        <span className="pc100-strip-body">
+          <span className="pc100-strip-sub">새 버전이 나왔어요</span>
+          <span className="pc100-strip-title">{update.note || "앱스토어에서 받기"}</span>
+        </span>
+        <span className="update-strip-go">업데이트</span>
+      </button>
+      <button type="button" className="update-strip-x" onClick={onClose} aria-label="닫기">✕</button>
     </div>
   );
 }

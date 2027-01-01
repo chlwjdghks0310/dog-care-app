@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+const { newer, firstLine, pickUpdate } = await import("../src/services/appUpdate.js");
+assert.ok(newer("1.0.10", "1.0.9"), "10이 9보다 새 버전");
+assert.ok(newer("1.1", "1.0.9"));
+assert.ok(!newer("1.0.7", "1.0.7") && !newer("1.0.6", "1.0.7"), "같거나 낮으면 아님(심사 중 빌드)");
+assert.equal(firstLine("- 아플 때 먼저 챙겨요. 하루 체크에서"), "아플 때 먼저 챙겨요");
+assert.equal(firstLine("가".repeat(23)), "");
+const now = Date.parse("2027-02-10T00:00:00Z"), info = { version: "1.0.8", currentVersionReleaseDate: "2027-02-05T00:00:00Z", releaseNotes: "새 소품이 왔어요." };
+assert.deepEqual(pickUpdate(info, "1.0.7", undefined, now), { version: "1.0.8", note: "새 소품이 왔어요" });
+assert.equal(pickUpdate(info, "1.0.8", undefined, now), null, "이미 최신");
+assert.equal(pickUpdate(info, "1.0.7", "1.0.8", now), null, "닫은 버전은 다시 안 뜸");
+assert.ok(pickUpdate({ ...info, version: "1.0.9" }, "1.0.7", "1.0.8", now), "그다음 버전은 뜸");
+assert.equal(pickUpdate({ ...info, currentVersionReleaseDate: "2027-02-08T00:00:00Z" }, "1.0.7", undefined, now), null, "나온 지 3일 안");
+assert.equal(pickUpdate(undefined, "1.0.7"), null);
+console.log("app-update ok");
